@@ -1,0 +1,12 @@
+#!/bin/sh
+# Checks dependency lockfiles, then runs the tests affected by the staged files. Enable once per clone with:
+#   npm run hooks:install
+# Skip in an emergency with: git commit --no-verify
+files=$(git diff --cached --name-only --diff-filter=ACMR)
+[ -z "$files" ] && exit 0
+# New or changed packages in a lockfile must pass the supply-chain checks (SECURITY.md).
+if echo "$files" | grep -Eq '^(package-lock\.json|src-tauri/Cargo\.lock)$'; then
+  node .claude/hooks/dep-guard.js --lockfiles --staged || exit 1
+fi
+# shellcheck disable=SC2086
+node .claude/hooks/run-widget-tests.js $files

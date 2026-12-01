@@ -1,0 +1,3 @@
+#!/bin/sh
+# Security scan of what `git pull` just brought in. Report only, never blocks.
+node .claude/hooks/security-scan.js --pull || true

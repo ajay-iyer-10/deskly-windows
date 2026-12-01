@@ -1,0 +1,4 @@
+#!/bin/sh
+# Same scan after `git pull --rebase` (post-merge does not fire for rebases).
+[ "$1" = "rebase" ] || exit 0
+node .claude/hooks/security-scan.js --pull || true

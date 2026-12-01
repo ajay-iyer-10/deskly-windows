@@ -21,7 +21,7 @@ shipping a full browser for every widget.
 - **Drag anywhere** — move widgets with the mouse, right-click to close
 - **Tray-first** — close the manager window and your widgets keep running
 - **Remembers your setup** — active widgets, settings, pin state and positions come back on next launch
-- **Mostly offline** — fonts are bundled and every widget works without a network except Weather, which keeps showing its last forecast when you're offline
+- **Mostly offline** — fonts are bundled and every widget works without a network except Weather and F1 Next Race, which keep showing their last data when you're offline
 - **Web-tech widgets** — each widget is plain HTML, CSS and JavaScript, so
   they are easy to build and restyle
 
@@ -34,6 +34,9 @@ shipping a full browser for every widget.
 | System | Live CPU and RAM usage with history graphs, plus CPU/GPU temperatures |
 | Weather | Current conditions, hourly strip and 5-day forecast for any city (Open-Meteo, no API key) |
 | Calendar | Month view and agenda, with events you add on the widget (all-day or timed, colors, repeats) |
+| Sticky Notes | Quick notes that save as you type, with up to 12 color-coded notes |
+| To-Do | Checklist: add, tick off, reorder and delete tasks, with a done counter and progress bar |
+| F1 Next Race | The next Formula 1 race with a countdown and your local session times (Jolpica F1, no API key) |
 
 **Clock**
 
@@ -84,6 +87,36 @@ shipping a full browser for every widget.
   crash-safe, and an unreadable data file is backed up instead of overwritten
 - Events are single-day (use a repeat for recurring ones). There are no reminders yet
 
+**Sticky Notes**
+
+- **Type and forget:** click the note and write. Text is saved a moment after you stop typing, and again when
+  you click away, switch notes or close the widget
+- **Up to 12 notes:** switch with the numbered tabs, add one with **+**, give each a color (it tints the whole
+  widget). Deleting a note that has text asks you to click twice
+- **Layouts:** Standard (tabs, colors, delete) or Compact (just the current note)
+- **Display:** text size, how many lines show before the note scrolls, light, dark or custom colors
+- **Your notes are safe:** they're stored locally, **"Reset to defaults" never deletes them**. Notes are plain
+  text, up to 5,000 characters each
+
+**To-Do**
+
+- **Your list, offline:** type a task and press Enter. Tick the circle to finish it, use the arrows to reorder,
+  ✕ to delete. Up to 50 tasks of 140 characters, saved the moment you change them
+- **Counter:** "2 of 5 done" with a progress bar, and **Clear done** to sweep ticked tasks away
+- **Layouts:** Standard (progress bar, reorder arrows, Clear done) or Compact (just the list)
+- **Completed tasks:** optionally hide them, or have Deskly remove them 1 hour, 1 day or 7 days after you tick them
+- **Your tasks are safe:** they are stored locally and **"Reset to defaults" never deletes them**
+
+**F1 Next Race**
+
+- **Countdown:** days, hours and minutes to the next race, or to the next session of the weekend (practice, sprint, qualifying)
+- **Your time zone:** every session time is shown in your PC's local time, with 12h or 24h format
+- **Layouts:** Compact (race and countdown), Standard (adds the circuit and every session) or Full (adds the next three races)
+- **Between seasons:** says the season is finished until next year's calendar is published, then switches over by itself
+- **Offline-friendly:** the schedule is saved, so the countdown keeps running without a connection ("Offline · X ago" if a refresh fails).
+  It checks at most every 1 to 24 hours (default 6), and ↻ refreshes at once
+- **Privacy:** Deskly sends no personal data. It only asks [Jolpica](https://github.com/jolpica/jolpica-f1) for the public race calendar
+
 **Every widget** shares the same appearance controls: Light / Dark / Auto (follows
 Windows) / Custom colors, accent color, 3 bundled fonts plus the system font,
 digit weight, size, opacity and corner radius.
@@ -116,14 +149,20 @@ deskly/
 │  │  ├─ pomodoro-shared.js   # Pomodoro defaults and timer state machine
 │  │  ├─ system-shared.js     # System widget defaults, units, severity, sparklines
 │  │  ├─ weather-shared.js    # Weather settings, Open-Meteo requests/parsing, icons
-│  │  └─ calendar-shared.js   # Calendar events, date math, recurrence, time parsing
+│  │  ├─ calendar-shared.js   # Calendar events, date math, recurrence, time parsing
+│  │  ├─ sticky-notes-shared.js # Sticky Notes defaults and note list helpers
+│  │  ├─ todo-shared.js       # To-Do defaults and task list helpers
+│  │  └─ f1-shared.js         # F1 Next Race settings, Jolpica schedule parsing, countdown
 │  ├─ fonts/                  # Bundled open-licensed fonts
 │  └─ widgets/
 │     ├─ clock.html           # One page per widget
 │     ├─ pomodoro.html
 │     ├─ system.html
 │     ├─ weather.html
-│     └─ calendar.html
+│     ├─ calendar.html
+│     ├─ sticky-notes.html
+│     ├─ todo.html
+│     └─ f1.html
 └─ src-tauri/
    ├─ src/main.rs             # Widget registry, windows, tray, saved state
    ├─ src/sampler.rs          # CPU / RAM / temperature sampling (System widget)
@@ -168,10 +207,13 @@ offline, ignore `cache` when deciding whether settings changed, and back off aft
 - [x] System widget: CPU, RAM and temperatures
 - [x] Calendar widget with events
 - [ ] Calendar: reminders, multi-day events, import/export (.ics)
-- [ ] More offline widgets: sticky notes, to-do, countdown
+- [x] Sticky Notes widget
+- [x] To-Do widget
+- [ ] More offline widgets: countdown
 - [ ] System widget extras: per-core CPU, GPU load, disk and network
 - [x] Weather widget (cached, offline-friendly, rate-limit friendly)
-- [ ] More network widgets that reuse the same pattern: F1 next race, currency/crypto tickers
+- [x] F1 Next Race widget (cached, offline-friendly, rate-limit friendly)
+- [ ] More network widgets that reuse the same pattern: currency/crypto tickers
 - [ ] Sunrise / sunset line on the clock
 - [ ] Real desktop blur (Windows acrylic) option
 - [ ] Launch on Windows startup
@@ -196,6 +238,8 @@ you run separately. Deskly doesn't bundle or redistribute it.
 Weather data is provided by [Open-Meteo.com](https://open-meteo.com) under
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) (free for non-commercial use), and city search uses
 Open-Meteo's geocoding API, built on [GeoNames](https://www.geonames.org) data.
+
+F1 race calendar data comes from the [Jolpica F1 API](https://github.com/jolpica/jolpica-f1), the community-run successor to Ergast. Deskly is not affiliated with Formula 1.
 
 ## License
 
