@@ -35,6 +35,7 @@ shipping a full browser for every widget.
 | Weather | Current conditions, hourly strip and 5-day forecast for any city (Open-Meteo, no API key) |
 | Calendar | Month view and agenda, with events you add on the widget (all-day or timed, colors, repeats) |
 | Sticky Notes | Quick notes that save as you type, with up to 12 color-coded notes |
+| To-Do | Checklist: add, tick off, reorder and delete tasks, with a done counter and progress bar |
 
 **Clock**
 
@@ -96,6 +97,15 @@ shipping a full browser for every widget.
 - **Your notes are safe:** they're stored locally, **"Reset to defaults" never deletes them**. Notes are plain
   text, up to 5,000 characters each
 
+**To-Do**
+
+- **Your list, offline:** type a task and press Enter. Tick the circle to finish it, use the arrows to reorder,
+  ✕ to delete. Up to 50 tasks of 140 characters, saved the moment you change them
+- **Counter:** "2 of 5 done" with a progress bar, and **Clear done** to sweep ticked tasks away
+- **Layouts:** Standard (progress bar, reorder arrows, Clear done) or Compact (just the list)
+- **Completed tasks:** optionally hide them, or have Deskly remove them 1 hour, 1 day or 7 days after you tick them
+- **Your tasks are safe:** they are stored locally and **"Reset to defaults" never deletes them**
+
 **Every widget** shares the same appearance controls: Light / Dark / Auto (follows
 Windows) / Custom colors, accent color, 3 bundled fonts plus the system font,
 digit weight, size, opacity and corner radius.
@@ -129,7 +139,8 @@ deskly/
 │  │  ├─ system-shared.js     # System widget defaults, units, severity, sparklines
 │  │  ├─ weather-shared.js    # Weather settings, Open-Meteo requests/parsing, icons
 │  │  ├─ calendar-shared.js   # Calendar events, date math, recurrence, time parsing
-│  │  └─ sticky-notes-shared.js # Sticky Notes defaults and note list helpers
+│  │  ├─ sticky-notes-shared.js # Sticky Notes defaults and note list helpers
+│  │  └─ todo-shared.js       # To-Do defaults and task list helpers
 │  ├─ fonts/                  # Bundled open-licensed fonts
 │  └─ widgets/
 │     ├─ clock.html           # One page per widget
@@ -137,7 +148,8 @@ deskly/
 │     ├─ system.html
 │     ├─ weather.html
 │     ├─ calendar.html
-│     └─ sticky-notes.html
+│     ├─ sticky-notes.html
+│     └─ todo.html
 └─ src-tauri/
    ├─ src/main.rs             # Widget registry, windows, tray, saved state
    ├─ src/sampler.rs          # CPU / RAM / temperature sampling (System widget)
@@ -183,7 +195,8 @@ offline, ignore `cache` when deciding whether settings changed, and back off aft
 - [x] Calendar widget with events
 - [ ] Calendar: reminders, multi-day events, import/export (.ics)
 - [x] Sticky Notes widget
-- [ ] More offline widgets: to-do, countdown
+- [x] To-Do widget
+- [ ] More offline widgets: countdown
 - [ ] System widget extras: per-core CPU, GPU load, disk and network
 - [x] Weather widget (cached, offline-friendly, rate-limit friendly)
 - [ ] More network widgets that reuse the same pattern: F1 next race, currency/crypto tickers
