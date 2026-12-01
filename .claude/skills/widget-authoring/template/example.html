@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8" />
+<link rel="stylesheet" href="../shared/widget.css" />
+<style>
+  .label { text-align: center; }
+  .card.compact .label { display: none; }
+</style>
+</head>
+<body>
+  <div id="frame"><div class="card" id="card"></div></div>
+
+  <script src="../shared/common.js"></script>
+  <script src="../shared/example-shared.js"></script>
+  <script>
+    const WC = window.WidgetCommon, XS = window.ExampleShared;
+    const card = document.getElementById("card");
+    const darkQuery = window.matchMedia("(prefers-color-scheme: dark)");
+    let S = XS.merge({});
+    let lastKey = "";
+    let boot = null;
+
+    function applyAppearance() {
+      WC.applyAppearance(S, darkQuery.matches);
+      const root = document.documentElement;
+      root.style.setProperty("--card-w", XS.LAYOUT_WIDTH_REM[S.layout] + "rem");
+      root.style.setProperty("--time-size", XS.timeSizeRem(S) + "rem");
+    }
+
+    // structure is rebuilt only when settings change
+    function buildStructure() {
+      card.className = "card " + S.layout;
+      card.innerHTML = '<div class="time" id="value"></div>' +
+        (S.showLabel ? '<div class="muted label" id="label"></div>' : "");
+    }
+
+    // cheap update for live values
+    function render() {
+      document.getElementById("value").innerHTML = WC.digitsHtml("12:34");
+      const label = document.getElementById("label");
+      if (label) label.textContent = "Example";
+    }
+
+    function onSettings(partial) {
+      S = XS.merge(partial);
+      const key = XS.settingsKey(S);
+      if (key !== lastKey) {
+        lastKey = key;
+        applyAppearance();
+        buildStructure();
+      }
+      render();
+      if (boot) boot.scheduleResize();
+    }
+
+    darkQuery.addEventListener("change", () => { if (S.theme === "auto") applyAppearance(); });
+
+    onSettings({});   // defaults first so something renders immediately
+    boot = WC.bootstrap({ id: "example", frame: document.getElementById("frame"), card, onSettings });
+  </script>
+</body>
+</html>
