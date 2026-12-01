@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8" />
+<link rel="stylesheet" href="../shared/widget.css" />
+<style>
+  /* the active note's color tints the whole card */
+  .card.tinted { background-image: linear-gradient(var(--tint), var(--tint)); }
+
+  .bar { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+  .tabs { display: flex; align-items: center; flex-wrap: wrap; gap: .3rem; min-width: 0; }
+  .chip { all: unset; cursor: pointer; box-sizing: border-box; display: inline-flex; align-items: center; gap: .3rem; font-family: inherit; font-size: .66rem; font-weight: 700; padding: .34rem .62rem; border-radius: 999px; background: rgb(var(--fg) / .08); color: rgb(var(--fg)); white-space: nowrap; }
+  .chip:hover { background: rgb(var(--fg) / .14); }
+  .chip.on { background: rgb(var(--accent)); color: rgb(var(--accent-fg)); }
+  .chip i { width: .4rem; height: .4rem; border-radius: 50%; background: var(--c); }
+  .chip.add { padding-left: .7rem; padding-right: .7rem; }
+
+  .note {
+    all: unset;
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    height: calc(var(--rows) * 1.45em + 1.1rem);
+    padding: .55rem .7rem;
+    border-radius: .9rem;
+    background: rgb(var(--fg) / .07);
+    color: rgb(var(--fg));
+    font-family: inherit;
+    font-size: calc(.9rem * var(--ts));
+    font-weight: 500;
+    line-height: 1.45;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    overflow-y: auto;
+    cursor: text;
+    -webkit-user-select: text;
+    user-select: text;
+    caret-color: rgb(var(--fg));
+  }
+  .note::placeholder { color: rgb(var(--fg) / .4); }
+  .note:focus { box-shadow: inset 0 0 0 .12rem rgb(var(--accent) / .7); }
+  .note::-webkit-scrollbar { width: .3rem; }
+  .note::-webkit-scrollbar-thumb { background: rgb(var(--fg) / .25); border-radius: 999px; }
+
+  .foot { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+  .colors { display: flex; align-items: center; gap: .55rem; padding-left: .15rem; }
+  .cdot { all: unset; cursor: pointer; box-sizing: border-box; width: 1.05rem; height: 1.05rem; border-radius: 50%; background: var(--c); }
+  .cdot.none { background: transparent; box-shadow: inset 0 0 0 .13rem rgb(var(--fg) / .3); }
+  .cdot.on { box-shadow: 0 0 0 .14rem rgb(var(--bg)), 0 0 0 .27rem rgb(var(--fg) / .6); }
+  .cdot.none.on { box-shadow: inset 0 0 0 .13rem rgb(var(--fg) / .3), 0 0 0 .14rem rgb(var(--bg)), 0 0 0 .27rem rgb(var(--fg) / .6); }
+  .btn.small { padding: .4rem .85rem; font-size: .7rem; }
+  .btn.danger { color: #ef4444; }
+</style>
+</head>
+<body>
+  <div id="frame"><div class="card" id="card"></div></div>
+
+  <script src="../shared/common.js"></script>
+  <script src="../shared/sticky-notes-shared.js"></script>
+  <script>
+    const WC = window.WidgetCommon, NS = window.StickyNotesShared;
+    const esc = WC.escapeHtml;
+    const card = document.getElementById("card");
+    const darkQuery = window.matchMedia("(prefers-color-scheme: dark)");
+    const SAVE_DELAY_MS = 400;
+
+    let S = NS.merge({});
+    let active = S.activeId;
+    let lastKey = "";
+    let confirmDelete = false;
+    let boot = null;
+    let saveTimer = null;
+    const myRevs = new Set();        // ids of saves made here, so their echo from the backend is ignored
+
+    // ---------- saving ----------
+    // Typing is saved shortly after the last keystroke; flushSave() writes at once
+    // (note switch, losing focus, closing the widget).
+    function saveNotes() {
+      clearTimeout(saveTimer);
+      saveTimer = null;
+      const rev = NS.makeId();
+      myRevs.add(rev);
+      if (myRevs.size > 50) myRevs.delete(myRevs.values().next().value);
+      if (boot) boot.patch({ notes: S.notes, notesRev: rev, activeId: active });
+    }
+    function scheduleSave() {
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(saveNotes, SAVE_DELAY_MS);
+    }
+    function flushSave() { if (saveTimer) saveNotes(); }
+
+    // ---------- rendering ----------
+    const current = () => S.notes.find(n => n.id === active) || S.notes[0];
+
+    function applyAppearance() {
+      WC.applyAppearance(S, darkQuery.matches);
+      const root = document.documentElement;
+      root.style.setProperty("--card-w", NS.LAYOUT_WIDTH_REM[S.layout] + "rem");
+      root.style.setProperty("--rows", S.rows);
+      root.style.setProperty("--ts", S.textSize / 100);
+    }
+
+    function tintCard() {
+      const c = current().color;
+      card.classList.toggle("tinted", !!c);
+      card.style.setProperty("--tint", c ? "color-mix(in srgb, " + c + " 26%, transparent)" : "transparent");
+    }
+
+    // rebuilt when settings, the note list or the active note change; never while typing
+    function buildStructure() {
+      const note = current();
+      const old = document.getElementById("note");
+      const keep = old && document.activeElement === old ? { start: old.selectionStart, end: old.selectionEnd, top: old.scrollTop } : null;
+      const standard = S.layout === "standard";
+      let html = "";
+      if (standard) {
+        html += '<div class="bar"><div class="tabs">' + S.notes.map((n, i) =>
+          '<button class="chip' + (n.id === note.id ? " on" : "") + '" data-note="' + esc(n.id) + '" title="' + esc(NS.noteTitle(n)) + '">' +
+          (n.color ? '<i style="--c:' + n.color + '"></i>' : "") + (i + 1) + "</button>").join("") +
+          (S.notes.length < NS.MAX_NOTES ? '<button class="chip add" data-add title="New note">+</button>' : "") +
+          "</div></div>";
+      }
+      html += '<textarea class="note" id="note" placeholder="Write something…" maxlength="' + NS.MAX_TEXT + '" spellcheck="false">' + esc(note.text) + "</textarea>";
+      if (standard) {
+        html += '<div class="foot"><div class="colors"><button class="cdot none' + (note.color ? "" : " on") + '" data-color="" title="No color"></button>' +
+          NS.COLORS.map(c => '<button class="cdot' + (note.color === c ? " on" : "") + '" data-color="' + c + '" style="--c:' + c + '" title="Color"></button>').join("") +
+          '</div><button class="btn small danger" data-delete>' + (confirmDelete ? "Click again to delete" : "Delete") + "</button></div>";
+      }
+      card.className = "card " + S.layout;
+      card.innerHTML = html;
+      tintCard();
+      const el = document.getElementById("note");
+      if (keep && el) { el.focus(); el.setSelectionRange(keep.start, keep.end); el.scrollTop = keep.top; }   // a layout change mid-typing keeps the caret
+    }
+
+    // ---------- actions ----------
+    // saveNotes() also writes any text still waiting on the debounce, since S.notes already holds it
+    function showNote(id) {
+      if (id === active) return;
+      active = id;
+      confirmDelete = false;
+      buildStructure();
+      saveNotes();   // remembers which note was open
+      if (boot) boot.scheduleResize();
+    }
+
+    function addNote() {
+      const next = NS.addNote(S.notes);
+      if (next === S.notes) return;
+      S.notes = next;
+      active = next[next.length - 1].id;
+      confirmDelete = false;
+      buildStructure();
+      document.getElementById("note").focus();
+      saveNotes();
+      if (boot) boot.scheduleResize();
+    }
+
+    let deleteTimer = null;
+    function deleteNote() {
+      const note = current();
+      if (note.text.trim() && !confirmDelete) {   // an empty note has nothing to lose
+        confirmDelete = true;
+        buildStructure();
+        clearTimeout(deleteTimer);
+        deleteTimer = setTimeout(() => { if (confirmDelete) { confirmDelete = false; buildStructure(); } }, 4000);
+        return;
+      }
+      clearTimeout(deleteTimer);
+      const nextId = NS.nextActiveAfterRemove(S.notes, note.id);
+      S.notes = NS.removeNote(S.notes, note.id);
+      active = NS.pickActive(S.notes, nextId);
+      confirmDelete = false;
+      buildStructure();
+      saveNotes();
+      if (boot) boot.scheduleResize();
+    }
+
+    function setColor(color) {
+      S.notes = NS.setColor(S.notes, current().id, color);
+      buildStructure();
+      saveNotes();
+    }
+
+    // ---------- interaction ----------
+    card.addEventListener("click", (e) => {
+      const t = e.target.closest("button");
+      if (!t) return;
+      if (t.dataset.note) return showNote(t.dataset.note);
+      if (t.hasAttribute("data-add")) return addNote();
+      if (t.hasAttribute("data-delete")) return deleteNote();
+      if (t.dataset.color !== undefined && t.classList.contains("cdot")) return setColor(t.dataset.color);
+    });
+
+    card.addEventListener("input", (e) => {
+      if (e.target.id !== "note") return;
+      S.notes = NS.setText(S.notes, current().id, e.target.value);
+      scheduleSave();
+    });
+
+    card.addEventListener("focusout", (e) => { if (e.target.id === "note") flushSave(); });
+    window.addEventListener("blur", flushSave);
+    document.addEventListener("visibilitychange", () => { if (document.hidden) flushSave(); });
+
+    // ---------- settings ----------
+    function onSettings(partial, initial) {
+      const next = NS.merge(partial);
+      const key = NS.settingsKey(next);
+      const echo = !initial && partial && partial.notesRev && myRevs.has(partial.notesRev);   // our own save coming back
+      const notesChanged = !echo && JSON.stringify(next.notes) !== JSON.stringify(S.notes);
+      const changed = key !== lastKey;
+      if (echo) next.notes = S.notes;   // keep anything typed since that save
+      S = next;
+      active = NS.pickActive(S.notes, initial ? S.activeId : active);
+      if (!initial && !changed && !notesChanged) return;
+      lastKey = key;
+      applyAppearance();
+      buildStructure();
+      if (boot) boot.scheduleResize();
+    }
+
+    darkQuery.addEventListener("change", () => { if (S.theme === "auto") applyAppearance(); });
+
+    applyAppearance();
+    buildStructure();
+    // saved text must reach disk before the window closes, so a right-click close writes first
+    boot = WC.bootstrap({ id: "sticky-notes", frame: document.getElementById("frame"), card, onSettings, allowClose: () => { flushSave(); return true; } });
+  </script>
+</body>
+</html>

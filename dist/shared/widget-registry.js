@@ -14,6 +14,7 @@
   const Sys = root.SystemShared;
   const Weather = root.WeatherShared;
   const Cal = root.CalendarShared;
+  const Notes = root.StickyNotesShared;
   const opt = (v, label) => ({ v, label });
 
   const appearance = {
@@ -156,7 +157,26 @@
     ]
   };
 
+  const stickyNotes = {
+    id: "sticky-notes",
+    name: "Sticky Notes",
+    description: "Quick notes that save as you type",
+    merge: Notes.merge,
+    preserve: ["notes", "activeId"],
+    schema: [
+      { title: "Layout", fields: [
+        { type: "seg", key: "layout", label: "Style", sub: "Standard adds note tabs, colors and delete",
+          options: [opt("compact", "Compact"), opt("standard", "Standard")] }
+      ] },
+      { title: "Text", fields: [
+        { type: "range", key: "textSize", label: "Text size", min: 80, max: 160, step: 5, unit: "%" },
+        { type: "range", key: "rows", label: "Visible lines", sub: "Longer notes scroll", min: 4, max: 20, step: 1, unit: "" }
+      ] },
+      appearanceWithout("fontWeight")
+    ]
+  };
+
   // order = order in the manager
-  root.WidgetRegistry = [clock, pomodoro, system, weather, calendar];
+  root.WidgetRegistry = [clock, pomodoro, system, weather, calendar, stickyNotes];
   if (typeof module !== "undefined") module.exports = root.WidgetRegistry;
 })(typeof window !== "undefined" ? window : globalThis);

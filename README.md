@@ -34,6 +34,7 @@ shipping a full browser for every widget.
 | System | Live CPU and RAM usage with history graphs, plus CPU/GPU temperatures |
 | Weather | Current conditions, hourly strip and 5-day forecast for any city (Open-Meteo, no API key) |
 | Calendar | Month view and agenda, with events you add on the widget (all-day or timed, colors, repeats) |
+| Sticky Notes | Quick notes that save as you type, with up to 12 color-coded notes |
 
 **Clock**
 
@@ -84,6 +85,17 @@ shipping a full browser for every widget.
   crash-safe, and an unreadable data file is backed up instead of overwritten
 - Events are single-day (use a repeat for recurring ones). There are no reminders yet
 
+**Sticky Notes**
+
+- **Type and forget:** click the note and write. Text is saved a moment after you stop typing, and again when
+  you click away, switch notes or close the widget
+- **Up to 12 notes:** switch with the numbered tabs, add one with **+**, give each a color (it tints the whole
+  widget). Deleting a note that has text asks you to click twice
+- **Layouts:** Standard (tabs, colors, delete) or Compact (just the current note)
+- **Display:** text size, how many lines show before the note scrolls, light, dark or custom colors
+- **Your notes are safe:** they're stored locally, **"Reset to defaults" never deletes them**. Notes are plain
+  text, up to 5,000 characters each
+
 **Every widget** shares the same appearance controls: Light / Dark / Auto (follows
 Windows) / Custom colors, accent color, 3 bundled fonts plus the system font,
 digit weight, size, opacity and corner radius.
@@ -116,14 +128,16 @@ deskly/
 │  │  ├─ pomodoro-shared.js   # Pomodoro defaults and timer state machine
 │  │  ├─ system-shared.js     # System widget defaults, units, severity, sparklines
 │  │  ├─ weather-shared.js    # Weather settings, Open-Meteo requests/parsing, icons
-│  │  └─ calendar-shared.js   # Calendar events, date math, recurrence, time parsing
+│  │  ├─ calendar-shared.js   # Calendar events, date math, recurrence, time parsing
+│  │  └─ sticky-notes-shared.js # Sticky Notes defaults and note list helpers
 │  ├─ fonts/                  # Bundled open-licensed fonts
 │  └─ widgets/
 │     ├─ clock.html           # One page per widget
 │     ├─ pomodoro.html
 │     ├─ system.html
 │     ├─ weather.html
-│     └─ calendar.html
+│     ├─ calendar.html
+│     └─ sticky-notes.html
 └─ src-tauri/
    ├─ src/main.rs             # Widget registry, windows, tray, saved state
    ├─ src/sampler.rs          # CPU / RAM / temperature sampling (System widget)
@@ -168,7 +182,8 @@ offline, ignore `cache` when deciding whether settings changed, and back off aft
 - [x] System widget: CPU, RAM and temperatures
 - [x] Calendar widget with events
 - [ ] Calendar: reminders, multi-day events, import/export (.ics)
-- [ ] More offline widgets: sticky notes, to-do, countdown
+- [x] Sticky Notes widget
+- [ ] More offline widgets: to-do, countdown
 - [ ] System widget extras: per-core CPU, GPU load, disk and network
 - [x] Weather widget (cached, offline-friendly, rate-limit friendly)
 - [ ] More network widgets that reuse the same pattern: F1 next race, currency/crypto tickers

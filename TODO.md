@@ -11,7 +11,7 @@ Backlog of widgets that are planned but not yet built. Pick them by priority (Hi
 
 | # | Widget | Priority | Status | How it works |
 |---|--------|----------|--------|--------------|
-| 1 | Sticky Notes | Medium | Planned | Offline widget with free-text notes on a coloured card. Text autosaves into the widget's settings (list its key in `preserve` so "Reset to defaults" keeps it). Customize: note colour, font, size. |
+| 1 | Sticky Notes | Medium | In progress | Offline widget with free-text notes on a coloured card. Text autosaves into the widget's settings (list its key in `preserve` so "Reset to defaults" keeps it). Customize: note colour, font, size. |
 | 2 | To-Do | Medium | Planned | Offline checklist: add, tick off, reorder and delete tasks, with a done/total counter. Tasks live in settings (listed in `preserve`). Customize: hide or auto-clear completed tasks, compact layout. |
 | 3 | Countdown | Medium | Planned | Offline timer to a user-chosen date and time, showing days/hours/minutes remaining with a label (e.g. "Trip to Goa"). Shows a "done" state when reached. Customize: target, label, units shown. |
 | 4 | F1 Next Race | Medium | Planned | Network widget showing the next Formula 1 race: circuit, country, local session times and a live countdown. Follows the Weather pattern (cache last good response in settings, rate-limit refreshes, back off on failure, works offline from cache). |
