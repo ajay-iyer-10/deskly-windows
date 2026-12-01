@@ -1,0 +1,53 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Project
+
+Deskly: frameless desktop widgets for Windows, built on Tauri 2 (Rust backend + plain HTML/CSS/JS frontend). Requires Rust 1.90+, Node LTS, MSVC build tools, WebView2. User-facing docs live in `README.md` and `HOW_TO_RUN.md`; keep them in sync when behavior changes.
+
+## Widget backlog
+
+`TODO.md` is the backlog of planned widgets (name, priority, status, short description). When asked to build the next widget, pick it from there (highest priority first, then top to bottom, unless told otherwise), set its status to `In progress`, and follow the `widget-authoring` skill. New widget ideas are added as a `Planned` row at the bottom with a priority (`High`/`Medium`/`Low`). **Once a PR for a widget is raised, remove its row from `TODO.md`.** Enhancements to existing widgets stay in the README roadmap.
+
+## Commands
+
+```
+npm install
+npm run dev                          # tauri dev: builds Rust, opens the manager window
+npm run build                        # installer + exe in src-tauri/target/release/bundle/
+npm test                             # all Node tests (tests/*.test.js, node:test, no dependencies)
+node --test tests/weather.test.js    # one widget's tests
+npm run test:rust                    # cargo test; one test: cd src-tauri && cargo test <name>
+npm run test:all                     # both
+npm run hooks:install                # once per clone: enables .githooks/pre-commit
+```
+
+Rust changes need `npm run dev` restarted. There is no JS bundler or linter. `tests/contract.test.js` checks that `WIDGETS`, the registry, the widget pages and `index.html` agree, and that every Customize value survives `merge()`.
+
+A `PostToolUse` hook (`.claude/settings.json` → `.claude/hooks/run-widget-tests.js`) runs the tests affected by each edit; when it reports a failure, fix it before continuing. The pre-commit hook reuses the same script on staged files.
+
+Project skills: `widget-authoring` (files to touch, settings contract, design rules, coding standards, template) and `widget-testing` (test layers, how to write cases, per-widget manual checklists). Use them when building, changing or testing a widget.
+
+## Architecture
+
+**`dist/` is source, not build output.** It is committed and served directly as Tauri's `frontendDist`. Edit files there. No build step and no npm imports in the frontend: scripts are loaded with `<script>` tags, each attaching a global (`WidgetCommon`, `ClockShared`, `WeatherShared`, ...) via an IIFE, and Tauri APIs come from `window.__TAURI__` (`withGlobalTauri: true`).
+
+**Windows.** `main` is the manager (`dist/index.html`). Each widget is its own frameless, transparent, taskbar-less webview window whose label equals the widget id. Widget windows are created hidden; the page measures its frame and calls `resize_widget`, which sizes and shows the window (a 2s fallback shows it anyway). Closing the manager hides it to the tray; only tray → Quit exits.
+
+**Adding a widget touches three places** (also documented in README):
+1. `WIDGETS` in `src-tauri/src/main.rs`: id, title, url, initial size, first-launch position.
+2. `dist/widgets/<id>.html`: loads `shared/widget.css` + `shared/common.js` (+ its own `<id>-shared.js`) and calls `WidgetCommon.bootstrap({ id, frame, card, onSettings, allowClose? })`, which wires window sizing, drag, right-click-to-close and live settings.
+3. `dist/shared/widget-registry.js`: name, description, `merge` function and settings schema. The manager generates the whole Customize panel from this schema (field types listed at the top of the file); a shared Appearance section is added to every widget. New field types require changes to `index.html`.
+
+**Settings are free-form JSON owned by the frontend.** Rust never interprets them. Each `*-shared.js` exports `merge(saved)` that fills defaults and normalizes/clamps values (including `normalizeAppearance`); widgets should always render from merged settings. `patch_widget_settings` does a **shallow** (top-level key) merge, persists, and broadcasts a `widget-settings` event `{ id, settings, reset }` to every window; this is how the manager's live preview reaches widgets. Keys that hold user-created content (e.g. calendar events) must be listed in the registry entry's `preserve` so "Reset to defaults" keeps them.
+
+**Persistence** (`main.rs`): a single `widgets_state.json` in the app config dir (`%APPDATA%\com.deskly.app`) holding per-widget `active`, `pinned`, `settings`, `position`. All read-modify-write goes through `STATE_LOCK` + `update_state`, writes are atomic (temp file + rename), and an unparseable file is copied to `widgets_state.corrupt.json` before being replaced. `AppState::migrate` upgrades the legacy v1 clock-only fields. Positions are saved 400ms after the last move (generation counter) and ignored on restore if off every monitor. `widget-states` events keep the manager's buttons in sync.
+
+**Commands must stay `async`.** On Windows, creating a window from a sync command deadlocks (sync commands run on the main thread). New commands must also be added to `generate_handler!` in `main()`.
+
+**System widget data** comes from Rust: `get_system_stats` → `sampler.rs` (sysinfo for CPU/RAM; temps from LibreHardwareMonitor's local web server `http://localhost:<port>/data.json` via `ureq`, falling back to OS sensors). `temps.rs` holds the pure parsing/selection logic and its unit tests; `sampler.rs` deliberately has no Tauri types. The widget polls only while it is open.
+
+**Network widgets** (Weather) `fetch()` directly from the page (CSP is null). Pattern to follow (`weather.html` + `weather-shared.js`): store the last good response in settings via `boot.patch({ cache })` so it survives restarts and works offline, ignore `cache` when deciding whether settings changed, rate-limit refreshes, and back off after failures.
+
+**Pinning** toggles `always_on_bottom` vs `always_on_top`; always clear one before setting the other.

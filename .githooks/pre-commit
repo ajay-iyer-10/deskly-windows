@@ -1,0 +1,8 @@
+#!/bin/sh
+# Runs the tests affected by the staged files. Enable once per clone with:
+#   npm run hooks:install
+# Skip in an emergency with: git commit --no-verify
+files=$(git diff --cached --name-only --diff-filter=ACMR)
+[ -z "$files" ] && exit 0
+# shellcheck disable=SC2086
+node .claude/hooks/run-widget-tests.js $files

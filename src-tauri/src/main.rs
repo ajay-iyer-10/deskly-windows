@@ -497,3 +497,106 @@ fn main() {
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn temp_file(name: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("deskly-test-{}-{name}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        dir.join("widgets_state.json")
+    }
+
+    #[test]
+    fn widget_ids_are_unique_and_pages_exist() {
+        let dist = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../dist");
+        let mut seen = std::collections::HashSet::new();
+        for d in WIDGETS {
+            assert!(d.id != "main", "\"main\" is the manager window's label");
+            assert!(seen.insert(d.id), "duplicate widget id {}", d.id);
+            assert!(dist.join(d.url).is_file(), "missing page {}", d.url);
+        }
+    }
+
+    #[test]
+    fn merge_json_is_shallow() {
+        let mut base = json!({ "a": 1, "nested": { "x": 1, "y": 2 } });
+        merge_json(&mut base, &json!({ "b": 2, "nested": { "x": 9 } }));
+        assert_eq!(base, json!({ "a": 1, "b": 2, "nested": { "x": 9 } }));
+
+        let mut not_object = json!("oops");
+        merge_json(&mut not_object, &json!({ "a": 1 }));
+        assert_eq!(not_object, json!({ "a": 1 }));
+    }
+
+    #[test]
+    fn reset_keeps_only_listed_keys() {
+        let old = Some(json!({ "theme": "dark", "events": [1, 2] }));
+        assert_eq!(reset_settings(old.clone(), &["events".into()]), Some(json!({ "events": [1, 2] })));
+        assert_eq!(reset_settings(old, &[]), None);
+        assert_eq!(reset_settings(None, &["events".into()]), None);
+    }
+
+    #[test]
+    fn migrates_legacy_clock_fields() {
+        let mut s: AppState = serde_json::from_value(json!({
+            "clock_active": true, "clock_settings": { "hour12": true }, "clock_position": [10, 20]
+        }))
+        .unwrap();
+        s.migrate();
+        let clock = &s.widgets["clock"];
+        assert!(clock.active);
+        assert_eq!(clock.settings, Some(json!({ "hour12": true })));
+        assert_eq!(clock.position, Some((10, 20)));
+        let out = serde_json::to_value(&s).unwrap();
+        assert!(out.get("clock_active").is_none(), "legacy fields are never written back");
+    }
+
+    #[test]
+    fn missing_file_is_a_fresh_start() {
+        let path = temp_file("missing");
+        let _ = fs::remove_file(&path);
+        assert!(load_state(&path).widgets.is_empty());
+    }
+
+    #[test]
+    fn corrupt_file_is_kept_aside() {
+        let path = temp_file("corrupt");
+        fs::write(&path, "{ not json").unwrap();
+        assert!(load_state(&path).widgets.is_empty());
+        let backup = path.with_extension("corrupt.json");
+        assert_eq!(fs::read_to_string(&backup).unwrap(), "{ not json");
+        let _ = fs::remove_dir_all(path.parent().unwrap());
+    }
+
+    #[test]
+    fn atomic_write_round_trips() {
+        let path = temp_file("roundtrip");
+        let mut s = AppState::default();
+        s.widgets.insert(
+            "calendar".into(),
+            WidgetState {
+                active: true,
+                pinned: true,
+                settings: Some(json!({ "events": [] })),
+                position: Some((-5, 7)),
+            },
+        );
+        write_atomic(&path, &serde_json::to_string_pretty(&s).unwrap()).unwrap();
+        assert!(!path.with_extension("json.tmp").exists());
+        let back = load_state(&path);
+        let w = &back.widgets["calendar"];
+        assert!(w.active && w.pinned);
+        assert_eq!(w.position, Some((-5, 7)));
+        let _ = fs::remove_dir_all(path.parent().unwrap());
+    }
+
+    #[test]
+    fn unknown_fields_and_widgets_are_tolerated() {
+        let path = temp_file("tolerant");
+        fs::write(&path, r#"{ "widgets": { "retired": { "active": true, "extra": 1 } }, "future": true }"#).unwrap();
+        assert!(load_state(&path).widgets["retired"].active);
+        let _ = fs::remove_dir_all(path.parent().unwrap());
+    }
+}

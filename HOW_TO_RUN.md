@@ -93,7 +93,7 @@ Custom colors), accent color, font, digit weight, size, opacity and corner radiu
 - **Updates:** every 30 minutes by default. The ↻ button on the widget refreshes right away
   (at most once every 15 seconds).
 - **Offline:** the last forecast is saved. If you're offline, or Open-Meteo can't be reached, the widget
-  keeps showing it with an "Offline · updated 2 h ago" badge and retries on its own.
+  keeps showing it with an "Offline · 2 h ago" badge and retries on its own.
 - Needs an internet connection the first time, and sends only the coordinates of your chosen place to Open-Meteo.
 
 **Calendar**
