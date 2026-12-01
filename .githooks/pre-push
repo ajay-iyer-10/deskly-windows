@@ -1,0 +1,5 @@
+#!/bin/sh
+# Security scan before the branch is pushed (i.e. before a PR can be raised).
+# Blocks on high-severity findings. Enable once per clone with: npm run hooks:install
+# Bypass after review with: git push --no-verify
+node .claude/hooks/security-scan.js --pr

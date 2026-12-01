@@ -20,12 +20,17 @@ npm test                             # all Node tests (tests/*.test.js, node:tes
 node --test tests/weather.test.js    # one widget's tests
 npm run test:rust                    # cargo test; one test: cd src-tauri && cargo test <name>
 npm run test:all                     # both
-npm run hooks:install                # once per clone: enables .githooks/pre-commit
+npm run hooks:install                # once per clone: enables .githooks/ (pre-commit, pre-push, post-merge)
+npm run security                     # security scan of every tracked file
 ```
 
 Rust changes need `npm run dev` restarted. There is no JS bundler or linter. `tests/contract.test.js` checks that `WIDGETS`, the registry, the widget pages and `index.html` agree, and that every Customize value survives `merge()`.
 
 A `PostToolUse` hook (`.claude/settings.json` → `.claude/hooks/run-widget-tests.js`) runs the tests affected by each edit; when it reports a failure, fix it before continuing. The pre-commit hook reuses the same script on staged files.
+
+A security scan (`.claude/hooks/security-scan.js`) looks for leaked secrets, risky code patterns (`eval`, dynamic `innerHTML`, plain-HTTP URLs, `unsafe`/`Command::new`, Tauri "dangerous" options, sensitive files) and vulnerable dependencies (`npm audit`, plus `cargo audit` if installed). It scans only the lines a change adds, and runs at two points: **before a PR** (git `pre-push` + Claude `PreToolUse` on `gh pr create`; high-severity findings block) and **after a pull** (git `post-merge`/`post-rewrite` + Claude `PostToolUse` on `git pull`; report only). If a PR is blocked, fix the finding; mark a reviewed false positive with `security-scan:ignore` on that line. Manual runs: `npm run security` (whole repo), `node .claude/hooks/security-scan.js --pr|--pull [--strict]`.
+
+**Dependencies follow `SECURITY.md`.** Before adding or changing any npm package or crate, read it. A `PreToolUse` hook (`.claude/hooks/dep-guard.js`) checks every `npm install`/`npx`/`cargo add`/`cargo install` against the registry and OSV (existence, lookalike names, 7-day cooldown, advisories, malware) and blocks the command if a check fails; do not work around a block, tell the user instead. Install npm packages with an exact version and `--before=<date 7+ days ago>`, pin crates with `cargo add name@=x.y.z`, install from lockfiles with `npm ci` / `--locked`, never use `npm update` or bare `cargo update`, and do not use pip, uv, yarn or pnpm. The pre-commit hook re-checks lockfile changes. Manual: `npm run deps:check`.
 
 Project skills: `widget-authoring` (files to touch, settings contract, design rules, coding standards, template) and `widget-testing` (test layers, how to write cases, per-widget manual checklists). Use them when building, changing or testing a widget.
 

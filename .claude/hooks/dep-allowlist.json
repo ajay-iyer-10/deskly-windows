@@ -1,0 +1,4 @@
+{
+  "_readme": "Reviewed exceptions to dep-guard.js (see SECURITY.md). Key format: \"npm:name@1.2.3\" or \"cargo:name@1.2.3\" for one version (skips the cooldown, advisory and metadata checks), or \"npm:name\" / \"cargo:name\" to accept a lookalike name. Value: who reviewed it, when, and why. Malware advisories (MAL-*) can never be allowed.",
+  "_example": "npm:some-package@1.2.3"
+}
