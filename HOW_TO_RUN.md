@@ -132,6 +132,17 @@ Custom colors), accent color, font, digit weight, size, opacity and corner radiu
 - **Your tasks are kept when you press Reset to defaults.** While there is text in the add box, right-clicking
   the widget will not close it.
 
+**F1 Next Race**
+- **What it shows:** the next race, a countdown in days, hours and minutes, and (Standard and Full) every session of
+  the weekend in your PC's time zone. The next session is highlighted and finished ones are dimmed. While the race
+  is on it says "Race under way".
+- **Customize:** Compact, Standard or Full layout, count down to the race or to the next session, 12h or 24h, and how
+  often to refresh (1 to 24 hours; the schedule rarely changes).
+- **Offline:** the schedule is saved. If you're offline, or the schedule service can't be reached, the widget keeps
+  counting down and shows "Offline · X ago". It retries by itself after 1, 2, 5 and then 10 minutes, or press ↻.
+- **Between seasons:** after the last race it says "Season finished" until the next calendar is published.
+- Needs an internet connection the first time. Nothing personal is sent, it only downloads the public race calendar.
+
 ## 5. Temperatures (optional, but needed for real CPU/GPU temps)
 
 CPU and RAM work out of the box. **Temperatures are different:** Windows doesn't let
@@ -175,6 +186,8 @@ The installer and executable are created under
 | My calendar events are gone | Check `widgets_state.corrupt.json` next to `widgets_state.json` (see "Where Deskly stores its data"). If Deskly ever can't read its data file it keeps a copy there instead of overwriting it, and your events are inside. |
 | Weather says "Couldn't reach Open-Meteo" | Check your connection (and any firewall or proxy). It retries by itself after 1, 2, 5 and then 10 minutes, or press ↻. |
 | Weather says "Open-Meteo said: ..." | The service rejected the request (for example while it's having issues). Try again later, and check https://status.open-meteo.com. |
+| F1 says "Couldn't reach the F1 schedule service" | Check your connection (and any firewall or proxy). It retries by itself after 1, 2, 5 and then 10 minutes, or press ↻. |
+| F1 says "Season finished" | The season is over and the next calendar isn't published yet. It switches over by itself once it is. |
 | City search finds nothing | Search with just the city name (try the English spelling). Search needs an internet connection. |
 | A pinned widget climbs on top of other windows when clicked | Known Windows quirk, let us know. Untick and retick **Pin to desktop** to reset it. |
 | Win+D (show desktop) hides pinned widgets | Expected: pinned widgets sit behind windows, they aren't part of the desktop itself. |

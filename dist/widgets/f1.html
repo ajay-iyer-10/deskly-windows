@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8" />
+<link rel="stylesheet" href="../shared/widget.css" />
+<style>
+  .head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; min-height: 1.2rem; }
+  .round { font-size: .62rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: rgb(var(--fg) / .55); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .head .right { display: flex; align-items: center; gap: .3rem; flex-shrink: 0; }
+  .upd { font-size: .58rem; font-weight: 500; color: rgb(var(--fg) / .5); white-space: nowrap; }
+  .upd.off { color: #f5a524; }
+  .ref { all: unset; cursor: pointer; font-size: .95rem; line-height: 1; opacity: .55; padding: 0 .15rem; }
+  .ref:hover { opacity: 1; }
+  .ref.spin { animation: spin 1s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .race { display: flex; flex-direction: column; gap: .15rem; min-width: 0; }
+  .race .n { font-size: 1.15rem; font-weight: 700; line-height: 1.15; }
+  .race .s { font-size: .64rem; font-weight: 500; color: rgb(var(--fg) / .55); }
+  .card.compact .race .n { font-size: 1rem; }
+
+  .tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .45rem; }
+  .tile { display: flex; flex-direction: column; align-items: center; gap: .1rem; padding: .6rem .3rem .5rem; border-radius: .9rem; background: rgb(var(--fg) / .07); min-width: 0; }
+  .tile .v { display: flex; font-size: 2.3rem; font-weight: var(--fw); line-height: 1; white-space: nowrap; }
+  .tile .v .d { display: inline-block; width: calc(var(--cell) * 1em); text-align: center; }
+  .tile .l { font-size: .52rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; opacity: .55; }
+  .card.compact .tile .v { font-size: 1.9rem; }
+  .until { font-size: .62rem; font-weight: 500; color: rgb(var(--fg) / .55); text-align: center; margin-top: -.2rem; }
+  .live { padding: .9rem .5rem; border-radius: .9rem; background: rgb(var(--accent)); color: rgb(var(--accent-fg)); text-align: center; font-size: .95rem; font-weight: 700; }
+
+  .sess { display: flex; flex-direction: column; gap: .1rem; }
+  .row { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: .6rem; font-size: .72rem; padding: .28rem .5rem; border-radius: .6rem; }
+  .row .a { font-weight: 700; }
+  .row .b { color: rgb(var(--fg) / .6); white-space: nowrap; }
+  .row .c { font-weight: 700; min-width: 3rem; text-align: right; white-space: nowrap; }
+  .row.past { opacity: .4; }
+  .row.next { background: rgb(var(--accent)); color: rgb(var(--accent-fg)); }
+  .row.next .b { color: inherit; opacity: .8; }
+
+  .then { display: flex; flex-direction: column; gap: .1rem; }
+  .then .t { font-size: .52rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; opacity: .55; margin-bottom: .15rem; }
+  .then .row { grid-template-columns: 1.6rem 1fr auto; padding: .2rem .5rem; }
+  .then .row .a { font-weight: 500; }
+
+  .empty { display: flex; flex-direction: column; align-items: center; gap: .5rem; text-align: center; padding: .6rem 0; }
+  .empty .t { font-size: .9rem; font-weight: 700; }
+  .empty .m { font-size: .68rem; line-height: 1.4; color: rgb(var(--fg) / .6); }
+  .btn.small { padding: .4rem .85rem; font-size: .7rem; }
+</style>
+</head>
+<body>
+  <div id="frame"><div class="card" id="card"></div></div>
+
+  <script src="../shared/common.js"></script>
+  <script src="../shared/f1-shared.js"></script>
+  <script>
+    const WC = window.WidgetCommon, FS = window.F1Shared;
+    const esc = WC.escapeHtml;
+    const card = document.getElementById("card");
+    const darkQuery = window.matchMedia("(prefers-color-scheme: dark)");
+
+    let S = FS.merge({});
+    let cache = null;            // { fetchedAt, season, races }  (also saved by Deskly, so it survives restarts)
+    let failures = 0, loading = false, lastError = "";
+    let timer = null, tickTimer = null, lastManual = 0;
+    let boot = null;
+
+    // ---------- fetching ----------
+    async function fetchSeason(season) {
+      const ctrl = new AbortController();
+      const to = setTimeout(() => ctrl.abort(), 12000);
+      try {
+        const res = await fetch(FS.buildScheduleUrl(season), { signal: ctrl.signal, cache: "no-store" });
+        const json = await res.json().catch(() => null);
+        if (!res.ok || !json) throw new Error("HTTP " + res.status);
+        return FS.parseSchedule(json);
+      } finally { clearTimeout(to); }
+    }
+
+    async function refresh() {
+      clearTimeout(timer);
+      if (loading) return;
+      loading = true; render();
+      try {
+        const now = Date.now();
+        const parsed = [await fetchSeason("current")];
+        // the season is over: look for next year's calendar (it's empty until it's published)
+        if (!FS.nextRace(FS.keepRaces(parsed, now), now) && parsed[0].season > 0) {
+          try { parsed.push(await fetchSeason(parsed[0].season + 1)); } catch (e) { /* the current season is enough */ }
+        }
+        const season = Math.max(...parsed.map(p => p.season));
+        cache = { fetchedAt: now, season, races: FS.keepRaces(parsed, now) };
+        failures = 0; lastError = "";
+        if (boot) boot.patch({ cache });
+      } catch (e) {
+        failures++;
+        // fetch() rejects with a TypeError when there's no network; anything else came from the service
+        const network = !e || e.name === "AbortError" || e instanceof TypeError;
+        lastError = network ? "Couldn't reach the F1 schedule service. Check your connection." : "The F1 schedule service said: " + String(e.message || e);
+      }
+      loading = false;
+      render();
+      schedule();
+    }
+
+    // Normal cadence: refreshMin after the last good fetch. After a failure: back off (1, 2, 5, 10 min).
+    function schedule() {
+      clearTimeout(timer);
+      let delay;
+      if (failures > 0) delay = FS.retryDelayMs(failures, S.refreshMin);
+      else if (cache) delay = Math.max(30000, cache.fetchedAt + S.refreshMin * 60000 - Date.now());
+      else delay = 0;
+      timer = setTimeout(refresh, delay);
+    }
+
+    function ensureFresh() {
+      if (FS.isFresh(cache, S.refreshMin, Date.now())) schedule(); else refresh();
+    }
+
+    // ---------- rendering ----------
+    function empty(title, msg, retry) {
+      return '<div class="empty"><div class="t">' + esc(title) + '</div><div class="m">' + esc(msg) + "</div>" +
+        (retry ? '<button class="btn small" data-refresh>Try again</button>' : "") + "</div>";
+    }
+
+    function header(race) {
+      let upd;
+      if (failures > 0) upd = '<span class="upd off">Offline · ' + FS.ageText(Date.now() - cache.fetchedAt) + "</span>";
+      else if (S.layout === "compact") upd = "";
+      else upd = '<span class="upd">Updated ' + FS.timeLabel(cache.fetchedAt, S.hour12) + " · Jolpica</span>";
+      const round = race ? "Round " + race.round + (race.season ? " · " + race.season : "") : "Formula 1";
+      return '<div class="head"><span class="round">' + esc(round) + "</span>" +
+        '<span class="right">' + upd + '<button class="ref' + (loading ? " spin" : "") + '" data-refresh title="Refresh">↻</button></span></div>';
+    }
+
+    function tile(n, label) {
+      return '<div class="tile"><span class="v">' + WC.digitsHtml(n < 100 ? FS.pad2(n) : String(n)) + '</span><span class="l">' + label + "</span></div>";
+    }
+
+    function render() {
+      card.className = "card " + S.layout;
+      if (!cache) {
+        card.innerHTML = lastError && !loading
+          ? empty("Couldn't load the schedule", lastError, true)
+          : empty("Loading the schedule…", "Getting the next Formula 1 race");
+        return;
+      }
+
+      const now = Date.now();
+      const race = FS.nextRace(cache.races, now);
+      if (!race) {
+        const next = cache.season ? cache.season + 1 : "";
+        card.innerHTML = header(null) + empty("Season finished",
+          "The " + next + " calendar isn't published yet. Deskly checks again every " + (S.refreshMin >= 120 ? Math.round(S.refreshMin / 60) + " hours." : S.refreshMin + " minutes."), false);
+        return;
+      }
+
+      const live = FS.isLive(race, now);
+      const target = live ? null : FS.countdownTarget(race, now, S.countdown);
+      let html = header(race);
+
+      const place = FS.placeText(race);
+      html += '<div class="race"><span class="n">' + esc(race.name) + "</span>" +
+        (S.layout === "compact" ? "" : '<span class="s">' + esc([race.circuit, place].filter(Boolean).join(" · ")) + "</span>") + "</div>";
+
+      if (live) {
+        html += '<div class="live">Race under way</div>';
+      } else if (target) {
+        const p = FS.countdownParts(target.at - now);
+        html += '<div class="tiles">' + tile(p.days, "Days") + tile(p.hours, "Hours") + tile(p.mins, "Min") + "</div>" +
+          '<div class="until">until ' + esc(target.label.toLowerCase()) + (race.timeKnown ? "" : " day") + "</div>";
+      }
+
+      if (S.layout !== "compact") {
+        const nextAt = race.sessions.find(x => x.start > now);
+        if (race.sessions.length) {
+          html += '<div class="sess">' + race.sessions.map(x =>
+            '<div class="row' + (x.start <= now ? " past" : x === nextAt ? " next" : "") + '"><span class="a">' + esc(x.label) + "</span>" +
+            '<span class="b">' + FS.dayLabel(x.start, now) + '</span><span class="c">' + FS.timeLabel(x.start, S.hour12) + "</span></div>").join("") + "</div>";
+        } else {
+          html += '<div class="sess"><div class="row"><span class="a">Race</span><span class="b">' + FS.dayLabel(race.start, now) + '</span><span class="c">Time TBC</span></div></div>';
+        }
+      }
+
+      if (S.layout === "full") {
+        const then = FS.upcomingRaces(cache.races, now).filter(r => r !== race).slice(0, FS.UPCOMING_SHOWN);
+        if (then.length) {
+          html += '<div class="then"><span class="t">Then</span>' + then.map(r =>
+            '<div class="row"><span class="b">R' + r.round + '</span><span class="a">' + esc(r.name) + '</span><span class="b">' + FS.dateLabel(r.start) + "</span></div>").join("") + "</div>";
+        }
+      }
+      card.innerHTML = html;
+    }
+
+    // Re-render on the minute so the countdown and the "next session" highlight stay current.
+    function tick() {
+      clearTimeout(tickTimer);
+      if (cache && !loading) { render(); if (boot) boot.scheduleResize(); }
+      tickTimer = setTimeout(tick, 60000 - Date.now() % 60000 + 1000);
+    }
+
+    // ---------- interaction ----------
+    card.addEventListener("click", (e) => {
+      if (!e.target.closest("[data-refresh]")) return;
+      if (Date.now() - lastManual < 15000) return;      // be kind to the free API
+      lastManual = Date.now();
+      refresh();
+    });
+
+    window.addEventListener("online", () => { if (failures > 0 || !FS.isFresh(cache, S.refreshMin, Date.now())) refresh(); });
+
+    // ---------- settings ----------
+    function applyAppearance() {
+      WC.applyAppearance(S, darkQuery.matches);
+      document.documentElement.style.setProperty("--card-w", FS.LAYOUT_WIDTH_REM[S.layout] + "rem");
+    }
+
+    function onSettings(partial, initial) {
+      const next = FS.merge(partial);
+      const changed = FS.settingsKey(next) !== FS.settingsKey(S);
+      const refetch = FS.fetchKey(next) !== FS.fetchKey(S);
+      S = next;
+      if (initial) cache = FS.normalizeCache(partial && partial.cache);
+      if (!initial && !changed) return;                 // just our own cache being saved
+      applyAppearance();
+      render();
+      if (boot) boot.scheduleResize();
+      if (initial || refetch) { failures = 0; lastError = ""; ensureFresh(); }
+    }
+
+    darkQuery.addEventListener("change", () => { if (S.theme === "auto") applyAppearance(); });
+
+    applyAppearance();
+    render();
+    boot = WC.bootstrap({ id: "f1", frame: document.getElementById("frame"), card, onSettings });
+    tick();
+  </script>
+</body>
+</html>

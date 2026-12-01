@@ -84,6 +84,13 @@ const WIDGETS: &[WidgetDef] = &[
         size: (340.0, 420.0),
         position: (1140.0, 540.0),
     },
+    WidgetDef {
+        id: "f1",
+        title: "Deskly F1 Next Race",
+        url: "widgets/f1.html",
+        size: (360.0, 460.0),
+        position: (1500.0, 100.0),
+    },
 ];
 
 fn def_for(id: &str) -> Result<&'static WidgetDef, String> {

@@ -16,6 +16,7 @@
   const Cal = root.CalendarShared;
   const Notes = root.StickyNotesShared;
   const Todo = root.TodoShared;
+  const F1 = root.F1Shared;
   const opt = (v, label) => ({ v, label });
 
   const appearance = {
@@ -198,7 +199,30 @@
     ]
   };
 
+  const f1 = {
+    id: "f1",
+    name: "F1 Next Race",
+    description: "Next Formula 1 race with a live countdown and session times",
+    merge: F1.merge,
+    schema: [
+      { title: "Layout", fields: [
+        { type: "seg", key: "layout", label: "Style", sub: "Standard adds session times, Full adds the races after it",
+          options: [opt("compact", "Compact"), opt("standard", "Standard"), opt("full", "Full")] }
+      ] },
+      { title: "Countdown", fields: [
+        { type: "seg", key: "countdown", label: "Count down to", sub: "Next session includes practice, qualifying and sprint",
+          options: [opt("race", "The race"), opt("next", "Next session")] },
+        { type: "seg", key: "hour12", label: "Time format", options: [opt(false, "24h"), opt(true, "12h")] }
+      ] },
+      { title: "Updates", fields: [
+        { type: "range", key: "refreshMin", label: "Refresh every", sub: "The schedule rarely changes. Deskly never checks more often than this",
+          min: 60, max: 1440, step: 60, unit: " min" }
+      ] },
+      appearanceWithout("fontWeight")
+    ]
+  };
+
   // order = order in the manager
-  root.WidgetRegistry = [clock, pomodoro, system, weather, calendar, stickyNotes, todo];
+  root.WidgetRegistry = [clock, pomodoro, system, weather, calendar, stickyNotes, todo, f1];
   if (typeof module !== "undefined") module.exports = root.WidgetRegistry;
 })(typeof window !== "undefined" ? window : globalThis);
