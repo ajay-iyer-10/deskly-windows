@@ -111,6 +111,18 @@ Custom colors), accent color, font, digit weight, size, opacity and corner radiu
   **Customize, Events, Delete all events** (it asks you to click twice).
 - While the add/edit form is open, right-clicking the widget won't close it, so you can't lose what you typed.
 
+**Sticky Notes**
+- **Write:** click the note and type. It saves a moment after you stop, and again when you click away,
+  switch notes or close the widget. Right-clicking inside the note shows the normal copy/paste menu
+  instead of closing the widget.
+- **More notes:** in the Standard layout use the numbered tabs to switch and **+** to add one (up to 12).
+  Pick a color under the note to tint the widget. **Delete** asks you to click twice when the note has
+  text; deleting the last note just empties it.
+- **Customize:** Standard or Compact layout (Compact shows only the current note), text size, and how
+  many lines show before the note scrolls.
+- **Your notes are kept when you press Reset to defaults.** They live in Deskly's data file (see
+  "Where Deskly stores its data"), so copy it if you want a backup.
+
 ## 5. Temperatures (optional, but needed for real CPU/GPU temps)
 
 CPU and RAM work out of the box. **Temperatures are different:** Windows doesn't let
