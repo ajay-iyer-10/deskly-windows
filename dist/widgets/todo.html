@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8" />
+<link rel="stylesheet" href="../shared/widget.css" />
+<style>
+  .head { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; }
+  .count { font-size: .95rem; font-weight: 700; }
+  .btn.small { padding: .4rem .85rem; font-size: .7rem; }
+  .track { height: .3rem; border-radius: 999px; background: rgb(var(--fg) / .08); overflow: hidden; }
+  .track i { display: block; height: 100%; width: var(--p, 0%); background: rgb(var(--accent)); border-radius: 999px; }
+
+  .list { display: flex; flex-direction: column; gap: .25rem; max-height: calc(var(--rows) * 2.35rem); overflow-y: auto; margin: 0 -.2rem; padding: 0 .2rem; }
+  .list::-webkit-scrollbar { width: .3rem; }
+  .list::-webkit-scrollbar-thumb { background: rgb(var(--fg) / .25); border-radius: 999px; }
+  .empty { text-align: center; padding: .9rem 0; font-size: .8rem; }
+
+  .task { display: flex; align-items: center; gap: .55rem; min-height: 2.1rem; padding: .2rem .45rem; border-radius: .9rem; background: rgb(var(--fg) / .06); }
+  .task:hover { background: rgb(var(--fg) / .1); }
+  .tick { all: unset; cursor: pointer; box-sizing: border-box; flex: none; width: 1.15rem; height: 1.15rem; border-radius: 50%; box-shadow: inset 0 0 0 .13rem rgb(var(--fg) / .35); display: grid; place-items: center; color: rgb(var(--accent-fg)); font-size: .7rem; font-weight: 700; line-height: 1; }
+  .task.done .tick { background: rgb(var(--accent)); box-shadow: none; }
+  .text { flex: 1; min-width: 0; font-size: .85rem; font-weight: 500; overflow-wrap: anywhere; }
+  .task.done .text { text-decoration: line-through; color: rgb(var(--fg) / .5); }
+
+  .acts { display: flex; align-items: center; gap: .1rem; flex: none; opacity: 0; }
+  .task:hover .acts, .task:focus-within .acts { opacity: 1; }
+  .ico { all: unset; cursor: pointer; box-sizing: border-box; width: 1.35rem; height: 1.35rem; display: grid; place-items: center; border-radius: 50%; font-size: .66rem; color: rgb(var(--fg) / .7); }
+  .ico:hover { background: rgb(var(--fg) / .14); color: rgb(var(--fg)); }
+  .ico.del:hover { color: #ef4444; }
+  .ico[disabled] { visibility: hidden; }
+
+  .add { display: flex; gap: .4rem; }
+  .add input { all: unset; box-sizing: border-box; flex: 1; min-width: 0; padding: .5rem .8rem; border-radius: .9rem; background: rgb(var(--fg) / .07); color: rgb(var(--fg)); font-family: inherit; font-size: .85rem; font-weight: 500; cursor: text; -webkit-user-select: text; user-select: text; caret-color: rgb(var(--fg)); }
+  .add input::placeholder { color: rgb(var(--fg) / .4); }
+  .add input:focus { box-shadow: inset 0 0 0 .12rem rgb(var(--accent) / .7); }
+  .add .btn[disabled] { opacity: .4; cursor: default; }
+  .hint { font-size: .7rem; text-align: center; }
+</style>
+</head>
+<body>
+  <div id="frame"><div class="card" id="card"></div></div>
+
+  <script src="../shared/common.js"></script>
+  <script src="../shared/todo-shared.js"></script>
+  <script>
+    const WC = window.WidgetCommon, TS = window.TodoShared;
+    const esc = WC.escapeHtml;
+    const card = document.getElementById("card");
+    const darkQuery = window.matchMedia("(prefers-color-scheme: dark)");
+
+    let S = TS.merge({});
+    let lastKey = "";
+    let boot = null;
+    const myRevs = new Set();        // ids of saves made here, so their echo from the backend is ignored
+
+    // ---------- saving ----------
+    // Every change is saved at once: tasks are small and each click is a deliberate action.
+    function saveTasks() {
+      const rev = TS.makeId();
+      myRevs.add(rev);
+      if (myRevs.size > 50) myRevs.delete(myRevs.values().next().value);
+      if (boot) boot.patch({ tasks: S.tasks, tasksRev: rev });
+    }
+    function setTasks(next) {
+      if (next === S.tasks) return;
+      S.tasks = next;
+      renderList();
+      saveTasks();
+      if (boot) boot.scheduleResize();
+    }
+
+    // ---------- rendering ----------
+    function applyAppearance() {
+      WC.applyAppearance(S, darkQuery.matches);
+      const root = document.documentElement;
+      root.style.setProperty("--card-w", TS.LAYOUT_WIDTH_REM[S.layout] + "rem");
+      root.style.setProperty("--rows", S.rows);
+    }
+
+    // rebuilt only when settings change, so the add box keeps its text and focus
+    function buildStructure() {
+      const draft = document.getElementById("draft");
+      const keep = draft ? { value: draft.value, focus: document.activeElement === draft } : null;
+      const standard = S.layout === "standard";
+      card.className = "card " + S.layout;
+      card.innerHTML =
+        '<div class="head"><div class="count" id="count"></div>' +
+        (standard ? '<button class="btn small" id="clearDone" data-clear></button>' : "") + "</div>" +
+        (standard ? '<div class="track"><i id="bar"></i></div>' : "") +
+        '<div class="list" id="list"></div>' +
+        '<form class="add" id="addForm"><input id="draft" placeholder="Add a task…" maxlength="' + TS.MAX_TEXT + '" autocomplete="off" spellcheck="false" />' +
+        '<button class="btn primary small" id="addBtn" type="submit">Add</button></form>' +
+        '<div class="muted hint" id="hint" hidden>The list is full. Finish or delete a task to add more.</div>';
+      const el = document.getElementById("draft");
+      if (keep && el) { el.value = keep.value; if (keep.focus) el.focus(); }
+      renderList();
+    }
+
+    // cheap update for the tasks themselves
+    function renderList() {
+      const { done, total } = TS.counts(S.tasks);
+      const standard = S.layout === "standard";
+      document.getElementById("count").textContent = TS.summary(S.tasks);
+      const bar = document.getElementById("bar");
+      if (bar) bar.style.setProperty("--p", (total ? Math.round(done / total * 100) : 0) + "%");
+      const clear = document.getElementById("clearDone");
+      if (clear) { clear.textContent = "Clear done"; clear.hidden = !done; }
+
+      const shown = TS.visibleTasks(S.tasks, S.hideCompleted);
+      let html = "";
+      shown.forEach((t, i) => {
+        html += '<div class="task' + (t.done ? " done" : "") + '" data-id="' + esc(t.id) + '">' +
+          '<button class="tick" data-tick title="' + (t.done ? "Mark as not done" : "Mark as done") + '">' + (t.done ? "✓" : "") + "</button>" +
+          '<div class="text">' + esc(t.text) + "</div>" +
+          '<div class="acts">' +
+          (standard ? '<button class="ico" data-up title="Move up"' + (i === 0 ? " disabled" : "") + ">▲</button>" +
+            '<button class="ico" data-down title="Move down"' + (i === shown.length - 1 ? " disabled" : "") + ">▼</button>" : "") +
+          '<button class="ico del" data-del title="Delete">✕</button></div></div>';
+      });
+      if (!shown.length) {
+        const hidden = total - shown.length;
+        html = '<div class="muted empty">' + (hidden ? "Everything is done. " + hidden + " hidden." : "Add your first task below.") + "</div>";
+      }
+      const list = document.getElementById("list");
+      const top = list.scrollTop;
+      list.innerHTML = html;
+      list.scrollTop = top;
+      const full = S.tasks.length >= TS.MAX_TASKS;
+      document.getElementById("addBtn").disabled = full;
+      document.getElementById("hint").hidden = !full;
+    }
+
+    // ---------- interaction ----------
+    card.addEventListener("click", (e) => {
+      const b = e.target.closest("button");
+      if (!b) return;
+      if (b.hasAttribute("data-clear")) return setTasks(TS.removeDone(S.tasks));
+      const row = b.closest(".task");
+      if (!row) return;
+      const id = row.dataset.id;
+      if (b.hasAttribute("data-tick")) setTasks(TS.toggleTask(S.tasks, id, Date.now()));
+      else if (b.hasAttribute("data-del")) setTasks(TS.removeTask(S.tasks, id));
+      else if (b.hasAttribute("data-up")) setTasks(TS.moveTask(S.tasks, id, -1, S.hideCompleted));
+      else if (b.hasAttribute("data-down")) setTasks(TS.moveTask(S.tasks, id, 1, S.hideCompleted));
+    });
+
+    card.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const input = document.getElementById("draft");
+      const next = TS.addTask(S.tasks, input.value);
+      if (next === S.tasks) return;
+      input.value = "";
+      setTasks(next);
+      const list = document.getElementById("list");
+      list.scrollTop = list.scrollHeight;   // show the task that was just added
+    });
+
+    // ---------- auto-clear ----------
+    function sweep() {
+      const next = TS.clearExpired(S.tasks, Date.now(), S.clearAfter);
+      if (next !== S.tasks) setTasks(next);
+    }
+    setInterval(sweep, 60 * 1000);
+
+    // ---------- settings ----------
+    function onSettings(partial, initial) {
+      const next = TS.merge(partial);
+      const key = TS.settingsKey(next);
+      const echo = !initial && partial && partial.tasksRev && myRevs.has(partial.tasksRev);   // our own save coming back
+      const tasksChanged = !echo && JSON.stringify(next.tasks) !== JSON.stringify(S.tasks);
+      const changed = key !== lastKey;
+      if (echo) next.tasks = S.tasks;   // keep anything changed since that save
+      S = next;
+      if (!initial && !changed && !tasksChanged) return;
+      lastKey = key;
+      if (changed) { applyAppearance(); buildStructure(); } else renderList();
+      sweep();
+      if (boot) boot.scheduleResize();
+    }
+
+    darkQuery.addEventListener("change", () => { if (S.theme === "auto") applyAppearance(); });
+
+    applyAppearance();
+    buildStructure();
+    // right-click won't close the widget while a task is half typed
+    boot = WC.bootstrap({ id: "todo", frame: document.getElementById("frame"), card, onSettings,
+      allowClose: () => !(document.getElementById("draft") || {}).value });
+  </script>
+</body>
+</html>

@@ -15,6 +15,7 @@
   const Weather = root.WeatherShared;
   const Cal = root.CalendarShared;
   const Notes = root.StickyNotesShared;
+  const Todo = root.TodoShared;
   const opt = (v, label) => ({ v, label });
 
   const appearance = {
@@ -176,7 +177,28 @@
     ]
   };
 
+  const todo = {
+    id: "todo",
+    name: "To-Do",
+    description: "Checklist with tasks you add, tick off and reorder",
+    merge: Todo.merge,
+    preserve: ["tasks"],
+    schema: [
+      { title: "Layout", fields: [
+        { type: "seg", key: "layout", label: "Style", sub: "Standard adds a progress bar, reorder arrows and Clear done",
+          options: [opt("compact", "Compact"), opt("standard", "Standard")] },
+        { type: "range", key: "rows", label: "Visible tasks", sub: "Longer lists scroll", min: 3, max: 12, step: 1, unit: "" }
+      ] },
+      { title: "Completed tasks", fields: [
+        { type: "toggle", key: "hideCompleted", label: "Hide completed tasks", sub: "They still count towards the total" },
+        { type: "select", key: "clearAfter", label: "Remove completed tasks", options: [
+          opt("off", "Never"), opt("1h", "After 1 hour"), opt("1d", "After 1 day"), opt("7d", "After 7 days")] }
+      ] },
+      appearanceWithout("fontWeight")
+    ]
+  };
+
   // order = order in the manager
-  root.WidgetRegistry = [clock, pomodoro, system, weather, calendar, stickyNotes];
+  root.WidgetRegistry = [clock, pomodoro, system, weather, calendar, stickyNotes, todo];
   if (typeof module !== "undefined") module.exports = root.WidgetRegistry;
 })(typeof window !== "undefined" ? window : globalThis);

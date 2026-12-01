@@ -123,6 +123,15 @@ Custom colors), accent color, font, digit weight, size, opacity and corner radiu
 - **Your notes are kept when you press Reset to defaults.** They live in Deskly's data file (see
   "Where Deskly stores its data"), so copy it if you want a backup.
 
+**To-Do**
+- **Add:** type in the box at the bottom and press Enter (or **Add**). Up to 50 tasks.
+- **Finish:** click the circle to tick a task, click again to untick it. The counter and progress bar update.
+- **Reorder and delete:** hover a task for the ▲ ▼ arrows and ✕. **Clear done** (Standard layout) removes every ticked task.
+- **Customize:** Standard or Compact layout, how many tasks show before the list scrolls, hide completed
+  tasks, and automatically remove completed tasks after 1 hour, 1 day or 7 days.
+- **Your tasks are kept when you press Reset to defaults.** While there is text in the add box, right-clicking
+  the widget will not close it.
+
 ## 5. Temperatures (optional, but needed for real CPU/GPU temps)
 
 CPU and RAM work out of the box. **Temperatures are different:** Windows doesn't let
