@@ -37,6 +37,7 @@ shipping a full browser for every widget.
 | Sticky Notes | Quick notes that save as you type, with up to 12 color-coded notes |
 | To-Do | Checklist: add, tick off, reorder and delete tasks, with a done counter and progress bar |
 | F1 Next Race | The next Formula 1 race with a countdown and your local session times (Jolpica F1, no API key) |
+| Notch | A pill at the top of the screen (like the Mac notch): music with controls, battery, a volume pop-up and Deskly notifications |
 
 **Clock**
 
@@ -117,6 +118,17 @@ shipping a full browser for every widget.
   It checks at most every 1 to 24 hours (default 6), and ↻ refreshes at once
 - **Privacy:** Deskly sends no personal data. It only asks [Jolpica](https://github.com/jolpica/jolpica-f1) for the public race calendar
 
+**Notch**
+
+- **Docked at the top-center** of your main screen, always on top. It cannot be dragged, pinned behind windows or closed with a right-click; switch it off from the manager
+- **Idle:** a small pill. When music plays it shows the cover and moving bars, plus your battery level
+- **Hover to expand:** now-playing with previous / play-pause / next and a progress bar, battery with time remaining, and a volume slider (click the speaker to mute)
+- **Pops up by itself** when the track changes, when the volume changes (Windows' own volume pop-up still appears too), and when another Deskly widget sends a notification (Pomodoro does when a session ends)
+- **Music** comes from Windows' media controls, so it works with Spotify, browsers, VLC and anything else that shows up in the Windows media overlay
+- **Battery:** desktop PCs report a full, charging battery, so switch it off in Customize if that applies to you
+- **Not included yet:** Windows' own notifications (only Deskly's), and hiding over full-screen apps
+- **Customize:** compact or standard width, each module on or off, visualizer, low-battery level, how long pop-ups stay
+
 **Every widget** shares the same appearance controls: Light / Dark / Auto (follows
 Windows) / Custom colors, accent color, 3 bundled fonts plus the system font,
 digit weight, size, opacity and corner radius.
@@ -152,7 +164,8 @@ deskly/
 │  │  ├─ calendar-shared.js   # Calendar events, date math, recurrence, time parsing
 │  │  ├─ sticky-notes-shared.js # Sticky Notes defaults and note list helpers
 │  │  ├─ todo-shared.js       # To-Do defaults and task list helpers
-│  │  └─ f1-shared.js         # F1 Next Race settings, Jolpica schedule parsing, countdown
+│  │  ├─ f1-shared.js         # F1 Next Race settings, Jolpica schedule parsing, countdown
+│  │  └─ notch-shared.js      # Notch settings, display modes, now-playing, battery, volume, notification queue
 │  ├─ fonts/                  # Bundled open-licensed fonts
 │  └─ widgets/
 │     ├─ clock.html           # One page per widget
@@ -162,11 +175,14 @@ deskly/
 │     ├─ calendar.html
 │     ├─ sticky-notes.html
 │     ├─ todo.html
-│     └─ f1.html
+│     ├─ f1.html
+│     └─ notch.html
 └─ src-tauri/
    ├─ src/main.rs             # Widget registry, windows, tray, saved state
    ├─ src/sampler.rs          # CPU / RAM / temperature sampling (System widget)
    ├─ src/temps.rs            # Temperature parsing and selection (unit-tested)
+   ├─ src/media.rs            # Now-playing info and media controls (Notch)
+   ├─ src/audio.rs            # System volume through Windows Core Audio (Notch)
    ├─ capabilities/           # Window permissions
    └─ tauri.conf.json         # App and manager window configuration
 ```
@@ -213,6 +229,8 @@ offline, ignore `cache` when deciding whether settings changed, and back off aft
 - [ ] System widget extras: per-core CPU, GPU load, disk and network
 - [x] Weather widget (cached, offline-friendly, rate-limit friendly)
 - [x] F1 Next Race widget (cached, offline-friendly, rate-limit friendly)
+- [x] Notch widget: music, battery, volume and Deskly notifications
+- [ ] Notch: Windows notifications, hide over full-screen apps, more Deskly widgets sending notifications (calendar, to-do, F1)
 - [ ] More network widgets that reuse the same pattern: currency/crypto tickers
 - [ ] Sunrise / sunset line on the clock
 - [ ] Real desktop blur (Windows acrylic) option

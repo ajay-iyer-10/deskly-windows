@@ -12,6 +12,7 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sysinfo = { version = "0.37", default-features = false, features = ["system", "component"] }
 ureq = { version = "2", default-features = false }
+windows = { version = "=0.62.2", default-features = false, features = ["Foundation", "Media_Control", "Storage_Streams", "Win32_Foundation", "Win32_Media_Audio", "Win32_Media_Audio_Endpoints", "Win32_System_Com", "Win32_System_Com_StructuredStorage", "Win32_UI_Shell_PropertiesSystem"] }
 
 [[bin]]
 name = "deskly"

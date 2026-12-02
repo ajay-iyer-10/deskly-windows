@@ -106,9 +106,10 @@
   }
 
   // ---------- DOM: the boilerplate every widget needs ----------
-  // opts: { id, frame, card, onSettings(settings, isInitial, isReset), allowClose?() }
+  // opts: { id, frame, card, onSettings(settings, isInitial, isReset), allowClose?(),
+  //         draggable?: false, closable?: false }
   // - sizes the OS window to fit `frame` (via resize_widget)
-  // - drag to move, right-click to close
+  // - drag to move, right-click to close (each can be turned off for docked widgets)
   // - loads saved settings, then keeps them live via "widget-settings" events
   function bootstrap(opts) {
     const { invoke } = window.__TAURI__.core;
@@ -134,10 +135,12 @@
     });
 
     // never start a drag from something you click or type into
-    opts.card.addEventListener("mousedown", (e) => {
-      if (e.button !== 0 || (e.target.closest && e.target.closest("button, input, select, textarea, [data-nodrag]"))) return;
-      appWindow.startDragging();
-    });
+    if (opts.draggable !== false) {
+      opts.card.addEventListener("mousedown", (e) => {
+        if (e.button !== 0 || (e.target.closest && e.target.closest("button, input, select, textarea, [data-nodrag]"))) return;
+        appWindow.startDragging();
+      });
+    }
 
     // right-click closes the widget, except inside text fields (leave the normal
     // paste/copy menu alone) and while the widget says it's busy (allowClose() === false)
@@ -145,6 +148,7 @@
       const t = e.target;
       if (t && t.closest && t.closest("input, textarea")) return;
       e.preventDefault();
+      if (opts.closable === false) return; // docked widgets (the notch) are closed from the manager
       if (opts.allowClose && !opts.allowClose()) return;
       invoke("set_widget_active", { id, active: false });
     });
@@ -158,7 +162,15 @@
     };
   }
 
+  // ---------- notifications ----------
+  // Any widget can ask the Notch to show something: WidgetCommon.notify({ source, title, body }).
+  // Fire and forget; nothing happens when the Notch is not open.
+  function notify(n) {
+    try { window.__TAURI__.event.emit("deskly-notify", n); } catch (e) { /* not running inside Deskly */ }
+  }
+
   root.WidgetCommon = {
+    notify,
     FONTS, FONT_METRICS, APPEARANCE_DEFAULTS,
     clone, clamp, num, normalizeAppearance,
     hexToRgb, readableOn, resolveTheme,

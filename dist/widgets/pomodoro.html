@@ -151,6 +151,7 @@
       rt = res.rt;
       statusMsg = res.from === "focus" ? "Focus complete" : "Break over";
       chime();
+      WC.notify({ source: "Pomodoro", title: statusMsg, body: res.from === "focus" ? "Time for a break." : "Back to focus." });
       flashDone();
       persist();
       schedule();

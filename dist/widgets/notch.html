@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8" />
+<link rel="stylesheet" href="../shared/widget.css" />
+<style>
+  /* docked to the top edge: no outer padding or shadow, only the bottom corners are round */
+  #frame { padding: 0; display: block; width: max-content; }
+  .card {
+    padding: .45rem .9rem;
+    gap: .55rem;
+    cursor: default;
+    box-shadow: none;
+    border-radius: 0 0 var(--radius) var(--radius);
+    animation: pop .18s ease-out;
+  }
+  @keyframes pop { from { opacity: .6; transform: translateY(-.3rem); } to { opacity: 1; transform: none; } }
+
+  .row { display: flex; align-items: center; gap: .65rem; min-width: 0; }
+  .grow { flex: 1; min-width: 0; }
+  .art { width: 2.4rem; height: 2.4rem; border-radius: .55rem; background: rgb(var(--fg) / .1) center / cover no-repeat; flex: none; }
+  .card.idle .art { width: 1.3rem; height: 1.3rem; border-radius: .3rem; }
+  .title { font-size: .82rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sub { font-size: .7rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .muted { color: rgb(var(--fg) / .55); }
+  .spacer { flex: 1; }
+
+  .bars { display: flex; align-items: flex-end; gap: .14rem; height: 1rem; }
+  .bars i { display: block; width: .17rem; border-radius: 1px; background: rgb(var(--accent)); height: 25%; }
+
+  .ctl { all: unset; cursor: pointer; width: 1.9rem; height: 1.9rem; border-radius: 50%; display: grid; place-items: center; color: rgb(var(--fg)); }
+  .ctl:hover { background: rgb(var(--fg) / .12); }
+  .ctl.main { background: rgb(var(--accent)); color: rgb(var(--accent-fg)); }
+  .ctl.main:hover { filter: brightness(1.12); }
+  .ctl svg, .ico svg { width: 1rem; height: 1rem; fill: currentColor; }
+  .ico { display: grid; place-items: center; flex: none; }
+
+  .track { height: .22rem; border-radius: 99px; background: rgb(var(--fg) / .12); overflow: hidden; }
+  .track i { display: block; height: 100%; width: 0; background: rgb(var(--accent)); }
+  .times { display: flex; justify-content: space-between; font-size: .62rem; }
+
+  .chip { display: inline-flex; align-items: center; gap: .3rem; font-size: .72rem; font-weight: 700; flex: none; }
+  .chip svg { width: .85rem; height: .85rem; fill: currentColor; }
+  .chip.low { color: #f5a524; }
+  .chip.charging { color: #3ecf6e; }
+
+  input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: .22rem; border-radius: 99px; background: rgb(var(--fg) / .18); outline: none; }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: .8rem; height: .8rem; border-radius: 50%; background: rgb(var(--fg)); cursor: pointer; }
+
+  .card.idle { padding: .3rem .8rem; min-height: 1.9rem; justify-content: center; }
+  .card.volume { padding: .5rem .9rem; }
+  .vol-fill { height: .28rem; border-radius: 99px; background: rgb(var(--fg) / .18); overflow: hidden; flex: 1; }
+  .vol-fill i { display: block; height: 100%; background: rgb(var(--fg)); width: 0; }
+</style>
+</head>
+<body>
+  <div id="frame"><div class="card idle" id="card"></div></div>
+
+  <script src="../shared/common.js"></script>
+  <script src="../shared/notch-shared.js"></script>
+  <script>
+    const WC = window.WidgetCommon, XS = window.NotchShared;
+    const { invoke } = window.__TAURI__.core;
+    const { listen } = window.__TAURI__.event;
+    const card = document.getElementById("card");
+    const darkQuery = window.matchMedia("(prefers-color-scheme: dark)");
+    const esc = WC.escapeHtml;
+
+    let S = XS.merge({});
+    let lastKey = "";
+    let boot = null;
+
+    // live state
+    let media = null, mediaAt = 0, artKey = "", art = null, mediaBusy = false;
+    let battery = null;
+    let volume = null, volumeBusy = false, draggingVolume = false;
+    let queue = [], noteShown = false;
+    let hover = false, hoverTimer = 0;
+    let volumeUntil = 0, noteUntil = 0, peekUntil = 0;
+    let mode = "", builtKey = "";
+    let vizTimer = 0;
+
+    const ICON = {
+      play: '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>',
+      pause: '<svg viewBox="0 0 24 24"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>',
+      next: '<svg viewBox="0 0 24 24"><path d="M6 6l9 6-9 6zM16 6h2v12h-2z"/></svg>',
+      prev: '<svg viewBox="0 0 24 24"><path d="M18 6l-9 6 9 6zM6 6h2v12H6z"/></svg>',
+      mute: '<svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9zM16.6 9.2l-1.4 1.4 1.8 1.8-1.8 1.8 1.4 1.4 1.8-1.8 1.8 1.8 1.4-1.4-1.8-1.8 1.8-1.8-1.4-1.4-1.8 1.8z"/></svg>',
+      low: '<svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9zM15 9.5v5a3 3 0 000-5z"/></svg>',
+      mid: '<svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9zM15 8v8a5 5 0 000-8z"/></svg>',
+      high: '<svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9zM15 8v8a5 5 0 000-8zM17.5 5.5v13a9 9 0 000-13z"/></svg>',
+      bolt: '<svg viewBox="0 0 24 24"><path d="M13 2L5 14h6l-1 8 8-12h-6z"/></svg>',
+      bell: '<svg viewBox="0 0 24 24"><path d="M12 22a2 2 0 002-2h-4a2 2 0 002 2zm6-6V11a6 6 0 00-5-5.9V4a1 1 0 00-2 0v1.1A6 6 0 006 11v5l-2 2v1h16v-1z"/></svg>'
+    };
+
+    function applyAppearance() {
+      WC.applyAppearance(S, darkQuery.matches);
+    }
+
+    // ---------- pieces ----------
+    const artHtml = () => '<div class="art" data-art' + (art ? ' style="background-image:url(' + art + ')"' : "") + "></div>";
+    const bars = () => '<div class="bars" id="bars"><i></i><i></i><i></i><i></i></div>';
+
+    function batteryChip() {
+      const b = XS.batteryInfo(battery, S);
+      if (!b) return "";
+      const cls = b.charging ? "charging" : b.low ? "low" : "";
+      return '<span class="chip ' + cls + '" data-battery>' + (b.charging ? ICON.bolt : "") + b.pct + "%</span>";
+    }
+
+    function musicRow(withControls) {
+      if (!media) return '<div class="row muted"><div class="art"></div><div class="sub">Nothing playing</div></div>';
+      const playing = media.status === "playing";
+      return '<div class="row">' + artHtml() +
+        '<div class="grow"><div class="title">' + esc(media.title) + '</div><div class="sub muted">' + esc(media.artist) + "</div></div>" +
+        (withControls
+          ? '<button class="ctl" data-act="previous">' + ICON.prev + '</button>' +
+            '<button class="ctl main" data-act="play_pause">' + (playing ? ICON.pause : ICON.play) + '</button>' +
+            '<button class="ctl" data-act="next">' + ICON.next + '</button>'
+          : "") +
+        "</div>";
+    }
+
+    // ---------- one build per mode ----------
+    function build() {
+      const w = XS.LAYOUT_WIDTH_REM[S.layout];
+      const widths = { idle: 12, volume: 17, peek: w, notification: w, expanded: w };
+      document.documentElement.style.setProperty("--card-w", widths[mode] + "rem");
+      card.className = "card " + mode;
+      card.style.animation = "none"; void card.offsetWidth; card.style.animation = ""; // replay the pop-in
+
+      let html = "";
+      if (mode === "idle") {
+        const showArt = S.showMusic && media && media.status === "playing";
+        html = '<div class="row">' +
+          (showArt ? artHtml() + (S.visualizer ? bars() : "") : "") +
+          '<span class="spacer"></span>' + (S.showBattery ? batteryChip() : "") + "</div>";
+      } else if (mode === "volume") {
+        const v = volume || { level: 0, muted: false };
+        html = '<div class="row"><span class="ico" id="vol-ico"></span><div class="vol-fill"><i id="vol-fill"></i></div><span class="chip" id="vol-pct"></span></div>';
+      } else if (mode === "notification") {
+        const n = queue[0] || { title: "", body: "", source: "" };
+        html = '<div class="row"><span class="ico">' + ICON.bell + '</span><div class="grow"><div class="title">' + esc(n.title) + "</div>" +
+          (n.body ? '<div class="sub muted">' + esc(n.body) + "</div>" : "") + "</div>" +
+          (n.source ? '<span class="sub muted">' + esc(n.source) + "</span>" : "") + "</div>";
+      } else if (mode === "peek") {
+        html = musicRow(false);
+      } else { // expanded
+        if (S.showMusic) {
+          html += musicRow(true);
+          if (media && media.durationMs) {
+            html += '<div class="track"><i id="prog"></i></div><div class="times muted"><span id="t-pos"></span><span id="t-dur"></span></div>';
+          }
+        }
+        if (S.showBattery || S.showVolume) {
+          html += '<div class="row">' + (S.showBattery ? batteryChip() : "") +
+            (S.showVolume ? '<span class="ico" id="vol-ico" data-act="mute" style="cursor:pointer"></span><input type="range" id="vol-range" min="0" max="100" step="1" />' : "") + "</div>";
+        }
+        if (!html) html = '<div class="sub muted">Everything is switched off in Customize.</div>';
+      }
+      card.innerHTML = html;
+      render();
+      if (boot) boot.scheduleResize();
+    }
+
+    // ---------- cheap live updates ----------
+    function render() {
+      const ico = document.getElementById("vol-ico");
+      if (ico && volume) ico.innerHTML = ICON[XS.volumeIcon(volume.level, volume.muted)];
+      const fill = document.getElementById("vol-fill");
+      if (fill && volume) fill.style.width = (volume.muted ? 0 : volume.level) + "%";
+      const pct = document.getElementById("vol-pct");
+      if (pct && volume) pct.textContent = volume.muted ? "Muted" : volume.level + "%";
+      const range = document.getElementById("vol-range");
+      if (range && volume && !draggingVolume) range.value = volume.muted ? 0 : volume.level;
+
+      const prog = document.getElementById("prog");
+      if (prog && media) {
+        const f = XS.mediaProgress(media, mediaAt, Date.now());
+        prog.style.width = (f * 100) + "%";
+        document.getElementById("t-pos").textContent = XS.formatClock(f * media.durationMs);
+        document.getElementById("t-dur").textContent = XS.formatClock(media.durationMs);
+      }
+    }
+
+    function drawBars() {
+      const el = document.getElementById("bars");
+      if (!el) return;
+      const h = XS.barHeights(el.children.length, Date.now(), true);
+      for (let i = 0; i < h.length; i++) el.children[i].style.height = (h[i] * 100) + "%";
+    }
+
+    // Decides what to show now. Runs on a short timer and after any state change.
+    function evaluate() {
+      const now = Date.now();
+      if (noteShown && noteUntil <= now) { queue = XS.shiftNote(queue); noteShown = false; }
+      if (queue.length && !noteShown) { noteShown = true; noteUntil = now + S.popSeconds * 1000; }
+
+      const next = XS.computeMode({ now, hover, volumeUntil, noteUntil: noteShown ? noteUntil : 0, peekUntil }, S);
+      // idle also rebuilds when the thing it shows changes (music starts or stops, art arrives)
+      const key = next + "|" + (next === "idle" ? String(media && media.status === "playing") + artKey : "") +
+        (next === "notification" ? queue[0] && queue[0].id : "") + (next === "peek" ? media && media.title : "");
+      if (next !== mode || key !== builtKey) {
+        mode = next; builtKey = key;
+        build();
+      } else {
+        render();
+      }
+
+      const wantViz = mode === "idle" && S.visualizer && media && media.status === "playing";
+      if (wantViz && !vizTimer) vizTimer = setInterval(drawBars, 110);
+      if (!wantViz && vizTimer) { clearInterval(vizTimer); vizTimer = 0; }
+    }
+
+    // ---------- data sources ----------
+    async function pollMedia() {
+      if (!S.showMusic || mediaBusy) return;
+      mediaBusy = true;
+      try {
+        const next = XS.normalizeMedia(await invoke("get_media_info", { haveArt: artKey || null }));
+        const prev = media;
+        if (next) {
+          if (next.artworkKey !== artKey) { artKey = next.artworkKey; art = next.artwork; }
+          next.artwork = art;
+        } else { artKey = ""; art = null; }
+        media = next; mediaAt = Date.now();
+        if (XS.trackChanged(prev, next)) peekUntil = Date.now() + S.popSeconds * 1000;
+      } catch (e) { media = null; }
+      mediaBusy = false;
+      evaluate();
+    }
+
+    async function pollVolume() {
+      if (!S.showVolume || volumeBusy || draggingVolume) return;
+      volumeBusy = true;
+      try {
+        const next = await invoke("get_volume");
+        if (next && typeof next.level === "number") {
+          if (XS.volumeChanged(volume, next)) volumeUntil = Date.now() + S.popSeconds * 1000;
+          volume = { level: next.level, muted: !!next.muted };
+        }
+      } catch (e) { /* no audio device */ }
+      volumeBusy = false;
+      evaluate();
+    }
+
+    function startBattery() {
+      if (!navigator.getBattery) return;
+      navigator.getBattery().then(b => {
+        const read = () => { battery = { level: b.level, charging: b.charging, chargingTime: b.chargingTime, dischargingTime: b.dischargingTime }; builtKey = ""; evaluate(); };
+        ["levelchange", "chargingchange", "chargingtimechange", "dischargingtimechange"].forEach(t => b.addEventListener(t, read));
+        read();
+      }).catch(() => {});
+    }
+
+    // ---------- input ----------
+    card.addEventListener("pointerenter", () => { clearTimeout(hoverTimer); hover = true; evaluate(); });
+    card.addEventListener("pointerleave", () => {
+      clearTimeout(hoverTimer);
+      hoverTimer = setTimeout(() => { hover = false; draggingVolume = false; evaluate(); }, 250);
+    });
+
+    card.addEventListener("click", (e) => {
+      const el = e.target.closest && e.target.closest("[data-act]");
+      if (!el) return;
+      const act = el.dataset.act;
+      if (act === "mute") {
+        if (volume) invoke("set_muted", { muted: !volume.muted }).then(pollVolume).catch(() => {});
+      } else {
+        invoke("media_control", { action: act }).then(() => setTimeout(pollMedia, 250)).catch(() => {});
+      }
+    });
+
+    card.addEventListener("input", (e) => {
+      if (e.target.id !== "vol-range") return;
+      draggingVolume = true;
+      const level = Number(e.target.value);
+      volume = { level, muted: false };
+      invoke("set_volume", { level }).catch(() => {});
+      render();
+    });
+    card.addEventListener("change", (e) => { if (e.target.id === "vol-range") { draggingVolume = false; volumeUntil = 0; } });
+
+    listen("deskly-notify", (e) => {
+      if (!S.showNotifications) return;
+      queue = XS.pushNote(queue, e.payload, Date.now());
+      evaluate();
+    });
+
+    // ---------- settings ----------
+    function onSettings(partial) {
+      S = XS.merge(partial);
+      const key = XS.settingsKey(S);
+      if (key !== lastKey) {
+        lastKey = key;
+        applyAppearance();
+        builtKey = "";
+        evaluate();
+      }
+      if (boot) boot.scheduleResize();
+    }
+
+    darkQuery.addEventListener("change", () => { if (S.theme === "auto") applyAppearance(); });
+
+    onSettings({});
+    boot = WC.bootstrap({ id: "notch", frame: document.getElementById("frame"), card, onSettings, draggable: false, closable: false });
+    startBattery();
+    pollMedia(); pollVolume();
+    setInterval(pollMedia, 1000);
+    setInterval(pollVolume, 300);
+    setInterval(evaluate, 250);
+  </script>
+</body>
+</html>
