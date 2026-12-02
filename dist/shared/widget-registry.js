@@ -17,6 +17,7 @@
   const Notes = root.StickyNotesShared;
   const Todo = root.TodoShared;
   const F1 = root.F1Shared;
+  const Notch = root.NotchShared;
   const opt = (v, label) => ({ v, label });
 
   const appearance = {
@@ -222,7 +223,32 @@
     ]
   };
 
+  const notch = {
+    id: "notch",
+    name: "Notch",
+    description: "Pill at the top of the screen: music, battery, volume and Deskly notifications",
+    merge: Notch.merge,
+    schema: [
+      { title: "Layout", fields: [
+        { type: "seg", key: "layout", label: "Expanded width", sub: "How wide the notch is when you hover over it",
+          options: [opt("compact", "Compact"), opt("standard", "Standard")] }
+      ] },
+      { title: "What it shows", fields: [
+        { type: "toggle", key: "showMusic", label: "Music", sub: "Now playing and controls, for Spotify, browsers and other players" },
+        { type: "toggle", key: "visualizer", label: "Visualizer", sub: "Moving bars in the pill while music plays", showIf: S => S.showMusic },
+        { type: "toggle", key: "showBattery", label: "Battery", sub: "Desktop PCs report a full, charging battery" },
+        { type: "range", key: "lowBattery", label: "Low battery at", min: 5, max: 50, step: 5, unit: "%", showIf: S => S.showBattery },
+        { type: "toggle", key: "showVolume", label: "Volume", sub: "Pops up when the volume changes" },
+        { type: "toggle", key: "showNotifications", label: "Deskly notifications", sub: "Timers and reminders from your other widgets" }
+      ] },
+      { title: "Pop-ups", fields: [
+        { type: "range", key: "popSeconds", label: "Stay on screen for", min: 1, max: 10, step: 1, unit: " s" }
+      ] },
+      appearanceWithout("fontWeight")
+    ]
+  };
+
   // order = order in the manager
-  root.WidgetRegistry = [clock, pomodoro, system, weather, calendar, stickyNotes, todo, f1];
+  root.WidgetRegistry = [clock, pomodoro, system, weather, calendar, stickyNotes, todo, f1, notch];
   if (typeof module !== "undefined") module.exports = root.WidgetRegistry;
 })(typeof window !== "undefined" ? window : globalThis);

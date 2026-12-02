@@ -143,6 +143,13 @@ Custom colors), accent color, font, digit weight, size, opacity and corner radiu
 - **Between seasons:** after the last race it says "Season finished" until the next calendar is published.
 - Needs an internet connection the first time. Nothing personal is sent, it only downloads the public race calendar.
 
+**Notch**
+- **What it is:** a black pill at the top-center of your main screen, always on top. Hover over it to open it. It can't be dragged or closed with a right-click; turn it off with its button in the manager.
+- **Music:** shows what is playing in Spotify, your browser, VLC and other players that appear in the Windows media overlay. The expanded notch has previous, play/pause, next and a progress bar. When the track changes it opens for a moment by itself.
+- **Battery and volume:** hover to see the battery level (with time remaining) and a volume slider; click the speaker to mute. The notch also pops up whenever the volume changes. On a desktop PC the battery always reads full and charging, so switch it off in Customize.
+- **Notifications:** only Deskly's own for now (Pomodoro tells the notch when a session ends). Windows notifications are not shown.
+- **Customize:** compact or standard width, music / battery / volume / notifications on or off, the visualizer, the low-battery level and how long pop-ups stay (1 to 10 seconds).
+
 ## 5. Temperatures (optional, but needed for real CPU/GPU temps)
 
 CPU and RAM work out of the box. **Temperatures are different:** Windows doesn't let

@@ -1,5 +1,7 @@
 #![cfg_attr(all(not(debug_assertions), target_os = "windows"), windows_subsystem = "windows")]
 
+mod audio;
+mod media;
 mod sampler;
 mod temps;
 
@@ -32,6 +34,10 @@ struct WidgetDef {
     url: &'static str,
     size: (f64, f64),     // initial size; the widget resizes itself to fit its content
     position: (f64, f64), // first-launch position (logical px)
+    // Docked to the top-center of the primary monitor, always on top: never
+    // dragged, never pinned behind other windows, and re-centered after every
+    // resize (the notch). `position` is ignored for these.
+    top_center: bool,
 }
 
 const WIDGETS: &[WidgetDef] = &[
@@ -41,6 +47,7 @@ const WIDGETS: &[WidgetDef] = &[
         url: "widgets/clock.html",
         size: (320.0, 200.0),
         position: (100.0, 100.0),
+        top_center: false,
     },
     WidgetDef {
         id: "pomodoro",
@@ -48,6 +55,7 @@ const WIDGETS: &[WidgetDef] = &[
         url: "widgets/pomodoro.html",
         size: (300.0, 260.0),
         position: (760.0, 100.0),
+        top_center: false,
     },
     WidgetDef {
         id: "system",
@@ -55,6 +63,7 @@ const WIDGETS: &[WidgetDef] = &[
         url: "widgets/system.html",
         size: (360.0, 320.0),
         position: (760.0, 420.0),
+        top_center: false,
     },
     WidgetDef {
         id: "weather",
@@ -62,6 +71,7 @@ const WIDGETS: &[WidgetDef] = &[
         url: "widgets/weather.html",
         size: (420.0, 420.0),
         position: (100.0, 470.0),
+        top_center: false,
     },
     WidgetDef {
         id: "calendar",
@@ -69,6 +79,7 @@ const WIDGETS: &[WidgetDef] = &[
         url: "widgets/calendar.html",
         size: (380.0, 560.0),
         position: (480.0, 520.0),
+        top_center: false,
     },
     WidgetDef {
         id: "sticky-notes",
@@ -76,6 +87,7 @@ const WIDGETS: &[WidgetDef] = &[
         url: "widgets/sticky-notes.html",
         size: (340.0, 400.0),
         position: (1140.0, 100.0),
+        top_center: false,
     },
     WidgetDef {
         id: "todo",
@@ -83,6 +95,7 @@ const WIDGETS: &[WidgetDef] = &[
         url: "widgets/todo.html",
         size: (340.0, 420.0),
         position: (1140.0, 540.0),
+        top_center: false,
     },
     WidgetDef {
         id: "f1",
@@ -90,6 +103,15 @@ const WIDGETS: &[WidgetDef] = &[
         url: "widgets/f1.html",
         size: (360.0, 460.0),
         position: (1500.0, 100.0),
+        top_center: false,
+    },
+    WidgetDef {
+        id: "notch",
+        title: "Deskly Notch",
+        url: "widgets/notch.html",
+        size: (200.0, 40.0),
+        position: (0.0, 0.0),
+        top_center: true,
     },
 ];
 
@@ -285,6 +307,22 @@ fn position_is_visible(win: &WebviewWindow, x: i32, y: i32) -> bool {
     }
 }
 
+// Center a top-docked widget (the notch) on the primary monitor's top edge.
+// Works in physical pixels so it is right at any display scaling.
+fn dock_top_center(win: &WebviewWindow) {
+    let monitor = match win.primary_monitor() {
+        Ok(Some(m)) => m,
+        _ => return,
+    };
+    let width = match win.outer_size() {
+        Ok(s) => s.width as i32,
+        Err(_) => return,
+    };
+    let (mp, ms) = (monitor.position(), monitor.size());
+    let x = mp.x + (ms.width as i32 - width) / 2;
+    let _ = win.set_position(tauri::PhysicalPosition::new(x, mp.y));
+}
+
 fn open_widget_window(app: &tauri::AppHandle, def: &'static WidgetDef) {
     if app.get_webview_window(def.id).is_some() {
         return;
@@ -300,8 +338,8 @@ fn open_widget_window(app: &tauri::AppHandle, def: &'static WidgetDef) {
         .visible(false)
         .decorations(false)
         .transparent(true)
-        .always_on_top(!saved.pinned)
-        .always_on_bottom(saved.pinned)
+        .always_on_top(def.top_center || !saved.pinned)
+        .always_on_bottom(!def.top_center && saved.pinned)
         .resizable(false)
         .skip_taskbar(true)
         .shadow(false)
@@ -309,7 +347,9 @@ fn open_widget_window(app: &tauri::AppHandle, def: &'static WidgetDef) {
 
     match result {
         Ok(win) => {
-            if let Some((x, y)) = saved.position {
+            if def.top_center {
+                dock_top_center(&win);
+            } else if let Some((x, y)) = saved.position {
                 if position_is_visible(&win, x, y) {
                     let _ = win.set_position(tauri::PhysicalPosition::new(x, y));
                 }
@@ -380,6 +420,9 @@ async fn set_widget_active(app: tauri::AppHandle, id: String, active: bool) -> R
 #[tauri::command]
 async fn set_widget_pinned(app: tauri::AppHandle, id: String, pinned: bool) -> Result<(), String> {
     let def = def_for(&id)?;
+    if def.top_center {
+        return Ok(()); // the notch always stays on top
+    }
     update_widget(&app, def.id, |w| w.pinned = pinned);
     if let Some(win) = app.get_webview_window(def.id) {
         // clear one flag before setting the other so they never fight
@@ -441,6 +484,9 @@ async fn resize_widget(app: tauri::AppHandle, id: String, width: f64, height: f6
         let width = width.clamp(60.0, 3000.0);
         let height = height.clamp(40.0, 3000.0);
         let _ = w.set_size(tauri::LogicalSize::new(width, height));
+        if def.top_center {
+            dock_top_center(&w); // growing/shrinking must keep it centered
+        }
         let _ = w.show();
     }
     Ok(())
@@ -454,6 +500,44 @@ async fn get_system_stats(
     lhm_port: Option<u16>,
 ) -> Result<sampler::SystemStats, String> {
     Ok(sampler.sample(lhm_port.unwrap_or(sampler::DEFAULT_LHM_PORT)))
+}
+
+// ---------------------------------------------------------------------------
+// Notch: now-playing, media keys and system volume
+// ---------------------------------------------------------------------------
+// The Windows media/audio APIs block, so they run on the blocking pool and the
+// commands stay `async`.
+
+async fn blocking<T: Send + 'static>(f: impl FnOnce() -> Result<T, String> + Send + 'static) -> Result<T, String> {
+    tauri::async_runtime::spawn_blocking(f)
+        .await
+        .map_err(|e| format!("task failed: {e}"))?
+}
+
+// `have_art` is the artwork key the page already holds; see media::MediaInfo.
+#[tauri::command]
+async fn get_media_info(have_art: Option<String>) -> Result<Option<media::MediaInfo>, String> {
+    blocking(move || media::read_current(have_art.as_deref())).await
+}
+
+#[tauri::command]
+async fn media_control(action: String) -> Result<(), String> {
+    blocking(move || media::control(&action)).await
+}
+
+#[tauri::command]
+async fn get_volume() -> Result<audio::VolumeInfo, String> {
+    blocking(audio::get).await
+}
+
+#[tauri::command]
+async fn set_volume(level: f64) -> Result<(), String> {
+    blocking(move || audio::set_level(level)).await
+}
+
+#[tauri::command]
+async fn set_muted(muted: bool) -> Result<(), String> {
+    blocking(move || audio::set_muted(muted)).await
 }
 
 fn main() {
@@ -513,7 +597,12 @@ fn main() {
             patch_widget_settings,
             reset_widget_settings,
             resize_widget,
-            get_system_stats
+            get_system_stats,
+            get_media_info,
+            media_control,
+            get_volume,
+            set_volume,
+            set_muted
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
