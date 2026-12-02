@@ -31,13 +31,15 @@ npm run dev
 ```
 
 The first run compiles the Rust backend and takes a minute or two. After that,
-the Deskly window opens. Click **Add** next to a widget to place it on your desktop.
+the Deskly window opens. Click **Add** on a widget's card to place it on your desktop.
 
 ## 3. Using Deskly
 
+- **Gallery** — every widget has a card with a preview. Use the search box, or
+  **On desktop** to see only the ones you have added.
 - **Add / Remove** — toggles a widget on your desktop.
-- **Customize** — opens that widget's settings (see below).
-- **Pin to desktop** — keeps the widget behind your other windows instead of on
+- **Customize** — click a card's preview or its sliders button (see below).
+- **Pin to desktop** (the pin button) — keeps the widget behind your other windows instead of on
   top of them. Handy for things you glance at but don't want covering your work.
 - **Drag** a widget with the left mouse button to move it.
 - **Right-click** a widget to close it.
@@ -50,11 +52,14 @@ the Deskly window opens. Click **Add** next to a widget to place it on your desk
 
 ## 4. Customizing widgets
 
-Click **Customize** next to a widget. Every change shows up on the widget
-instantly (add the widget first to see it). **Reset to defaults** at the bottom
-of each panel puts everything back.
+Click a card's preview or its sliders button. Every change shows up on the widget
+and on the preview instantly (add the widget first to see it on your desktop).
+Settings are split into a **Widget** tab and an **Appearance** tab, and
+**Reset to defaults** at the bottom puts everything back. In a wide or maximized window
+the settings open beside the gallery, which shows up to four larger cards per row. The previews are samples: they
+show your colors, font and shape, not your real data or layout.
 
-Every widget has the same **Appearance** section: theme (Light / Dark / Auto /
+Every widget has the same **Appearance** tab: theme (Light / Dark / Auto /
 Custom colors), accent color, font, digit weight, size, opacity and corner radius.
 
 **Clock**

@@ -22,4 +22,4 @@ Backlog of planned work that is not yet built: new widgets and individual featur
 
 | # | Feature | Priority | Status | What it involves |
 |---|---------|----------|--------|------------------|
-| 1 | Enhance the app UI | High | Planned | Visual and usability refresh of the manager window (`dist/index.html`): widget list, Customize panel and overall styling. Agree the scope and look before building. |
+| 1 | Enhance the app UI | High | In progress | Visual and usability refresh of the manager window (`dist/index.html`): widget list, Customize panel and overall styling. Agree the scope and look before building. |

@@ -10,6 +10,10 @@ Deskly: frameless desktop widgets for Windows, built on Tauri 2 (Rust backend + 
 
 `TODO.md` holds two backlogs (name, priority, status, short description): **Widgets** (new widgets) and **Features** (individual pieces of work that are not a new widget, e.g. app UI improvements). When asked to build the next widget or feature, pick it from the matching table (highest priority first, then top to bottom, unless told otherwise) and set its status to `In progress`; for widgets, follow the `widget-authoring` skill. New ideas are added as a `Planned` row at the bottom of their table with a priority (`High`/`Medium`/`Low`). **Once a PR for an item is raised, remove its row from `TODO.md`.** The README roadmap stays as the user-facing overview, including enhancements to existing widgets not yet picked up in the Features table.
 
+## Prototypes
+
+Before any major UI enhancement, build a prototype in `prototypes/` as a simple standalone `.html` file (fake data, no Tauri calls, opens straight in a browser) and wait for the user's approval before implementing it in `dist/`. Name them `<area>-v<n>.html`; a revision the user should compare gets a new number. Prototypes are references only and are never loaded by the app.
+
 ## Commands
 
 ```

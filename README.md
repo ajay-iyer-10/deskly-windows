@@ -16,6 +16,7 @@ shipping a full browser for every widget.
 
 - **Free and open source** — MIT licensed, no ads, no accounts, no analytics or tracking
 - **Frameless widgets** with a clean, modern look
+- **Widget gallery** — preview, search, add and customize every widget from one window, in light or dark to match Windows
 - **Pin to desktop** — keep any widget behind your other windows instead of on top
 - **Highly customizable** — layouts, themes, fonts, colors, size, opacity and more, with live preview
 - **Drag anywhere** — move widgets with the mouse, right-click to close
@@ -152,11 +153,13 @@ HOW_TO_RUN.md walks through each.
 ```
 deskly/
 ├─ dist/
-│  ├─ index.html              # Deskly manager window (generated from widget schemas)
+│  ├─ index.html              # Deskly manager window (gallery + Customize, generated from widget schemas)
 │  ├─ shared/
 │  │  ├─ common.js            # Fonts, themes, appearance, shared widget boot logic
 │  │  ├─ widget.css           # Shared widget look (card, pills, buttons, big numbers)
 │  │  ├─ widget-registry.js   # Every widget's name + settings schema
+│  │  ├─ manager.css          # Manager window look
+│  │  ├─ manager-shared.js    # Gallery filtering, Customize tabs, preview appearance
 │  │  ├─ clock-shared.js      # Clock defaults, time zones, formatting
 │  │  ├─ pomodoro-shared.js   # Pomodoro defaults and timer state machine
 │  │  ├─ system-shared.js     # System widget defaults, units, severity, sparklines
@@ -203,6 +206,9 @@ so a new widget is three small pieces:
    selects, colors, text). Deskly builds the Customize panel from it, including the
    shared appearance section. No UI code needed.
 
+Also add a small sample preview to `dist/index.html` (`<template id="p-<id>">`)
+for the widget's gallery card.
+
 Widget settings are free-form JSON owned by the frontend, so adding or changing a
 setting never needs a Rust change. If a widget stores things the user *creates* (like
 calendar events), list those keys in `preserve` in its registry entry so
@@ -220,6 +226,7 @@ offline, ignore `cache` when deciding whether settings changed, and back off aft
 - [x] Per-widget settings with live preview
 - [x] Generic widget registry
 - [x] Pin to desktop
+- [x] Redesigned manager: widget gallery with previews, search and light theme
 - [x] System widget: CPU, RAM and temperatures
 - [x] Calendar widget with events
 - [ ] Calendar: reminders, multi-day events, import/export (.ics)
