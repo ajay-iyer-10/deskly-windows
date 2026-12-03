@@ -133,26 +133,41 @@ shipping a full browser for every widget.
 
 **Every widget** shares the same appearance controls: Light / Dark / Auto (follows
 Windows) / Custom colors, accent color, 3 bundled fonts plus the system font,
-digit weight, size, opacity and corner radius.
+size, opacity and corner radius. Clock, Pomodoro, System and Weather also let you
+choose the digit weight.
 
 ## Getting started
 
 Full instructions are in **[HOW_TO_RUN.md](HOW_TO_RUN.md)**. The short version:
 
 ```
-git clone <your-repo-url>
-cd deskly
-npm install
+git clone https://github.com/ajay-iyer-10/deskly-windows.git
+cd deskly-windows
+npm ci
 npm run dev
 ```
 
 You'll need Rust, the Visual Studio C++ build tools, and Node.js installed.
 HOW_TO_RUN.md walks through each.
 
+## Development
+
+```
+npm test                # Node tests for widget logic and wiring
+npm run test:rust       # Rust tests
+npm run test:all        # both
+npm run security        # scan for secrets, risky code and vulnerable dependencies
+npm run hooks:install   # once per clone: enables the git hooks in .githooks/
+```
+
+Before adding or updating an npm package or crate, read [SECURITY.md](SECURITY.md).
+
 ## Project structure
 
 ```
-deskly/
+deskly-windows/
+├─ tests/                     # Node tests (node:test, no dependencies)
+├─ prototypes/                # Standalone HTML mock-ups of UI changes, never loaded by the app
 ├─ dist/
 │  ├─ index.html              # Deskly manager window (gallery + Customize, generated from widget schemas)
 │  ├─ shared/
@@ -196,21 +211,28 @@ deskly/
 ## Adding your own widget
 
 Spawning, positions, saved settings, pinning and live updates are all generic,
-so a new widget is three small pieces:
+so a new widget is four small pieces:
 
 1. **`src-tauri/src/main.rs`** — add one entry to the `WIDGETS` list: an id, a
-   window title, the page url, a starting size and a first-launch position.
-2. **`dist/widgets/<id>.html`** — the widget itself. Link `shared/widget.css`,
-   load `shared/common.js`, and call `WidgetCommon.bootstrap({ id, frame, card, onSettings })`.
-   That gives you window sizing, dragging, right-click to close and live settings
-   for free. `clock.html` and `pomodoro.html` are good starting points.
-3. **`dist/shared/widget-registry.js`** — add the widget's name, description and a
-   settings schema (sections and fields: segmented controls, toggles, sliders,
-   selects, colors, text). Deskly builds the Customize panel from it, including the
-   shared appearance section. No UI code needed.
+   window title, the page url, a starting size, a first-launch position and
+   `top_center` (`false`, unless the widget is docked to the top of the screen
+   like the Notch).
+2. **`dist/shared/<id>-shared.js`** — the widget's logic, including `merge(saved)`,
+   which fills in default settings and repairs bad values.
+3. **`dist/widgets/<id>.html`** — the widget itself. Link `shared/widget.css`,
+   load `shared/common.js` and then `<id>-shared.js`, and call
+   `WidgetCommon.bootstrap({ id, frame, card, onSettings })`. That gives you window
+   sizing, dragging, right-click to close and live settings for free. `clock.html`
+   and `pomodoro.html` are good starting points.
+4. **`dist/shared/widget-registry.js`** and **`dist/index.html`** — in the registry,
+   add the widget's name, description, `merge` and a settings schema (sections and
+   fields: segmented controls, toggles, sliders, selects, colors, text). Deskly
+   builds the Customize panel from it, including the shared appearance section.
+   In `index.html`, load `<id>-shared.js` before `widget-registry.js` and add a
+   small sample preview (`<template id="p-<id>">`) for the widget's gallery card.
 
-Also add a small sample preview to `dist/index.html` (`<template id="p-<id>">`)
-for the widget's gallery card.
+Run `npm test` to check the wiring. A starter template is in
+`.claude/skills/widget-authoring/template/`.
 
 Widget settings are free-form JSON owned by the frontend, so adding or changing a
 setting never needs a Rust change. If a widget stores things the user *creates* (like
@@ -241,7 +263,7 @@ offline, ignore `cache` when deciding whether settings changed, and back off aft
 - [x] F1 Next Race widget (cached, offline-friendly, rate-limit friendly)
 - [x] Notch widget: music, battery, volume and Deskly notifications
 - [ ] Notch: Windows notifications, hide over full-screen apps, more Deskly widgets sending notifications (calendar, to-do, F1)
-- [ ] More network widgets that reuse the same pattern: currency/crypto tickers
+- [ ] More network widgets that reuse the same pattern: currency/crypto tickers, cricket scores, football scores
 - [ ] Sunrise / sunset line on the clock
 - [ ] Real desktop blur (Windows acrylic) option
 - [x] Launch on Windows startup
