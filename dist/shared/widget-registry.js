@@ -5,7 +5,8 @@
    Field types: seg, toggle, select, range, text, color (allowAuto), colorpair, cities, place, events-admin
    Common field props: key, label, sub, showIf(S)
    Section props:      title, dimIf(S), fields[]
-   Widget props:       preserve[] = settings keys that "Reset to defaults" must keep (user content)                                       */
+   Widget props:       preserve[] = settings keys that "Reset to defaults" must keep (user content)
+                       docked = true for widgets that cannot be pinned (the notch)                                       */
 (function (root) {
   "use strict";
   const C = root.WidgetCommon;
@@ -227,6 +228,7 @@
     id: "notch",
     name: "Notch",
     description: "Pill at the top of the screen: music, battery, volume and Deskly notifications",
+    docked: true,   // fixed at the top of the screen, so it has no pin button
     merge: Notch.merge,
     schema: [
       { title: "Layout", fields: [

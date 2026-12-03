@@ -3,107 +3,67 @@
 <head>
 <meta charset="UTF-8" />
 <title>Deskly</title>
-<style>
-  * { box-sizing: border-box; }
-  html, body { margin: 0; height: 100%; font-family: "Segoe UI", sans-serif; background: #121212; color: #eee; }
-  body { display: flex; flex-direction: column; }
-  [hidden] { display: none !important; }
-  .view { display: flex; flex-direction: column; flex: 1; min-height: 0; }
-
-  header { padding: 16px 20px; border-bottom: 1px solid #262626; display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
-  header h1 { font-size: 16px; margin: 0; }
-  header p { margin: 4px 0 0; font-size: 12px; color: #888; }
-  #backBtn { background: #1f1f1f; color: #eee; padding: 6px 10px; font-size: 16px; line-height: 1; }
-
-  .scroll { flex: 1; overflow-y: auto; }
-  .list { padding: 12px; display: flex; flex-direction: column; gap: 10px; }
-  .widget-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: #1b1b1b; border: 1px solid #262626; border-radius: 10px; padding: 14px 16px; }
-  .widget-row .name { font-size: 14px; font-weight: 600; }
-  .widget-row .desc { font-size: 12px; color: #888; margin-top: 2px; }
-  .pin { display: inline-flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 12px; color: #aaa; cursor: pointer; }
-  .actions { display: flex; gap: 8px; flex-shrink: 0; }
-
-  button { border: none; border-radius: 8px; padding: 8px 14px; font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit; }
-  .btn-add { background: #00ff9c; color: #0a0a0a; }
-  .btn-remove { background: #2a2a2a; color: #eee; }
-  .btn-ghost { background: #1f1f1f; color: #eee; border: 1px solid #333; }
-  .btn-ghost:hover, #backBtn:hover { background: #292929; }
-
-  .panel { padding: 8px 20px 28px; }
-  .hint { margin: 12px 0 0; padding: 10px 12px; border-radius: 8px; background: #1b1b1b; border: 1px solid #2a2a2a; font-size: 12px; color: #aaa; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-  .hint button { padding: 6px 10px; font-size: 12px; }
-
-  section { margin-top: 22px; }
-  section h2 { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: #777; margin: 0 0 10px; font-weight: 600; }
-  .field { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; min-height: 40px; }
-  .field > label, .field > .lbl { font-size: 13px; color: #ddd; }
-  .field .sub { font-size: 11px; color: #777; display: block; margin-top: 2px; }
-
-  .seg { display: inline-flex; background: #1b1b1b; border: 1px solid #2c2c2c; border-radius: 9px; padding: 3px; gap: 2px; }
-  .seg button { background: transparent; color: #aaa; padding: 6px 11px; font-size: 12px; border-radius: 7px; }
-  .seg button.on { background: #00ff9c; color: #0a0a0a; }
-
-  select, input[type=text] { background: #1b1b1b; color: #eee; border: 1px solid #2c2c2c; border-radius: 8px; padding: 7px 10px; font-size: 13px; font-family: inherit; min-width: 150px; }
-  input[type=text]::placeholder { color: #666; }
-  input[type=color] { width: 38px; height: 30px; padding: 0; border: 1px solid #2c2c2c; border-radius: 8px; background: #1b1b1b; cursor: pointer; }
-  input[type=checkbox] { flex-shrink: 0; width: 38px; height: 22px; appearance: none; background: #333; border-radius: 999px; position: relative; cursor: pointer; transition: background .15s; }
-  input[type=checkbox]::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #ddd; transition: transform .15s; }
-  input[type=checkbox]:checked { background: #00ff9c; }
-  input[type=checkbox]:checked::after { transform: translateX(16px); background: #0a0a0a; }
-  input[type=checkbox].sm { width: 30px; height: 18px; }
-  input[type=checkbox].sm::after { top: 3px; left: 3px; width: 12px; height: 12px; }
-  input[type=checkbox].sm:checked::after { transform: translateX(12px); }
-  .range { display: flex; align-items: center; gap: 10px; }
-  input[type=range] { width: 150px; accent-color: #00ff9c; }
-  .range .val { width: 58px; text-align: right; font-size: 12px; color: #999; font-variant-numeric: tabular-nums; }
-  .colors { display: flex; align-items: center; gap: 8px; }
-  .colors span { font-size: 11px; color: #777; }
-
-  .city-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 10px; background: #1b1b1b; border: 1px solid #262626; border-radius: 9px; margin-bottom: 6px; font-size: 13px; }
-  .city-item small { color: #777; margin-left: 6px; font-size: 11px; }
-  .city-item .btns { display: flex; gap: 4px; }
-  .city-item .btns button { background: #262626; color: #ccc; padding: 3px 8px; font-size: 12px; }
-  .city-item .btns button:disabled { opacity: .3; cursor: default; }
-  .add-row { display: flex; gap: 8px; margin-top: 10px; }
-  .add-row input { flex: 1; min-width: 0; }
-  .msg { font-size: 12px; color: #ff9a8a; margin-top: 6px; min-height: 16px; }
-  .msg.info { color: #777; }
-  .reset { margin-top: 26px; }
-</style>
+<link rel="stylesheet" href="shared/manager.css" />
 </head>
 <body>
 
-<!-- ============ widget list ============ -->
-<div id="viewList" class="view">
-  <header>
-    <div>
-      <h1>Deskly</h1>
-      <p>Add or remove desktop widgets. Closing this window keeps your widgets running — use the tray icon to bring it back.</p>
-    </div>
-  </header>
-  <div class="scroll"><div class="list" id="widgetList"></div></div>
-</div>
+<div class="app" id="app">
 
-<!-- ============ widget settings ============ -->
-<div id="viewSettings" class="view" hidden>
-  <header>
-    <button id="backBtn" title="Back">‹</button>
-    <div>
-      <h1 id="settingsTitle"></h1>
-      <p>Changes apply to the widget live.</p>
-    </div>
-  </header>
-  <div class="scroll">
-    <div class="panel">
-      <div class="hint" id="inactiveHint" hidden>
-        <span>This widget isn't on your desktop yet.</span>
-        <button id="hintAdd" class="btn-add">Add it</button>
+  <!-- ============ widget gallery ============ -->
+  <div class="pane" id="listPane">
+    <header>
+      <h1>Deskly</h1>
+      <p class="subtitle" id="count"></p>
+      <div class="tools">
+        <input type="search" id="search" placeholder="Search widgets" aria-label="Search widgets" />
+        <div class="seg" id="filter">
+          <button data-filter="all" class="on">All</button>
+          <button data-filter="active">On desktop</button>
+        </div>
       </div>
-      <div id="settingsBody"></div>
-      <button class="btn-ghost reset" id="resetBtn">Reset to defaults</button>
+    </header>
+    <div class="scroll"><div class="grid" id="grid"></div></div>
+    <footer>
+      <label class="startup" id="startupRow">
+        <span>Start with Windows<span class="sub" id="startupNote">Opens quietly in the tray when you sign in</span></span>
+        <input type="checkbox" id="startup" disabled />
+      </label>
+      <p>Closing this window keeps your widgets running. Reopen it from the tray icon.</p>
+    </footer>
+  </div>
+
+  <!-- ============ widget settings ============ -->
+  <div class="pane" id="settingsPane">
+    <div class="shead">
+      <button class="icon" id="backBtn" title="Back" aria-label="Back"></button>
+      <div class="t"><h1 id="settingsTitle"></h1><p class="subtitle" id="settingsSub"></p></div>
+      <button id="settingsToggle"></button>
+    </div>
+    <div class="stage"><div id="stagePreview"></div><span class="label">Preview · changes apply live</span></div>
+    <div class="tabs"><div class="seg" id="tabs">
+      <button data-tab="widget">Widget</button>
+      <button data-tab="look">Appearance</button>
+    </div></div>
+    <div class="scroll" id="settingsScroll">
+      <div class="fields">
+        <div id="settingsBody"></div>
+        <button id="resetBtn">Reset to defaults</button>
+      </div>
     </div>
   </div>
+
 </div>
+
+<!-- sample previews, one per widget; their colors and fonts come from its settings -->
+<template id="p-clock"><div class="w center"><b class="big">10:42</b><span class="dim">Wednesday, Dec 2</span></div></template>
+<template id="p-pomodoro"><div class="w center"><b class="ac">Focus</b><b class="big">18:25</b><div class="bar"><i style="width:26%"></i></div><span class="dim">Session 2 of 4</span></div></template>
+<template id="p-system"><div class="w"><div class="split"><b>CPU</b><span class="dim">34% · 52°</span></div><div class="bar"><i style="width:34%"></i></div><div class="split"><b>RAM</b><span class="dim">9.8 / 16 GB</span></div><div class="bar"><i style="width:61%"></i></div></div></template>
+<template id="p-weather"><div class="w"><span class="dim">Your city</span><div class="split"><b class="big">28°</b><b class="big ac">☀</b></div><span class="dim">Clear · H 31° L 22°</span></div></template>
+<template id="p-calendar"><div class="w"><b>December</b><div class="cal"><em></em><em>1</em><em class="today">2</em><em>3</em><em>4</em><em>5</em><em>6</em><em>7</em><em>8</em><em>9</em><em>10</em><em>11</em><em>12</em><em>13</em><em>14</em><em>15</em><em>16</em><em>17</em><em>18</em><em>19</em><em>20</em><em>21</em><em>22</em><em>23</em><em>24</em><em>25</em><em>26</em><em>27</em></div></div></template>
+<template id="p-sticky-notes"><div class="w note"><b>Groceries</b>Oat milk, coffee beans,<br />limes. Call the plumber<br />before Friday.</div></template>
+<template id="p-todo"><div class="w"><b>To-Do</b><div class="bar"><i style="width:33%"></i></div><div class="dim"><span class="ac">☑</span> <s>Send invoice</s></div><div>☐ Book tickets</div><div>☐ Water plants</div></div></template>
+<template id="p-f1"><div class="w"><b class="ac">Next race</b><b>Abu Dhabi Grand Prix</b><span class="dim">Yas Marina</span><b class="big">4d 06h</b></div></template>
+<template id="p-notch"><div class="w pill split"><b>Now playing</b><span class="eq"><i style="height:5px"></i><i style="height:11px"></i><i style="height:7px"></i><i style="height:9px"></i></span></div></template>
 
 <script src="shared/common.js"></script>
 <script src="shared/clock-shared.js"></script>
@@ -116,56 +76,117 @@
 <script src="shared/f1-shared.js"></script>
 <script src="shared/notch-shared.js"></script>
 <script src="shared/widget-registry.js"></script>
+<script src="shared/manager-shared.js"></script>
 <script>
   const CS = window.ClockShared;          // used by the cities editor
   const WX = window.WeatherShared;        // used by the place search
   const REGISTRY = window.WidgetRegistry;
+  const MG = window.ManagerShared;
   const { invoke } = window.__TAURI__.core;
   const { listen } = window.__TAURI__.event;
   const $ = (sel) => document.querySelector(sel);
   const esc = (s) => String(s).replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
 
   let states = {};          // id -> { active, pinned }
+  const saved = {};         // id -> merged settings, for the previews
+  let filter = "all", query = "", opening = 0;
+  const darkQuery = window.matchMedia("(prefers-color-scheme: dark)");
   let current = null;       // { def, S, fields: Map(key -> field), shows: [{el, field}], dims: [{el, section}] }
   let lastLocalPatch = 0;
   const zones = CS.allTimeZones();
 
   // ============================================================
-  // navigation
+  // previews
   // ============================================================
-  function showView(name) {
-    $("#viewList").hidden = name !== "list";
-    $("#viewSettings").hidden = name !== "settings";
+  function preview(def) {
+    const node = $("#p-" + def.id).content.firstElementChild.cloneNode(true);
+    const look = MG.previewLook(saved[def.id] || def.merge({}), darkQuery.matches);
+    node.style.fontFamily = look.font;
+    node.style.borderRadius = look.radius + "px";
+    if (!node.classList.contains("note")) {     // sticky notes keep their paper color
+      const vars = { wbg: look.bg, wfg: look.fg, wac: look.accent, wacfg: look.accentFg, walpha: look.alpha, wfw: look.weight };
+      for (const [k, v] of Object.entries(vars)) node.style.setProperty("--" + k, v);
+    }
+    return node;
   }
-  $("#backBtn").addEventListener("click", () => { current = null; showView("list"); });
+
+  function renderStage() {
+    if (!current) return;
+    const node = preview(current.def);
+    node.style.transform = "scale(" + MG.stageScale(current.S) + ")";
+    $("#stagePreview").replaceChildren(node);
+  }
+
+  // swap one card's picture without rebuilding the gallery
+  function refreshPreview(def) {
+    const desk = $(`.card[data-id="${def.id}"] .desk`);
+    if (desk) desk.firstElementChild.replaceWith(preview(def));
+    if (current && current.def === def) renderStage();
+  }
 
   // ============================================================
-  // widget list
+  // widget gallery
   // ============================================================
-  async function refreshStates() {
-    try { states = await invoke("get_widget_states"); } catch (err) { console.error("Deskly: failed to load widget states:", err); }
-    renderList();
-    renderHint();
+  const svg = (path) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`;
+  const ICONS = {
+    back: svg("M15 6l-6 6 6 6"),
+    pin: svg("M9 4h6l-1 6 3 3H7l3-3zM12 13v7"),
+    sliders: svg("M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4")
+  };
+  $("#backBtn").innerHTML = ICONS.back;
+
+  function iconButton(act, icon, label, on) {
+    return `<button class="icon${on ? " on" : ""}" data-act="${act}" title="${esc(label)}" aria-label="${esc(label)}">${icon}</button>`;
+  }
+
+  function cardEl(def) {
+    const st = states[def.id] || { active: false, pinned: false };
+    const selected = current && current.def === def;
+    const pinLabel = st.pinned ? "Unpin from desktop" : "Pin to desktop (stays behind other windows)";
+    const card = elFrom(`<div class="card${st.active ? " active" : ""}${selected ? " selected" : ""}" data-id="${def.id}">
+      <button class="desk" data-act="open" title="Customize ${esc(def.name)}" aria-label="Customize ${esc(def.name)}"><span></span><span class="badge">On desktop</span></button>
+      <div class="meta">
+        <div class="name">${esc(def.name)}</div>
+        <div class="desc">${esc(def.description)}</div>
+        <div class="actions">
+          <button data-act="toggle" class="${st.active ? "" : "primary"}">${st.active ? "Remove" : "Add"}</button>
+          <span class="grow"></span>
+          ${def.docked ? "" : iconButton("pin", ICONS.pin, pinLabel, st.pinned)}
+          ${iconButton("settings", ICONS.sliders, "Customize " + def.name)}
+        </div>
+      </div>
+    </div>`);
+    card.querySelector(".desk").firstElementChild.replaceWith(preview(def));
+    return card;
   }
 
   function renderList() {
-    const list = $("#widgetList");
-    list.innerHTML = REGISTRY.map(def => {
-      const st = states[def.id] || { active: false, pinned: false };
-      return `<div class="widget-row" data-id="${def.id}">
-        <div>
-          <div class="name">${esc(def.name)}</div>
-          <div class="desc">${esc(def.description)}</div>
-          <label class="pin" title="Keeps this widget behind your other windows">
-            <input type="checkbox" class="sm" data-pin ${st.pinned ? "checked" : ""} /> Pin to desktop
-          </label>
-        </div>
-        <div class="actions">
-          <button class="btn-ghost" data-customize>Customize</button>
-          <button data-toggle class="${st.active ? "btn-remove" : "btn-add"}">${st.active ? "Remove" : "Add"}</button>
-        </div>
-      </div>`;
-    }).join("");
+    const grid = $("#grid");
+    // rebuilding drops keyboard focus, so remember it and put it back
+    const focused = grid.contains(document.activeElement)
+      ? { id: document.activeElement.closest(".card").dataset.id, act: document.activeElement.dataset.act } : null;
+    $("#count").textContent = MG.countLabel(REGISTRY, states);
+    const shown = MG.filterWidgets(REGISTRY, states, filter, query);
+    grid.replaceChildren(...shown.map(cardEl));
+    if (!shown.length) {
+      grid.append(elFrom(`<div class="empty">${query.trim() ? "No widgets match that search." : "Nothing on your desktop yet. Switch to All to add a widget."}</div>`));
+    }
+    if (focused) {
+      const b = grid.querySelector(`.card[data-id="${focused.id}"] [data-act="${focused.act}"]`);
+      if (b) b.focus();
+    }
+  }
+
+  async function refreshStates() {
+    try { states = await invoke("get_widget_states"); } catch (err) { console.error("Deskly: failed to load widget states:", err); }
+    renderList();
+    renderHeader();
+  }
+
+  async function loadSettings(def) {
+    let raw = {};
+    try { raw = await invoke("get_widget_settings", { id: def.id }); } catch (err) { console.error("Deskly: failed to load settings:", err); }
+    return def.merge(raw);
   }
 
   async function setActive(id, active) {
@@ -173,26 +194,59 @@
     await refreshStates();
   }
 
-  $("#widgetList").addEventListener("click", async (e) => {
-    const row = e.target.closest(".widget-row");
-    if (!row) return;
-    const id = row.dataset.id;
-    if (e.target.closest("[data-toggle]")) setActive(id, !(states[id] && states[id].active));
-    else if (e.target.closest("[data-customize]")) openSettings(id);
-  });
-
-  $("#widgetList").addEventListener("change", async (e) => {
-    const box = e.target.closest("[data-pin]");
-    if (!box) return;
-    const id = box.closest(".widget-row").dataset.id;
-    try { await invoke("set_widget_pinned", { id, pinned: box.checked }); } catch (err) { console.error("Deskly: failed to pin widget:", err); }
+  async function setPinned(id, pinned) {
+    try { await invoke("set_widget_pinned", { id, pinned }); } catch (err) { console.error("Deskly: failed to pin widget:", err); }
     await refreshStates();
+  }
+
+  $("#grid").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-act]");
+    if (!b) return;
+    const id = b.closest(".card").dataset.id;
+    const st = states[id] || {};
+    if (b.dataset.act === "toggle") setActive(id, !st.active);
+    else if (b.dataset.act === "pin") setPinned(id, !st.pinned);
+    else openSettings(id);
   });
 
-  function renderHint() {
-    $("#inactiveHint").hidden = !current || !!(states[current.def.id] && states[current.def.id].active);
+  $("#search").addEventListener("input", (e) => { query = e.target.value; renderList(); });
+  $("#filter").addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    filter = b.dataset.filter;
+    for (const x of $("#filter").children) x.classList.toggle("on", x === b);
+    renderList();
+  });
+
+  // ============================================================
+  // customize screen: header and tabs
+  // ============================================================
+  function renderHeader() {
+    if (!current) return;
+    const active = MG.isActive(states, current.def.id);
+    $("#settingsTitle").textContent = current.def.name;
+    $("#settingsSub").textContent = active ? "On your desktop" : "Not on your desktop yet";
+    $("#settingsToggle").textContent = active ? "Remove" : "Add";
+    $("#settingsToggle").className = active ? "" : "primary";
   }
-  $("#hintAdd").addEventListener("click", () => current && setActive(current.def.id, true));
+  $("#settingsToggle").addEventListener("click", () => current && setActive(current.def.id, !MG.isActive(states, current.def.id)));
+
+  function showTab(name) {
+    for (const b of $("#tabs").children) b.classList.toggle("on", b.dataset.tab === name);
+    for (const el of $("#settingsBody").children) el.hidden = el.dataset.tab !== name;
+    $("#settingsScroll").scrollTop = 0;
+  }
+  $("#tabs").addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (b) showTab(b.dataset.tab);
+  });
+
+  $("#backBtn").addEventListener("click", () => {
+    opening++;
+    current = null;
+    $("#app").classList.remove("editing");
+    renderList();
+  });
 
   // ============================================================
   // settings panel, built from the widget's schema
@@ -200,14 +254,18 @@
   async function openSettings(id) {
     const def = REGISTRY.find(d => d.id === id);
     if (!def) return;
-    let saved = {};
-    try { saved = await invoke("get_widget_settings", { id }); } catch (err) { console.error("Deskly: failed to load settings:", err); }
-    current = { def, S: def.merge(saved), fields: new Map(), shows: [], dims: [] };
-    $("#settingsTitle").textContent = def.name;
+    const ticket = ++opening;                 // only the latest click wins
+    const S = await loadSettings(def);
+    if (ticket !== opening) return;
+    saved[id] = S;
+    current = { def, S, fields: new Map(), shows: [], dims: [] };
+    placeResults = [];
+    $("#app").classList.add("editing");
+    renderHeader();
     buildPanel();
     refreshUI();
-    renderHint();
-    showView("settings");
+    showTab("widget");
+    renderList();
   }
 
   function elFrom(html) {
@@ -215,6 +273,8 @@
     t.innerHTML = html.trim();
     return t.content.firstElementChild;
   }
+
+  const SWATCHES = ["#00e58c", "#4da3ff", "#b18cff", "#ff7a66", "#ffc14d"];
 
   function labelHtml(f) {
     return `<span class="lbl">${esc(f.label)}${f.sub ? `<span class="sub">${esc(f.sub)}</span>` : ""}</span>`;
@@ -235,25 +295,27 @@
       case "text":
         return elFrom(`<div class="field">${labelHtml(f)}<input type="text" data-key="${f.key}" placeholder="${esc(f.placeholder || "")}" /></div>`);
       case "color":
-        return elFrom(`<div class="field">${labelHtml(f)}<div class="colors"><input type="color" data-key="${f.key}" />${
-          f.allowAuto ? `<div class="seg"><button data-auto="${f.key}">Auto</button></div>` : ""}</div></div>`);
+        return elFrom(`<div class="field">${labelHtml(f)}<div class="colors">${
+          f.allowAuto ? `<button class="auto" data-auto="${f.key}">Auto</button>` : ""}${
+          SWATCHES.map(c => `<button class="swatch" data-swatch="${f.key}" data-color="${c}" style="background:${c}" title="${c}" aria-label="Color ${c}"></button>`).join("")
+          }<input type="color" data-key="${f.key}" title="Pick any color" /></div></div>`);
       case "colorpair":
         return elFrom(`<div class="field">${labelHtml(f)}<div class="colors">${
           f.keys.map((k, i) => `<span>${esc(f.names[i])}</span><input type="color" data-key="${k}" />`).join("")}</div></div>`);
       case "place":
         return elFrom(`<div>
           <div class="field"><span class="lbl">Current location<span class="sub" data-place-current>Not set</span></span>
-            <button class="btn-ghost" data-place-clear>Clear</button></div>
+            <button data-place-clear>Clear</button></div>
           <div class="add-row">
             <input type="text" data-place-input placeholder="Search a city, e.g. Tokyo" />
-            <button class="btn-ghost" data-place-search>Search</button>
+            <button data-place-search>Search</button>
           </div>
           <div data-place-results style="margin-top:8px"></div>
           <div class="msg info" data-place-msg>Weather data by Open-Meteo.com. Deskly sends it only the coordinates of the place you pick. No account or API key.</div></div>`);
       case "events-admin":
         return elFrom(`<div>
           <div class="field"><span class="lbl">Saved events<span class="sub" data-ev-count>0 events</span></span>
-            <button class="btn-ghost" data-ev-clear>Delete all events…</button></div>
+            <button data-ev-clear>Delete all events…</button></div>
           <div class="msg info">Add and edit events on the widget itself. "Reset to defaults" never deletes your events.</div></div>`);
       case "cities":
         return elFrom(`<div>
@@ -263,7 +325,7 @@
           <div class="add-row">
             <input type="text" data-cities-input list="tzlist" placeholder="Add a city, e.g. Tokyo or Europe/Paris" />
             <datalist id="tzlist">${zones.map(z => `<option value="${esc(z)}"></option>`).join("")}</datalist>
-            <button class="btn-ghost" data-cities-add>Add</button>
+            <button data-cities-add>Add</button>
           </div>
           <div class="msg" data-cities-msg></div></div>`);
     }
@@ -273,21 +335,26 @@
   function buildPanel() {
     const body = $("#settingsBody");
     body.innerHTML = "";
-    for (const sec of current.def.schema) {
-      const s = elFrom(`<section><h2>${esc(sec.title)}</h2></section>`);
-      for (const f of sec.fields) {
-        const el = fieldEl(f);
-        if (f.key) current.fields.set(f.key, f);
-        (f.keys || []).forEach(k => current.fields.set(k, f));
-        if (f.labelKey) current.fields.set(f.labelKey, { type: "text" });
-        if (f.showIf) current.shows.push({ el, field: f });
-        if (f.type === "cities") wireCities(el, f);
-        if (f.type === "place") wirePlace(el, f);
-        if (f.type === "events-admin") wireEventsAdmin(el);
-        s.appendChild(el);
+    const groups = MG.settingsGroups(current.def.schema);
+    for (const name of ["widget", "look"]) {
+      const pane = elFrom(`<div data-tab="${name}"></div>`);
+      for (const sec of groups[name]) {
+        const s = elFrom(`<section><h2>${esc(sec.title)}</h2></section>`);
+        for (const f of sec.fields) {
+          const el = fieldEl(f);
+          if (f.key) current.fields.set(f.key, f);
+          (f.keys || []).forEach(k => current.fields.set(k, f));
+          if (f.labelKey) current.fields.set(f.labelKey, { type: "text" });
+          if (f.showIf) current.shows.push({ el, field: f });
+          if (f.type === "cities") wireCities(el, f);
+          if (f.type === "place") wirePlace(el, f);
+          if (f.type === "events-admin") wireEventsAdmin(el);
+          s.appendChild(el);
+        }
+        if (sec.dimIf) current.dims.push({ el: s, section: sec });
+        pane.appendChild(s);
       }
-      if (sec.dimIf) current.dims.push({ el: s, section: sec });
-      body.appendChild(s);
+      body.appendChild(pane);
     }
   }
 
@@ -307,12 +374,16 @@
       });
     }
     refreshDerived();
+    saved[current.def.id] = current.S;
+    refreshPreview(current.def);
   }
 
   $("#settingsBody").addEventListener("click", (e) => {
     if (!current) return;
     const auto = e.target.closest("[data-auto]");
     if (auto) { patch({ [auto.dataset.auto]: "auto" }); refreshUI(); return; }
+    const swatch = e.target.closest("[data-swatch]");
+    if (swatch) { patch({ [swatch.dataset.swatch]: swatch.dataset.color }); refreshUI(); return; }
     const b = e.target.closest(".seg[data-key] button");
     if (!b) return;
     const key = b.parentElement.dataset.key;
@@ -332,7 +403,7 @@
     else if (el.type === "range") patch({ [key]: Number(el.value) });
     else if (el.tagName === "SELECT") patch({ [key]: f.options[Number(el.value)].v });
     else patch({ [key]: el.value });
-    if (f.type === "select") refreshDerived();
+    if (el.type === "color") refreshDerived();   // moves the Auto / swatch highlight
   }
   $("#settingsBody").addEventListener("input", onControl);
   $("#settingsBody").addEventListener("change", onControl);
@@ -352,7 +423,8 @@
       const f = current.fields.get(v.dataset.val);
       v.textContent = S[v.dataset.val] + (f.unit || "");
     }
-    for (const b of document.querySelectorAll("[data-auto]")) b.className = S[b.dataset.auto] === "auto" ? "on" : "";
+    for (const b of document.querySelectorAll("[data-auto]")) b.classList.toggle("on", S[b.dataset.auto] === "auto");
+    for (const b of document.querySelectorAll("[data-swatch]")) b.classList.toggle("on", String(S[b.dataset.swatch]).toLowerCase() === b.dataset.color);
   }
 
   function refreshUI() {
@@ -368,6 +440,7 @@
       else el.value = S[key] == null ? "" : S[key];
     }
     refreshDerived();
+    renderStage();
     renderCities();
     renderPlace();
     renderEventsAdmin();
@@ -520,33 +593,68 @@
   // ============================================================
   $("#resetBtn").addEventListener("click", async () => {
     if (!current) return;
+    const target = current;
     lastLocalPatch = performance.now();
-    const kept = current.def.preserve || [];
-    await invoke("reset_widget_settings", { id: current.def.id, keep: kept });
+    const kept = target.def.preserve || [];
+    await invoke("reset_widget_settings", { id: target.def.id, keep: kept });
     const keptValues = {};
-    for (const k of kept) if (current.S[k] !== undefined) keptValues[k] = current.S[k];
-    current.S = current.def.merge(keptValues);
-    refreshUI();
+    for (const k of kept) if (target.S[k] !== undefined) keptValues[k] = target.S[k];
+    target.S = target.def.merge(keptValues);
+    saved[target.def.id] = target.S;
+    if (current === target) refreshUI();
+    refreshPreview(target.def);
   });
+
+  // ============================================================
+  // start with Windows
+  // ============================================================
+  function showStartup(info) {
+    $("#startup").checked = info.enabled;
+    $("#startup").disabled = !info.available;
+    $("#startupNote").textContent = info.available ? "Opens quietly in the tray when you sign in" : "Available in the installed app";
+  }
+  async function refreshStartup() {
+    try { showStartup(await invoke("get_autostart")); } catch (err) { console.error("Deskly: failed to read the startup setting:", err); }
+  }
+  $("#startup").addEventListener("change", async (e) => {
+    try { showStartup(await invoke("set_autostart", { enabled: e.target.checked })); }
+    catch (err) {
+      console.error("Deskly: failed to change the startup setting:", err);
+      await refreshStartup();
+      $("#startupNote").textContent = "Couldn't change this setting";
+    }
+  });
+  // it can also be switched off in Task Manager while Deskly is running
+  window.addEventListener("focus", refreshStartup);
 
   // ============================================================
   // boot
   // ============================================================
   (async function init() {
-    showView("list");
+    refreshStartup();
     await refreshStates();
 
     // a widget was closed/pinned from somewhere else (e.g. right-click on the widget)
-    listen("widget-states", (e) => { states = e.payload || {}; renderList(); renderHint(); });
+    listen("widget-states", (e) => { states = e.payload || {}; renderList(); renderHeader(); });
 
     // settings changed from the widget itself (e.g. the clock's 12h/24h switch)
     listen("widget-settings", (e) => {
       const p = e.payload;
-      if (!current || !p || p.id !== current.def.id) return;
-      if (performance.now() - lastLocalPatch < 400) return;   // our own echo
-      current.S = current.def.merge(p.settings);
-      refreshUI();
+      const def = p && REGISTRY.find(d => d.id === p.id);
+      if (!def) return;
+      const open = current && current.def === def;
+      if (open && performance.now() - lastLocalPatch < 400) return;   // our own echo
+      saved[def.id] = def.merge(p.settings);
+      if (open) { current.S = saved[def.id]; refreshUI(); }
+      refreshPreview(def);
     });
+
+    // "Auto" themed previews follow Windows
+    darkQuery.addEventListener("change", () => { renderList(); renderStage(); });
+
+    // previews start with default looks, then pick up each widget's saved ones
+    await Promise.all(REGISTRY.map(async (def) => { saved[def.id] = await loadSettings(def); }));
+    renderList();
   })();
 </script>
 </body>
