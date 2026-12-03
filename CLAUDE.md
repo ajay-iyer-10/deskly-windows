@@ -17,9 +17,9 @@ Before any major UI enhancement, build a prototype in `prototypes/` as a simple 
 ## Commands
 
 ```
-npm install
+npm ci                               # install from the lockfile (see SECURITY.md)
 npm run dev                          # tauri dev: builds Rust, opens the manager window
-npm run build                        # installer + exe in src-tauri/target/release/bundle/
+npm run build                        # installers in src-tauri/target/release/bundle/, deskly.exe in target/release/
 npm test                             # all Node tests (tests/*.test.js, node:test, no dependencies)
 node --test tests/weather.test.js    # one widget's tests
 npm run test:rust                    # cargo test; one test: cd src-tauri && cargo test <name>
@@ -44,10 +44,11 @@ Project skills: `widget-authoring` (files to touch, settings contract, design ru
 
 **Windows.** `main` is the manager (`dist/index.html`). Each widget is its own frameless, transparent, taskbar-less webview window whose label equals the widget id. Widget windows are created hidden; the page measures its frame and calls `resize_widget`, which sizes and shows the window (a 2s fallback shows it anyway). Closing the manager hides it to the tray; only tray → Quit exits.
 
-**Adding a widget touches three places** (also documented in README):
-1. `WIDGETS` in `src-tauri/src/main.rs`: id, title, url, initial size, first-launch position.
-2. `dist/widgets/<id>.html`: loads `shared/widget.css` + `shared/common.js` (+ its own `<id>-shared.js`) and calls `WidgetCommon.bootstrap({ id, frame, card, onSettings, allowClose? })`, which wires window sizing, drag, right-click-to-close and live settings.
-3. `dist/shared/widget-registry.js`: name, description, `merge` function and settings schema. The manager generates the whole Customize panel from this schema (field types listed at the top of the file); a shared Appearance section is added to every widget. New field types require changes to `index.html`.
+**Adding a widget touches four places** (also documented in README):
+1. `WIDGETS` in `src-tauri/src/main.rs`: id, title, url, initial size, first-launch position, `top_center` (`true` only for docked widgets like the notch).
+2. `dist/shared/<id>-shared.js`: pure logic, including `merge`.
+3. `dist/widgets/<id>.html`: loads `shared/widget.css` + `shared/common.js` + its own `<id>-shared.js` and calls `WidgetCommon.bootstrap({ id, frame, card, onSettings, allowClose? })`, which wires window sizing, drag, right-click-to-close and live settings.
+4. `dist/shared/widget-registry.js` (name, description, `merge` function and settings schema) plus `dist/index.html` (`<script>` for `<id>-shared.js` before the registry, and a `<template id="p-<id>">` gallery preview). The manager generates the whole Customize panel from the schema (field types listed at the top of the registry); the registry entry includes the shared Appearance section (`appearance`, or `appearanceWithout(...)` to drop unused controls). New field types require changes to `index.html`.
 
 **Settings are free-form JSON owned by the frontend.** Rust never interprets them. Each `*-shared.js` exports `merge(saved)` that fills defaults and normalizes/clamps values (including `normalizeAppearance`); widgets should always render from merged settings. `patch_widget_settings` does a **shallow** (top-level key) merge, persists, and broadcasts a `widget-settings` event `{ id, settings, reset }` to every window; this is how the manager's live preview reaches widgets. Keys that hold user-created content (e.g. calendar events) must be listed in the registry entry's `preserve` so "Reset to defaults" keeps them.
 

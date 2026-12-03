@@ -25,10 +25,17 @@ node --version
 ## 2. Run in development
 
 ```
-cd deskly
-npm install
+git clone https://github.com/ajay-iyer-10/deskly-windows.git
+cd deskly-windows
+npm ci
 npm run dev
 ```
+
+(Skip the `git clone` line if you already have the code. `npm ci` installs exactly the
+versions in the lockfile; see [SECURITY.md](SECURITY.md) before adding or updating packages.)
+
+To run the tests: `npm run test:all`. If you plan to contribute, run
+`npm run hooks:install` once to enable the git hooks.
 
 The first run compiles the Rust backend and takes a minute or two. After that,
 the Deskly window opens. Click **Add** on a widget's card to place it on your desktop.
@@ -65,7 +72,8 @@ the settings open beside the gallery, which shows up to four larger cards per ro
 show your colors, font and shape, not your real data or layout.
 
 Every widget has the same **Appearance** tab: theme (Light / Dark / Auto /
-Custom colors), accent color, font, digit weight, size, opacity and corner radius.
+Custom colors), accent color, font, size, opacity and corner radius. Clock, Pomodoro,
+System and Weather also have a digit weight setting.
 
 **Clock**
 - **Layout:** Minimal, Standard, or Dashboard (with the world cities row)
@@ -75,7 +83,7 @@ Custom colors), accent color, font, digit weight, size, opacity and corner radiu
   (Europe/Paris)
 
 **Pomodoro**
-- **Layout:** Standard or Compact
+- **Layout:** Standard or Compact, with the progress bar on or off in Standard
 - **Timer:** focus, short break and long break lengths, and how many focus
   sessions come before a long break
 - **Behavior:** auto-start breaks, auto-start focus sessions, chime on/off
@@ -87,7 +95,8 @@ Custom colors), accent color, font, digit weight, size, opacity and corner radiu
   only lets pages play sound after you've interacted with them).
 
 **System**
-- **Layout:** Standard (CPU and RAM cards with history graphs, plus temperature cards) or Compact
+- **Layout:** Standard (CPU and RAM cards with history graphs, plus temperature cards) or Compact.
+  The history graphs can be switched off in Standard
 - **Sensors:** refresh rate, show/hide temperatures, °C or °F, the temperature that turns the
   number amber (red 10° later), and the LibreHardwareMonitor port
 - CPU usage is the average across all cores, like Task Manager. The first reading after
@@ -187,8 +196,9 @@ tells you so.
 npm run build
 ```
 
-The installer and executable are created under
-`src-tauri/target/release/bundle/`.
+The installers (`.msi` and setup `.exe`) are created under
+`src-tauri/target/release/bundle/`, and the app itself is
+`src-tauri/target/release/deskly.exe`.
 
 ## Troubleshooting
 
@@ -206,7 +216,7 @@ The installer and executable are created under
 | F1 says "Couldn't reach the F1 schedule service" | Check your connection (and any firewall or proxy). It retries by itself after 1, 2, 5 and then 10 minutes, or press ↻. |
 | F1 says "Season finished" | The season is over and the next calendar isn't published yet. It switches over by itself once it is. |
 | City search finds nothing | Search with just the city name (try the English spelling). Search needs an internet connection. |
-| A pinned widget climbs on top of other windows when clicked | Known Windows quirk, let us know. Untick and retick **Pin to desktop** to reset it. |
+| A pinned widget climbs on top of other windows when clicked | Known Windows quirk, let us know. Click the pin button twice (unpin, then pin again) to reset it. |
 | Win+D (show desktop) hides pinned widgets | Expected: pinned widgets sit behind windows, they aren't part of the desktop itself. |
 | Widget doesn't show after a position change | If you unplug a monitor, Deskly puts the widget back at the default spot on next launch. |
 | First build is slow | Normal. Rust compiles all dependencies once; later runs are much faster. |
