@@ -1,6 +1,8 @@
 #![cfg_attr(all(not(debug_assertions), target_os = "windows"), windows_subsystem = "windows")]
 
 mod audio;
+mod autostart;
+mod instance;
 mod media;
 mod sampler;
 mod temps;
@@ -142,6 +144,8 @@ struct WidgetState {
 #[serde(default)]
 struct AppState {
     widgets: HashMap<String, WidgetState>,
+    // Auto-start was switched on by default once; after that the user decides.
+    autostart_initialized: bool,
 
     // Legacy v1 fields (clock only). Read once, moved into widgets["clock"],
     // then never written back.
@@ -540,9 +544,67 @@ async fn set_muted(muted: bool) -> Result<(), String> {
     blocking(move || audio::set_muted(muted)).await
 }
 
+// ---------------------------------------------------------------------------
+// Start with Windows
+// ---------------------------------------------------------------------------
+// Only release builds register themselves: a dev build can't run without the
+// dev server, and must not take over the installed app's startup entry.
+
+#[derive(Serialize)]
+struct AutostartInfo {
+    available: bool,
+    enabled: bool,
+}
+
+fn autostart_info() -> AutostartInfo {
+    AutostartInfo { available: !cfg!(debug_assertions), enabled: autostart::is_enabled() }
+}
+
+fn init_autostart(app: &tauri::AppHandle) {
+    if cfg!(debug_assertions) {
+        return;
+    }
+    let result = if read_state(app).autostart_initialized {
+        autostart::refresh_path()
+    } else {
+        autostart::set_enabled(true).map(|()| update_state(app, |s| s.autostart_initialized = true))
+    };
+    if let Err(e) = result {
+        eprintln!("[deskly] {e}");
+    }
+}
+
+#[tauri::command]
+async fn get_autostart() -> AutostartInfo {
+    autostart_info()
+}
+
+#[tauri::command]
+async fn set_autostart(enabled: bool) -> Result<AutostartInfo, String> {
+    if cfg!(debug_assertions) {
+        return Err("auto-start is only available in the installed app".into());
+    }
+    autostart::set_enabled(enabled)?;
+    Ok(autostart_info())
+}
+
+fn show_manager(app: &tauri::AppHandle) {
+    if let Some(w) = app.get_webview_window("main") {
+        let _ = w.unminimize();
+        let _ = w.show();
+        let _ = w.set_focus();
+    }
+}
+
 fn main() {
+    // launched by Windows at sign-in: stay in the tray
+    let at_startup = std::env::args().any(|a| a == autostart::FLAG);
+    let Some(instance) = instance::claim(at_startup) else {
+        return; // already running
+    };
+
     tauri::Builder::default()
-        .setup(|app| {
+        .setup(move |app| {
             let handle = app.handle().clone();
             app.manage(sampler::Sampler::new());
 
@@ -554,6 +616,15 @@ fn main() {
                 }
             }
 
+            init_autostart(&handle);
+
+            // the manager window starts hidden (tauri.conf.json)
+            if !at_startup {
+                show_manager(&handle);
+            }
+            let for_requests = handle.clone();
+            instance.on_show_request(move || show_manager(&for_requests));
+
             // --- system tray ---
             let show = MenuItem::with_id(app, "show", "Show Deskly", true, None::<&str>)?;
             let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
@@ -564,12 +635,7 @@ fn main() {
                 .icon(app.default_window_icon().unwrap().clone())
                 .menu(&menu)
                 .on_menu_event(|app, event| match event.id.as_ref() {
-                    "show" => {
-                        if let Some(w) = app.get_webview_window("main") {
-                            let _ = w.show();
-                            let _ = w.set_focus();
-                        }
-                    }
+                    "show" => show_manager(app),
                     "quit" => app.exit(0),
                     _ => {}
                 })
@@ -602,7 +668,9 @@ fn main() {
             media_control,
             get_volume,
             set_volume,
-            set_muted
+            set_muted,
+            get_autostart,
+            set_autostart
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

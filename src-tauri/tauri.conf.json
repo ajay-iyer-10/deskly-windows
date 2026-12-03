@@ -12,6 +12,7 @@
         "label": "main",
         "title": "Deskly",
         "url": "index.html",
+        "visible": false,
         "width": 440,
         "height": 720,
         "resizable": true,

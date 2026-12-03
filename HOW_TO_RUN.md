@@ -47,6 +47,11 @@ the Deskly window opens. Click **Add** on a widget's card to place it on your de
   keep running.
 - **Tray icon** — right-click it for *Show Deskly* or *Quit*. Quit exits the
   app and closes all widgets.
+- **Start with Windows** (bottom of the Deskly window) — on by default in the installed app.
+  At sign-in Deskly starts in the tray without opening its window. Switching it off here or in
+  Task Manager's *Startup apps* has the same effect. It is greyed out under `npm run dev`.
+  Switch it off before uninstalling, otherwise the unused startup entry is left behind.
+- **Only one copy runs** — opening Deskly again shows the window of the one already running.
 - Widgets you leave active are restored automatically next time you launch,
   in the same spot you left them, with the same pin setting.
 

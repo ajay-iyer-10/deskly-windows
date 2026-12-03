@@ -23,7 +23,13 @@
       </div>
     </header>
     <div class="scroll"><div class="grid" id="grid"></div></div>
-    <footer>Closing this window keeps your widgets running. Reopen it from the tray icon.</footer>
+    <footer>
+      <label class="startup" id="startupRow">
+        <span>Start with Windows<span class="sub" id="startupNote">Opens quietly in the tray when you sign in</span></span>
+        <input type="checkbox" id="startup" disabled />
+      </label>
+      <p>Closing this window keeps your widgets running. Reopen it from the tray icon.</p>
+    </footer>
   </div>
 
   <!-- ============ widget settings ============ -->
@@ -600,9 +606,32 @@
   });
 
   // ============================================================
+  // start with Windows
+  // ============================================================
+  function showStartup(info) {
+    $("#startup").checked = info.enabled;
+    $("#startup").disabled = !info.available;
+    $("#startupNote").textContent = info.available ? "Opens quietly in the tray when you sign in" : "Available in the installed app";
+  }
+  async function refreshStartup() {
+    try { showStartup(await invoke("get_autostart")); } catch (err) { console.error("Deskly: failed to read the startup setting:", err); }
+  }
+  $("#startup").addEventListener("change", async (e) => {
+    try { showStartup(await invoke("set_autostart", { enabled: e.target.checked })); }
+    catch (err) {
+      console.error("Deskly: failed to change the startup setting:", err);
+      await refreshStartup();
+      $("#startupNote").textContent = "Couldn't change this setting";
+    }
+  });
+  // it can also be switched off in Task Manager while Deskly is running
+  window.addEventListener("focus", refreshStartup);
+
+  // ============================================================
   // boot
   // ============================================================
   (async function init() {
+    refreshStartup();
     await refreshStates();
 
     // a widget was closed/pinned from somewhere else (e.g. right-click on the widget)

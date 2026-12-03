@@ -21,6 +21,7 @@ shipping a full browser for every widget.
 - **Highly customizable** — layouts, themes, fonts, colors, size, opacity and more, with live preview
 - **Drag anywhere** — move widgets with the mouse, right-click to close
 - **Tray-first** — close the manager window and your widgets keep running
+- **Starts with Windows** — the installed app opens quietly in the tray when you sign in; switch it off at the bottom of the Deskly window
 - **Remembers your setup** — active widgets, settings, pin state and positions come back on next launch
 - **Mostly offline** — fonts are bundled and every widget works without a network except Weather and F1 Next Race, which keep showing their last data when you're offline
 - **Web-tech widgets** — each widget is plain HTML, CSS and JavaScript, so
@@ -182,6 +183,8 @@ deskly/
 │     └─ notch.html
 └─ src-tauri/
    ├─ src/main.rs             # Widget registry, windows, tray, saved state
+   ├─ src/autostart.rs        # Start with Windows (current user's Run key)
+   ├─ src/instance.rs         # One running copy; a second launch shows the first
    ├─ src/sampler.rs          # CPU / RAM / temperature sampling (System widget)
    ├─ src/temps.rs            # Temperature parsing and selection (unit-tested)
    ├─ src/media.rs            # Now-playing info and media controls (Notch)
@@ -241,7 +244,7 @@ offline, ignore `cache` when deciding whether settings changed, and back off aft
 - [ ] More network widgets that reuse the same pattern: currency/crypto tickers
 - [ ] Sunrise / sunset line on the clock
 - [ ] Real desktop blur (Windows acrylic) option
-- [ ] Launch on Windows startup
+- [x] Launch on Windows startup
 - [ ] Future idea: a macOS-style dock (pinned apps, folders and links, hover magnification, running-app indicators, auto-hide), as an addition to the Windows taskbar rather than a replacement
 - [ ] Installer releases on GitHub
 
