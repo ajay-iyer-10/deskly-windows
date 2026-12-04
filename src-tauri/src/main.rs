@@ -4,6 +4,7 @@ mod audio;
 mod autostart;
 mod instance;
 mod media;
+mod placement;
 mod sampler;
 mod temps;
 
@@ -35,7 +36,7 @@ struct WidgetDef {
     title: &'static str,
     url: &'static str,
     size: (f64, f64),     // initial size; the widget resizes itself to fit its content
-    position: (f64, f64), // first-launch position (logical px)
+    position: (f64, f64), // first-launch position (logical px), fitted to the screen
     // Docked to the top-center of the primary monitor, always on top: never
     // dragged, never pinned behind other windows, and re-centered after every
     // resize (the notch). `position` is ignored for these.
@@ -327,6 +328,27 @@ fn dock_top_center(win: &WebviewWindow) {
     let _ = win.set_position(tauri::PhysicalPosition::new(x, mp.y));
 }
 
+// Put a widget the user hasn't placed at its first-launch position, moved as far
+// as needed to fit the primary monitor's work area. `size` is in logical px.
+fn auto_place(win: &WebviewWindow, def: &'static WidgetDef, size: (f64, f64)) {
+    let monitor = match win.primary_monitor() {
+        Ok(Some(m)) => m,
+        _ => return,
+    };
+    let scale = monitor.scale_factor();
+    let px = |v: f64| (v * scale).round();
+    let (mp, area) = (monitor.position(), monitor.work_area());
+    let (x, y) = placement::fit(
+        (mp.x + px(def.position.0) as i32, mp.y + px(def.position.1) as i32),
+        (px(size.0) as u32, px(size.1) as u32),
+        (area.position.x, area.position.y),
+        (area.size.width, area.size.height),
+    );
+    // recorded first, so the resulting Moved event isn't saved as the user's choice
+    placement::remember(def.id, (x, y));
+    let _ = win.set_position(tauri::PhysicalPosition::new(x, y));
+}
+
 fn open_widget_window(app: &tauri::AppHandle, def: &'static WidgetDef) {
     if app.get_webview_window(def.id).is_some() {
         return;
@@ -351,12 +373,14 @@ fn open_widget_window(app: &tauri::AppHandle, def: &'static WidgetDef) {
 
     match result {
         Ok(win) => {
+            placement::forget(def.id);
+            let restore = saved.position.filter(|&(x, y)| position_is_visible(&win, x, y));
             if def.top_center {
                 dock_top_center(&win);
-            } else if let Some((x, y)) = saved.position {
-                if position_is_visible(&win, x, y) {
-                    let _ = win.set_position(tauri::PhysicalPosition::new(x, y));
-                }
+            } else if let Some((x, y)) = restore {
+                let _ = win.set_position(tauri::PhysicalPosition::new(x, y));
+            } else {
+                auto_place(&win, def, def.size);
             }
 
             // Remember where the widget was dropped (saved 400ms after the last move).
@@ -371,7 +395,9 @@ fn open_widget_window(app: &tauri::AppHandle, def: &'static WidgetDef) {
                     let app = app_for_events.clone();
                     std::thread::spawn(move || {
                         std::thread::sleep(Duration::from_millis(400));
-                        if generation.load(Ordering::SeqCst) == mine {
+                        // automatic placement isn't saved; only where the user put it
+                        if generation.load(Ordering::SeqCst) == mine && !placement::is_auto_placed(id, (x, y)) {
+                            placement::forget(id);
                             update_widget(&app, id, |w| w.position = Some((x, y)));
                         }
                     });
@@ -442,6 +468,39 @@ async fn set_widget_pinned(app: tauri::AppHandle, id: String, pinned: bool) -> R
     Ok(())
 }
 
+// Bring a lost widget back: the middle of the screen the manager is on. It is
+// unpinned too, or other windows could still hide it.
+#[tauri::command]
+async fn reset_widget_position(app: tauri::AppHandle, id: String) -> Result<(), String> {
+    let def = def_for(&id)?;
+    if def.top_center {
+        return Ok(()); // the notch is always docked
+    }
+    let win = app.get_webview_window(def.id).ok_or("widget is not on the desktop")?;
+    let monitor = app
+        .get_webview_window("main")
+        .and_then(|m| m.current_monitor().ok().flatten())
+        .or_else(|| win.primary_monitor().ok().flatten())
+        .ok_or("no monitor found")?;
+
+    // the widget may be coming from a screen with different scaling
+    let size = win.outer_size().map_err(|e| e.to_string())?;
+    let scale = monitor.scale_factor() / win.scale_factor().map_err(|e| e.to_string())?;
+    let px = |v: u32| (f64::from(v) * scale).round() as u32;
+    let area = monitor.work_area();
+    let (x, y) = placement::center(
+        (px(size.width), px(size.height)),
+        (area.position.x, area.position.y),
+        (area.size.width, area.size.height),
+    );
+
+    placement::forget(def.id);
+    let _ = win.show();
+    win.set_position(tauri::PhysicalPosition::new(x, y)).map_err(|e| e.to_string())?;
+    update_widget(&app, def.id, |w| w.position = Some((x, y)));
+    set_widget_pinned(app, id, false).await // also puts it on top
+}
+
 #[tauri::command]
 async fn get_widget_settings(app: tauri::AppHandle, id: String) -> Result<Value, String> {
     let def = def_for(&id)?;
@@ -487,9 +546,13 @@ async fn resize_widget(app: tauri::AppHandle, id: String, width: f64, height: f6
     if let Some(w) = app.get_webview_window(def.id) {
         let width = width.clamp(60.0, 3000.0);
         let height = height.clamp(40.0, 3000.0);
+        // checked before resizing: has the user moved it since it was auto-placed?
+        let refit = w.outer_position().is_ok_and(|p| placement::is_auto_placed(def.id, (p.x, p.y)));
         let _ = w.set_size(tauri::LogicalSize::new(width, height));
         if def.top_center {
             dock_top_center(&w); // growing/shrinking must keep it centered
+        } else if refit {
+            auto_place(&w, def, (width, height)); // the real size may not fit where it was
         }
         let _ = w.show();
     }
@@ -659,6 +722,7 @@ fn main() {
             get_widget_states,
             set_widget_active,
             set_widget_pinned,
+            reset_widget_position,
             get_widget_settings,
             patch_widget_settings,
             reset_widget_settings,
