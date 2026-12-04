@@ -131,6 +131,7 @@
   const ICONS = {
     back: svg("M15 6l-6 6 6 6"),
     pin: svg("M9 4h6l-1 6 3 3H7l3-3zM12 13v7"),
+    recenter: svg("M12 3v4M12 17v4M3 12h4M17 12h4M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8"),
     sliders: svg("M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4")
   };
   $("#backBtn").innerHTML = ICONS.back;
@@ -151,6 +152,7 @@
         <div class="actions">
           <button data-act="toggle" class="${st.active ? "" : "primary"}">${st.active ? "Remove" : "Add"}</button>
           <span class="grow"></span>
+          ${def.docked || !st.active ? "" : iconButton("recenter", ICONS.recenter, "Reset position: bring to the middle of the screen (unpins)")}
           ${def.docked ? "" : iconButton("pin", ICONS.pin, pinLabel, st.pinned)}
           ${iconButton("settings", ICONS.sliders, "Customize " + def.name)}
         </div>
@@ -199,6 +201,11 @@
     await refreshStates();
   }
 
+  async function resetPosition(id) {
+    try { await invoke("reset_widget_position", { id }); } catch (err) { console.error("Deskly: failed to reset the widget position:", err); }
+    await refreshStates();
+  }
+
   $("#grid").addEventListener("click", (e) => {
     const b = e.target.closest("[data-act]");
     if (!b) return;
@@ -206,6 +213,7 @@
     const st = states[id] || {};
     if (b.dataset.act === "toggle") setActive(id, !st.active);
     else if (b.dataset.act === "pin") setPinned(id, !st.pinned);
+    else if (b.dataset.act === "recenter") resetPosition(id);
     else openSettings(id);
   });
 

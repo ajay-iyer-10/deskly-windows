@@ -64,7 +64,9 @@ input::placeholder { color: var(--muted); }
 .meta { padding: 10px 11px 11px; display: flex; flex-direction: column; gap: 4px; flex: 1; }
 .name { font-size: 13.5px; font-weight: 700; }
 .desc { font-size: 11.5px; font-weight: 500; color: var(--muted); line-height: 1.35; flex: 1; }
-.actions { display: flex; align-items: center; gap: 6px; margin-top: 6px; }
+.actions { display: flex; align-items: center; gap: 4px; margin-top: 6px; }
+.actions button:not(.icon) { padding: 7px 9px; }
+.actions .icon { width: 28px; height: 28px; }
 .actions .grow { flex: 1; }
 .icon { width: 30px; height: 30px; padding: 0; display: grid; place-items: center; flex: none; }
 .icon svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }

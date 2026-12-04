@@ -23,6 +23,7 @@ shipping a full browser for every widget.
 - **Tray-first** — close the manager window and your widgets keep running
 - **Starts with Windows** — the installed app opens quietly in the tray when you sign in; switch it off at the bottom of the Deskly window
 - **Remembers your setup** — active widgets, settings, pin state and positions come back on next launch
+- **Reset position** — bring a lost widget back to the middle of the screen from its card in the manager
 - **Mostly offline** — fonts are bundled and every widget works without a network except Weather and F1 Next Race, which keep showing their last data when you're offline
 - **Web-tech widgets** — each widget is plain HTML, CSS and JavaScript, so
   they are easy to build and restyle
@@ -214,7 +215,8 @@ Spawning, positions, saved settings, pinning and live updates are all generic,
 so a new widget is four small pieces:
 
 1. **`src-tauri/src/main.rs`** — add one entry to the `WIDGETS` list: an id, a
-   window title, the page url, a starting size, a first-launch position and
+   window title, the page url, a starting size, a first-launch position (moved
+   inward on screens too small for it) and
    `top_center` (`false`, unless the widget is docked to the top of the screen
    like the Notch).
 2. **`dist/shared/<id>-shared.js`** — the widget's logic, including `merge(saved)`,

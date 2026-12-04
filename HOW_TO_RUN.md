@@ -218,7 +218,8 @@ The installers (`.msi` and setup `.exe`) are created under
 | City search finds nothing | Search with just the city name (try the English spelling). Search needs an internet connection. |
 | A pinned widget climbs on top of other windows when clicked | Known Windows quirk, let us know. Click the pin button twice (unpin, then pin again) to reset it. |
 | Win+D (show desktop) hides pinned widgets | Expected: pinned widgets sit behind windows, they aren't part of the desktop itself. |
-| Widget doesn't show after a position change | If you unplug a monitor, Deskly puts the widget back at the default spot on next launch. |
+| Widget is off screen or hard to find | In the manager, click the target icon (**Reset position**) on its card. It moves to the middle of the screen and is unpinned. |
+| Widget doesn't show after a position change | If you unplug a monitor, Deskly puts the widget back at the default spot (moved inward if the screen is too small for it) on next launch. |
 | First build is slow | Normal. Rust compiles all dependencies once; later runs are much faster. |
 
 ## Where Deskly stores its data
