@@ -63,6 +63,7 @@
 <template id="p-sticky-notes"><div class="w note"><b>Groceries</b>Oat milk, coffee beans,<br />limes. Call the plumber<br />before Friday.</div></template>
 <template id="p-todo"><div class="w"><b>To-Do</b><div class="bar"><i style="width:33%"></i></div><div class="dim"><span class="ac">☑</span> <s>Send invoice</s></div><div>☐ Book tickets</div><div>☐ Water plants</div></div></template>
 <template id="p-f1"><div class="w"><b class="ac">Next race</b><b>Abu Dhabi Grand Prix</b><span class="dim">Yas Marina</span><b class="big">4d 06h</b></div></template>
+<template id="p-football"><div class="w"><b class="ac">Premier League</b><div class="split"><b>Arsenal</b><b class="big">2–1</b><b>Spurs</b></div><span class="dim">67' · Next: Chelsea v Arsenal, 20:15</span></div></template>
 <template id="p-notch"><div class="w pill split"><b>Now playing</b><span class="eq"><i style="height:5px"></i><i style="height:11px"></i><i style="height:7px"></i><i style="height:9px"></i></span></div></template>
 
 <script src="shared/common.js"></script>
@@ -74,12 +75,14 @@
 <script src="shared/sticky-notes-shared.js"></script>
 <script src="shared/todo-shared.js"></script>
 <script src="shared/f1-shared.js"></script>
+<script src="shared/football-shared.js"></script>
 <script src="shared/notch-shared.js"></script>
 <script src="shared/widget-registry.js"></script>
 <script src="shared/manager-shared.js"></script>
 <script>
   const CS = window.ClockShared;          // used by the cities editor
   const WX = window.WeatherShared;        // used by the place search
+  const FB = window.FootballShared;       // used by the team and league search
   const REGISTRY = window.WidgetRegistry;
   const MG = window.ManagerShared;
   const { invoke } = window.__TAURI__.core;
@@ -302,6 +305,24 @@
         return elFrom(`<div class="field">${labelHtml(f)}<div class="range"><input type="range" data-key="${f.key}" min="${f.min}" max="${f.max}" step="${f.step}" /><span class="val" data-val="${f.key}"></span></div></div>`);
       case "text":
         return elFrom(`<div class="field">${labelHtml(f)}<input type="text" data-key="${f.key}" placeholder="${esc(f.placeholder || "")}" /></div>`);
+      case "note":
+        return elFrom(`<div class="msg info">${esc(f.text)}</div>`);
+      case "football-favs":
+        return elFrom(`<div>
+          <div class="field"><span class="lbl">Favourite teams<span class="sub" data-fav-count="favTeams">None yet</span></span></div>
+          <div data-fav-list="favTeams"></div>
+          <div class="add-row">
+            <input type="text" data-fav-input="favTeams" placeholder="Search a team, e.g. Arsenal or India" />
+            <button data-fav-search="favTeams">Search</button>
+          </div>
+          <div data-fav-results="favTeams" style="margin-top:8px"></div>
+          <div class="field"><span class="lbl">Favourite leagues<span class="sub" data-fav-count="favLeagues">None yet</span></span></div>
+          <div data-fav-list="favLeagues"></div>
+          <div class="add-row">
+            <input type="text" data-fav-input="favLeagues" placeholder="Filter leagues, e.g. Champions" />
+          </div>
+          <div data-fav-results="favLeagues" style="margin-top:8px"></div>
+          <div class="msg info" data-fav-msg>Team search needs an internet connection. Favourites go to the top of the widget and trigger Notch alerts.</div></div>`);
       case "color":
         return elFrom(`<div class="field">${labelHtml(f)}<div class="colors">${
           f.allowAuto ? `<button class="auto" data-auto="${f.key}">Auto</button>` : ""}${
@@ -356,6 +377,7 @@
           if (f.showIf) current.shows.push({ el, field: f });
           if (f.type === "cities") wireCities(el, f);
           if (f.type === "place") wirePlace(el, f);
+          if (f.type === "football-favs") wireFavs(el);
           if (f.type === "events-admin") wireEventsAdmin(el);
           s.appendChild(el);
         }
@@ -451,6 +473,7 @@
     renderStage();
     renderCities();
     renderPlace();
+    renderFavs();
     renderEventsAdmin();
   }
 
@@ -565,6 +588,97 @@
     });
   }
 
+
+  // ============================================================
+  // favourite teams and leagues (football only): ESPN team search, built-in league list
+  // ============================================================
+  const FAV_LISTS = [{ key: "favTeams" }, { key: "favLeagues" }];
+  let teamResults = [];
+
+  function setFavMsg(text, isError) {
+    const m = document.querySelector("[data-fav-msg]");
+    if (!m) return;
+    m.textContent = text;
+    m.className = "msg" + (isError ? "" : " info");
+  }
+
+  // the leagues matching what was typed (nothing typed: the first few)
+  function leagueMatches(box) {
+    const q = box.querySelector('[data-fav-input="favLeagues"]').value.trim().toLowerCase();
+    return FB.LEAGUES.filter(l => !q || l.name.toLowerCase().includes(q) || l.slug.includes(q)).slice(0, 8);
+  }
+
+  function renderFavs() {
+    const marker = document.querySelector("[data-fav-msg]");
+    if (!marker) return;
+    const box = marker.parentElement;
+    for (const l of FAV_LISTS) {
+      const chosen = current.S[l.key] || [];
+      box.querySelector(`[data-fav-count="${l.key}"]`).textContent = chosen.length ? chosen.length + " of " + FB.MAX_FAVS : "None yet";
+      const list = box.querySelector(`[data-fav-list="${l.key}"]`);
+      list.innerHTML = "";
+      chosen.forEach((c, i) => {
+        const row = document.createElement("div");
+        row.className = "city-item";
+        row.innerHTML = `<span>${esc(c.name)}</span><span class="btns"><button data-fav-del="${l.key}" data-i="${i}">✕</button></span>`;
+        list.appendChild(row);
+      });
+    }
+    const rows = {
+      favTeams: teamResults.map(r => ({ name: r.name, sub: r.leagueName || r.league, has: (current.S.favTeams || []).some(c => c.id === r.id) })),
+      favLeagues: leagueMatches(box).map(r => ({ name: r.name, sub: "", has: (current.S.favLeagues || []).some(c => c.slug === r.slug) }))
+    };
+    for (const l of FAV_LISTS) {
+      const full = (current.S[l.key] || []).length >= FB.MAX_FAVS;
+      const out = box.querySelector(`[data-fav-results="${l.key}"]`);
+      out.innerHTML = "";
+      rows[l.key].forEach((r, i) => {
+        const row = document.createElement("div");
+        row.className = "city-item";
+        row.innerHTML = `<span>${esc(r.name)}<small>${esc(r.sub)}</small></span><span class="btns"><button data-fav-add="${l.key}" data-i="${i}" ${r.has || full ? "disabled" : ""}>${r.has ? "Added" : "Add"}</button></span>`;
+        out.appendChild(row);
+      });
+    }
+  }
+
+  function wireFavs(root) {
+    const searchTeams = async () => {
+      const q = FB.searchQuery(root.querySelector('[data-fav-input="favTeams"]').value);
+      if (q.length < 3) return setFavMsg("Type at least 3 letters.", true);
+      setFavMsg("Searching…");
+      try {
+        const res = await fetch(FB.teamSearchUrl(q));
+        teamResults = FB.parseTeamSearch(await res.json());
+        renderFavs();
+        setFavMsg(teamResults.length ? "Pick the right one:" : "No teams found. Try a shorter name.", !teamResults.length);
+      } catch (e) {
+        setFavMsg("Couldn't search (" + (e && e.message ? e.message : e) + "). Check your connection.", true);
+      }
+    };
+    root.querySelector("[data-fav-search]").addEventListener("click", searchTeams);
+    root.querySelector('[data-fav-input="favTeams"]').addEventListener("keydown", (e) => { if (e.key === "Enter") searchTeams(); });
+    root.querySelector('[data-fav-input="favLeagues"]').addEventListener("input", renderFavs);
+    root.addEventListener("click", (e) => {
+      const add = e.target.closest("[data-fav-add]"), del = e.target.closest("[data-fav-del]");
+      if (add) {
+        const key = add.dataset.favAdd, i = Number(add.dataset.i), chosen = current.S[key] || [];
+        if (chosen.length >= FB.MAX_FAVS) return;
+        if (key === "favTeams") {
+          const r = teamResults[i];
+          if (r && !chosen.some(c => c.id === r.id)) patch({ favTeams: chosen.concat([{ id: r.id, name: r.name, league: r.league }]) });
+        } else {
+          const r = leagueMatches(root)[i];
+          if (r && !chosen.some(c => c.slug === r.slug)) patch({ favLeagues: chosen.concat([{ slug: r.slug, name: r.name }]) });
+        }
+        renderFavs();
+      } else if (del) {
+        const key = del.dataset.favDel, next = (current.S[key] || []).slice();
+        next.splice(Number(del.dataset.i), 1);
+        patch({ [key]: next });
+        renderFavs();
+      }
+    });
+  }
 
   // ============================================================
   // saved events admin (calendar only)
