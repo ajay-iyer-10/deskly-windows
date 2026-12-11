@@ -57,7 +57,7 @@ the Deskly window opens. Click **Add** on a widget's card to place it on your de
 - **Start with Windows** (bottom of the Deskly window) — on by default in the installed app.
   At sign-in Deskly starts in the tray without opening its window. Switching it off here or in
   Task Manager's *Startup apps* has the same effect. It is greyed out under `npm run dev`.
-  Switch it off before uninstalling, otherwise the unused startup entry is left behind.
+  Uninstalling Deskly removes the startup entry.
 - **Only one copy runs** — opening Deskly again shows the window of the one already running.
 - Widgets you leave active are restored automatically next time you launch,
   in the same spot you left them, with the same pin setting.
@@ -196,9 +196,11 @@ tells you so.
 npm run build
 ```
 
-The installers (`.msi` and setup `.exe`) are created under
-`src-tauri/target/release/bundle/`, and the app itself is
-`src-tauri/target/release/deskly.exe`.
+The setup `.exe` is created under `src-tauri/target/release/bundle/nsis/`, and the
+app itself is `src-tauri/target/release/deskly.exe`.
+
+Earlier builds also produced an `.msi`. If you installed that one, switch **Start
+with Windows** off before uninstalling it, as it leaves the startup entry behind.
 
 ## Troubleshooting
 
@@ -218,7 +220,8 @@ The installers (`.msi` and setup `.exe`) are created under
 | City search finds nothing | Search with just the city name (try the English spelling). Search needs an internet connection. |
 | A pinned widget climbs on top of other windows when clicked | Known Windows quirk, let us know. Click the pin button twice (unpin, then pin again) to reset it. |
 | Win+D (show desktop) hides pinned widgets | Expected: pinned widgets sit behind windows, they aren't part of the desktop itself. |
-| Widget doesn't show after a position change | If you unplug a monitor, Deskly puts the widget back at the default spot on next launch. |
+| Widget is off screen or hard to find | In the manager, click the target icon (**Reset position**) on its card. It moves to the middle of the screen and is unpinned. |
+| Widget doesn't show after a position change | If you unplug a monitor, Deskly puts the widget back at the default spot (moved inward if the screen is too small for it) on next launch. |
 | First build is slow | Normal. Rust compiles all dependencies once; later runs are much faster. |
 
 ## Where Deskly stores its data

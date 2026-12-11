@@ -20,3 +20,17 @@ Setup: `npm run dev`. The window opens at 440×720.
 11. Maximize: the gallery uses the full width with at most four larger cards per row. Open a widget: Customize sits beside the gallery, the selected card is outlined, and Back closes it.
 12. Switch Windows between light and dark: the manager follows.
 13. Tab through the cards and press Enter: focus stays on the button you used.
+
+## Widget placement
+Setup: quit Deskly, back up and remove `%APPDATA%\com.deskly.app\widgets_state.json`; set display scaling to 150% (restore both afterwards).
+14. Add every widget: each opens fully on screen, above the taskbar. Overlap is expected on small screens.
+15. Switch a widget to a larger layout without having dragged it: it stays on screen.
+16. Drag a widget, quit and relaunch: it returns where you left it, even if partly off the edge. An undragged widget is placed on screen again.
+17. Drag a widget mostly off screen, then click **Reset position** (target icon) on its card: it appears centred, and stays there after a relaunch.
+18. Reset a pinned widget: it is unpinned and on top. Cards of removed widgets and the Notch have no reset button.
+19. At the default 440px width, the card buttons fit without clipping.
+
+## Installer
+Setup: `npm run build`, then run the setup `.exe` from `src-tauri/target/release/bundle/nsis/`. Check the registry with `reg query HKCU\Software\Microsoft\Windows\CurrentVersion\Run /v Deskly`.
+20. After the first launch the `Deskly` value exists and points at the installed program.
+21. Switch Deskly off in Task Manager's Startup apps, then uninstall: the `Deskly` value is gone from `Run` and from `Explorer\StartupApproved\Run`.
