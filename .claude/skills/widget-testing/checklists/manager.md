@@ -29,3 +29,8 @@ Setup: quit Deskly, back up and remove `%APPDATA%\com.deskly.app\widgets_state.j
 17. Drag a widget mostly off screen, then click **Reset position** (target icon) on its card: it appears centred, and stays there after a relaunch.
 18. Reset a pinned widget: it is unpinned and on top. Cards of removed widgets and the Notch have no reset button.
 19. At the default 440px width, the card buttons fit without clipping.
+
+## Installer
+Setup: `npm run build`, then run the setup `.exe` from `src-tauri/target/release/bundle/nsis/`. Check the registry with `reg query HKCU\Software\Microsoft\Windows\CurrentVersion\Run /v Deskly`.
+20. After the first launch the `Deskly` value exists and points at the installed program.
+21. Switch Deskly off in Task Manager's Startup apps, then uninstall: the `Deskly` value is gone from `Run` and from `Explorer\StartupApproved\Run`.

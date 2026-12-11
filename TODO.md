@@ -26,8 +26,7 @@ Backlog of planned work that is not yet built: new widgets and individual featur
 | # | Feature | Priority | Status | What it involves |
 |---|---------|----------|--------|------------------|
 | 1 | App icon | High | Planned | `icon.ico` holds only a 16×16 image. Make a multi-size icon set for the app, tray and installer. Waiting for the logo from the project owner. |
-| 2 | Uninstall cleanup | High | Planned | Uninstalling leaves the "Start with Windows" registry entry behind. Remove it with an installer hook, then update the note in `HOW_TO_RUN.md`. |
-| 3 | Installer details | High | Planned | Add publisher and description in `tauri.conf.json`, ship only the setup `.exe` (no MSI), and build the release installer from the tagged commit. |
+| 3 | Installer details | High | Planned | Add publisher and description in `tauri.conf.json`, and build the release installer from the tagged commit. |
 | 4 | Version in the app | High | Planned | Show the version number in the manager footer with a link to GitHub releases, so bug reports can name a version. |
 | 5 | README for users | High | Planned | Add screenshots, a download link and install steps (including the Windows warning for unsigned apps, if shipping unsigned). |
 | 6 | Test on other machines | High | Planned | Install on a clean PC or VM without dev tools; also cover Windows 10, 125–150% scaling, two monitors and a desktop with no battery. |
