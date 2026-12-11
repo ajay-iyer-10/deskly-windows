@@ -162,6 +162,14 @@ System and Weather also have a digit weight setting.
 - **Between seasons:** after the last race it says "Season finished" until the next calendar is published.
 - Needs an internet connection the first time. Nothing personal is sent, it only downloads the public race calendar.
 
+**Football Scores**
+- **Choose your teams first:** the widget is empty until you do. Open its **Customize** panel in Deskly, search for a team under **Favourite teams** (clubs and national teams) and pick leagues or tournaments from the list under **Favourite leagues** (up to 8 of each).
+- **What it shows:** recent results in a scrollable list (a live match is highlighted and goes first, your teams before league matches) and the next three fixtures with kick-off times in your PC's time zone. The widget says "Data from ESPN".
+- **Customize:** Full or Compact layout, 12h or 24h, how often to check leagues (15 to 240 minutes), live scores on or off, and Notch alerts for goals, kick-off and full time.
+- **What gets downloaded:** only your favourites. Each team's results and fixtures are fetched when you add it and again every few hours, or as soon as one of its matches ends. Leagues load today's matches and the nearest matchdays. While one of your matches is on, its league is checked every minute.
+- **Offline:** the last data is saved and shown with "Offline · X ago". It retries after 1, 2, 5 and then 10 minutes, or press ↻ (at most once every 15 seconds).
+- **About the data:** it comes from ESPN's public feed. No account or key is needed, but it is not an official service and may change or stop working. If it does, the widget shows its last saved scores and an error. Notch alerts need the Notch widget on your desktop.
+
 **Notch**
 - **What it is:** a black pill at the top-center of your main screen, always on top. Hover over it to open it. It can't be dragged or closed with a right-click; turn it off with its button in the manager.
 - **Music:** shows what is playing in Spotify, your browser, VLC and other players that appear in the Windows media overlay. The expanded notch has previous, play/pause, next and a progress bar. When the track changes it opens for a moment by itself.
@@ -217,6 +225,9 @@ with Windows** off before uninstalling it, as it leaves the startup entry behind
 | Weather says "Open-Meteo said: ..." | The service rejected the request (for example while it's having issues). Try again later, and check https://status.open-meteo.com. |
 | F1 says "Couldn't reach the F1 schedule service" | Check your connection (and any firewall or proxy). It retries by itself after 1, 2, 5 and then 10 minutes, or press ↻. |
 | F1 says "Season finished" | The season is over and the next calendar isn't published yet. It switches over by itself once it is. |
+| Football says "Add your favourite teams" | Open the widget's Customize panel and add at least one team or league. |
+| Football says "Couldn't reach ESPN" | Check your connection (and any firewall or proxy). It retries by itself after 1, 2, 5 and then 10 minutes, or press ↻. If it keeps failing with a message from ESPN, the feed may have changed. |
+| Football team search finds nothing | Search with just the name (try the English spelling). National teams are listed by country name. Search needs an internet connection. |
 | City search finds nothing | Search with just the city name (try the English spelling). Search needs an internet connection. |
 | A pinned widget climbs on top of other windows when clicked | Known Windows quirk, let us know. Click the pin button twice (unpin, then pin again) to reset it. |
 | Win+D (show desktop) hides pinned widgets | Expected: pinned widgets sit behind windows, they aren't part of the desktop itself. |

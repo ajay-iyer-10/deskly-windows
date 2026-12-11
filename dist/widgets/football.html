@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8" />
+<link rel="stylesheet" href="../shared/widget.css" />
+<style>
+  .card { padding: 1.2rem 1.3rem 1.3rem; gap: .75rem; }
+  .card.compact { padding: 1rem 1.1rem 1.1rem; gap: .55rem; }
+
+  .head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; min-height: 1.2rem; }
+  .head .t { font-size: .62rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: rgb(var(--fg) / .55); }
+  .head .right { display: flex; align-items: center; gap: .3rem; flex-shrink: 0; }
+  .upd { font-size: .58rem; font-weight: 500; color: rgb(var(--fg) / .5); white-space: nowrap; }
+  .upd.off { color: #f5a524; }
+  .ref { all: unset; cursor: pointer; font-size: .95rem; line-height: 1; opacity: .55; padding: 0 .15rem; }
+  .ref:hover { opacity: 1; }
+  .ref.spin { animation: spin 1s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .sec { font-size: .52rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; opacity: .55; margin-bottom: .15rem; display: flex; justify-content: space-between; }
+  .list { display: flex; flex-direction: column; gap: .1rem; }
+  /* about three and a half rows show, so the cut-off row hints that the list scrolls */
+  .scroll { max-height: 9.6rem; overflow-y: auto; margin-right: -.5rem; padding-right: .35rem; scrollbar-width: thin; scrollbar-color: rgb(var(--fg) / .25) transparent; }
+  .card.compact .scroll { max-height: 7rem; }
+
+  .m { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: .5rem; padding: .38rem .5rem; border-radius: .7rem; font-size: .74rem; }
+  .m:hover { background: rgb(var(--fg) / .05); }
+  .m .tm { display: flex; align-items: center; gap: .4rem; min-width: 0; font-weight: 500; }
+  .m .tm.home { justify-content: flex-end; text-align: right; }
+  .m .tm .n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .m .tm.win .n { font-weight: 700; }
+  .m .tm.fav .n::after { content: " ★"; font-size: .6rem; opacity: .7; }
+  .crest { flex: none; width: 1.15rem; height: 1.15rem; border-radius: 50%; display: grid; place-items: center; font-size: .45rem; font-weight: 700; color: #fff; }
+  .card.compact .crest { display: none; }
+  .m .sc { min-width: 3.1rem; text-align: center; font-weight: 700; font-size: .82rem; font-variant-numeric: tabular-nums; }
+  .m .sc small { display: block; font-size: .5rem; font-weight: 700; letter-spacing: .04em; opacity: .55; text-transform: uppercase; }
+  .m.live { background: rgb(var(--accent)); color: rgb(var(--accent-fg)); }
+  .m.live .sc small { color: #ff5a52; opacity: 1; }
+  .m.live .sc small::before { content: "● "; animation: blink 1.2s infinite; }
+  @keyframes blink { 50% { opacity: .25; } }
+  .comp { grid-column: 1 / -1; font-size: .5rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; opacity: .45; margin: -.1rem 0 -.15rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .card.compact .comp { display: none; }
+
+  .up .m { grid-template-columns: 3.4rem 1fr auto; }
+  .up .m .when { font-size: .64rem; font-weight: 700; opacity: .6; line-height: 1.15; }
+  .up .m .when b { display: block; font-size: .74rem; opacity: 1; }
+  .up .m .vs { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .up .m .vs.fav { font-weight: 700; }
+  .up .m .cp { font-size: .5rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; opacity: .45; text-align: right; max-width: 6rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .card.compact .up .m .cp { display: none; }
+  .card.compact .up .m { grid-template-columns: 3.2rem 1fr; }
+
+  .none { font-size: .68rem; color: rgb(var(--fg) / .55); padding: .3rem .5rem; }
+  .foot { font-size: .55rem; opacity: .45; text-align: center; }
+
+  .empty { display: flex; flex-direction: column; align-items: center; gap: .5rem; text-align: center; padding: .6rem 0; }
+  .empty .t { font-size: .9rem; font-weight: 700; }
+  .empty .m2 { font-size: .68rem; line-height: 1.4; color: rgb(var(--fg) / .6); }
+  .btn.small { padding: .4rem .85rem; font-size: .7rem; }
+</style>
+</head>
+<body>
+  <div id="frame"><div class="card" id="card"></div></div>
+
+  <script src="../shared/common.js"></script>
+  <script src="../shared/football-shared.js"></script>
+  <script>
+    const WC = window.WidgetCommon, FB = window.FootballShared;
+    const esc = WC.escapeHtml;
+    const card = document.getElementById("card");
+    const darkQuery = window.matchMedia("(prefers-color-scheme: dark)");
+
+    let S = FB.merge({});
+    let cache = null;            // { fetchedAt, liveAt, matches, teams, leagues }  (also saved by Deskly, so it survives restarts)
+    let failures = 0, loading = false, lastError = "";
+    let timer = null, tickTimer = null, lastManual = 0;
+    let boot = null;
+
+    // ---------- fetching ----------
+    async function getJson(url) {
+      const ctrl = new AbortController();
+      const to = setTimeout(() => ctrl.abort(), 15000);
+      try {
+        const res = await fetch(url, { signal: ctrl.signal, cache: "no-store" });
+        const json = await res.json().catch(() => null);
+        if (!res.ok && !json) throw new Error("HTTP " + res.status);
+        return json;
+      } finally { clearTimeout(to); }
+    }
+
+    // One due request. Each result is stored as soon as it arrives, so the widget fills in while the rest load.
+    // Always await first and only then read `cache`: several requests run at once, and reading it
+    // before the await would let a slower answer overwrite what a faster one just stored.
+    async function runTask(t) {
+      if (t.kind === "schedule" || t.kind === "fixtures") {
+        const matches = FB.parseEvents(await getJson(t.kind === "schedule" ? FB.scheduleUrl(t.id) : FB.fixturesUrl(t.id)));
+        cache = FB.storeTeam(cache, t.id, t.kind, matches, Date.now());
+      } else if (t.kind === "today") {
+        const json = await getJson(FB.scoreboardUrl(t.slug));
+        const matches = FB.parseEvents(json), calendar = FB.parseCalendar(json);
+        cache = FB.storeLeagueToday(cache, t.slug, matches, calendar, Date.now());
+      } else if (t.kind === "day") {
+        const matches = FB.parseEvents(await getJson(FB.scoreboardUrl(t.slug, t.key)));
+        cache = FB.storeLeagueDay(cache, t.slug, t.key, matches, Date.now());
+      } else if (t.kind === "live") {
+        const matches = FB.parseEvents(await getJson(FB.scoreboardUrl(t.slug)));
+        cache = FB.applyLive(cache, t.slug, matches, Date.now()).cache;
+      }
+      render();
+    }
+
+    // Run the tasks a few at a time; resolves with the errors of the ones that failed.
+    async function runAll(tasks) {
+      const errors = [];
+      let i = 0;
+      const worker = async () => {
+        while (i < tasks.length) {
+          const t = tasks[i++];
+          try { await runTask(t); } catch (e) { errors.push(e); }
+        }
+      };
+      await Promise.all(Array.from({ length: Math.min(4, tasks.length) }, worker));
+      return errors;
+    }
+
+    async function refresh(manual) {
+      clearTimeout(timer);
+      if (loading) return;
+      if (!FB.hasFavs(S)) { render(); return; }
+      loading = true;
+      if (!cache) cache = FB.emptyCache();
+      if (manual) cache = FB.markAllDue(cache);
+      render();
+      const before = FB.favMatches(cache, S), previousAt = cache.fetchedAt || NaN;
+      try {
+        // a few rounds: finishing a match marks its teams due again, and a league's matchdays are only known after its first answer
+        let ran = 0;
+        for (let round = 0; round < 3; round++) {
+          const tasks = FB.dueTasks(cache, S, Date.now());
+          if (!tasks.length) break;
+          const errors = await runAll(tasks);
+          ran += tasks.length;
+          if (errors.length === tasks.length) throw errors[0];
+        }
+        failures = 0; lastError = "";
+        cache = FB.prune(cache, S, Date.now());
+        if (ran) save();
+        for (const n of FB.diffEvents(before, FB.favMatches(cache, S), S, Date.now(), previousAt)) WC.notify(n);
+      } catch (e) {
+        failures++;
+        // fetch() rejects with a TypeError when there's no network; anything else came from the service
+        const network = !e || e.name === "AbortError" || e instanceof TypeError;
+        lastError = network ? "Couldn't reach ESPN. Check your connection." : String(e.message || e);
+        if (cache && !cache.fetchedAt) cache = null;
+        else if (cache) save();
+      }
+      loading = false;
+      render();
+      schedule();
+    }
+
+    function save() { if (boot) boot.patch({ cache }); }
+
+    function schedule() {
+      clearTimeout(timer);
+      if (!FB.hasFavs(S)) return;
+      timer = setTimeout(() => refresh(false), FB.nextDelayMs(cache, S, Date.now(), failures));
+    }
+
+    // ---------- rendering ----------
+    function empty(title, msg, retry) {
+      return '<div class="empty"><div class="t">' + esc(title) + '</div><div class="m2">' + esc(msg) + "</div>" +
+        (retry ? '<button class="btn small" data-refresh>Try again</button>' : "") + "</div>" +
+        '<div class="foot">Data from ESPN</div>';
+    }
+
+    function header(now) {
+      let upd = "";
+      if (failures > 0 && cache && cache.fetchedAt) upd = '<span class="upd off">Offline · ' + FB.ageText(now - cache.fetchedAt) + "</span>";
+      else if (S.layout !== "compact" && cache && cache.fetchedAt) upd = '<span class="upd">Updated ' + FB.timeLabel(cache.fetchedAt, S.hour12) + "</span>";
+      return '<div class="head"><span class="t">Football</span><span class="right">' + upd +
+        '<button class="ref' + (loading ? " spin" : "") + '" data-refresh title="Refresh">↻</button></span></div>';
+    }
+
+    function crest(t) {
+      return '<span class="crest" style="background:hsl(' + FB.crestHue(t.id) + ' 50% 38%)">' + esc(FB.abbr(t)) + "</span>";
+    }
+
+    function side(t, cls, compact) {
+      const label = esc(compact ? FB.abbr(t) : t.name);
+      return '<span class="tm ' + cls + '">' + (cls.includes("home") ? '<span class="n">' + label + "</span>" + crest(t) : crest(t) + '<span class="n">' + label + "</span>") + "</span>";
+    }
+
+    function resultRow(m, now) {
+      const compact = S.layout === "compact", live = FB.phaseAt(m, now) === "live";
+      const hg = m.hg == null ? 0 : m.hg, ag = m.ag == null ? 0 : m.ag;
+      const hw = !live && hg > ag, aw = !live && ag > hg;
+      const favH = S.favTeams.some(t => t.id === m.h.id), favA = S.favTeams.some(t => t.id === m.a.id);
+      const sub = live ? FB.liveLabel(m, now) : FB.resultSub(m, now);
+      return '<div class="m' + (live ? " live" : "") + '"><div class="comp">' + esc(m.league.name) + "</div>" +
+        side(m.h, "home" + (hw ? " win" : "") + (favH ? " fav" : ""), compact) +
+        '<span class="sc">' + hg + "–" + ag + "<small>" + esc(sub) + "</small></span>" +
+        side(m.a, (aw ? "win" : "") + (favA ? " fav" : ""), compact) + "</div>";
+    }
+
+    function upcomingRow(m, now) {
+      const compact = S.layout === "compact";
+      const name = (t) => esc(compact ? FB.abbr(t) : t.name);
+      const fav = FB.isFavTeam(m, S);
+      return '<div class="m"><span class="when"><b>' + FB.timeLabel(m.start, S.hour12) + "</b>" + FB.dayLabel(m.start, now) + "</span>" +
+        '<span class="vs' + (fav ? " fav" : "") + '">' + name(m.h) + " v " + name(m.a) + (fav ? " ★" : "") + '</span><span class="cp">' + esc(m.league.name) + "</span></div>";
+    }
+
+    function render() {
+      card.className = "card " + S.layout;
+      const keep = card.querySelector(".scroll");
+      const scrollTop = keep ? keep.scrollTop : 0;
+      const now = Date.now();
+
+      if (!FB.hasFavs(S)) {
+        card.innerHTML = empty("Add your favourite teams", "Choose the teams and leagues you follow and their scores will show here. Open Deskly, choose Football Scores, then Customize.", false);
+        return;
+      }
+      if (!cache || !cache.fetchedAt) {
+        card.innerHTML = lastError && !loading
+          ? empty("Couldn't load scores", lastError, true)
+          : empty("Loading scores…", "Getting your teams' matches");
+        return;
+      }
+
+      const all = FB.favMatches(cache, S);
+      const results = FB.pickResults(all, S, now), upcoming = FB.pickUpcoming(all, S, now);
+      let html = header(now);
+      if (lastError && failures > 0 && !loading) html += '<div class="none">' + esc(lastError) + "</div>";
+      html += '<div><div class="sec"><span>Results</span>' + (S.favTeams.length ? "<span>★ your teams first</span>" : "") + "</div>" +
+        (results.length ? '<div class="list scroll" data-nodrag>' + results.map(m => resultRow(m, now)).join("") + "</div>"
+          : '<div class="none">No recent matches yet.</div>') + "</div>";
+      html += '<div class="up"><div class="sec"><span>Next up</span></div>' +
+        (upcoming.length ? '<div class="list">' + upcoming.map(m => upcomingRow(m, now)).join("") + "</div>"
+          : '<div class="none">No matches coming up in the next few days.</div>') + "</div>";
+      html += '<div class="foot">Data from ESPN</div>';
+      card.innerHTML = html;
+      const sc = card.querySelector(".scroll");
+      if (sc && scrollTop) sc.scrollTop = scrollTop;
+    }
+
+    // Re-render on the minute so the live minute and the Next up list stay current.
+    function tick() {
+      clearTimeout(tickTimer);
+      if (cache && !loading) { render(); if (boot) boot.scheduleResize(); }
+      tickTimer = setTimeout(tick, 60000 - Date.now() % 60000 + 1000);
+    }
+
+    // ---------- interaction ----------
+    card.addEventListener("click", (e) => {
+      if (!e.target.closest("[data-refresh]")) return;
+      if (Date.now() - lastManual < 15000) return;      // be kind to a feed nobody has promised us
+      lastManual = Date.now();
+      failures = 0;
+      refresh(true);
+    });
+
+    window.addEventListener("online", () => { if (failures > 0) { failures = 0; refresh(false); } });
+
+    // ---------- settings ----------
+    function applyAppearance() {
+      WC.applyAppearance(S, darkQuery.matches);
+      document.documentElement.style.setProperty("--card-w", FB.LAYOUT_WIDTH_REM[S.layout] + "rem");
+    }
+
+    function onSettings(partial, initial) {
+      const next = FB.merge(partial);
+      const changed = FB.settingsKey(next) !== FB.settingsKey(S);
+      const refetch = FB.fetchKey(next) !== FB.fetchKey(S);
+      S = next;
+      if (initial) cache = FB.normalizeCache(partial && partial.cache);
+      if (!initial && !changed) return;                 // just our own cache being saved
+      applyAppearance();
+      render();
+      if (boot) boot.scheduleResize();
+      if (initial) { failures = 0; lastError = ""; refresh(false); }
+      else if (refetch) {
+        // only the new favourites are fetched (the rest is cached); wait a moment in case several are added in a row
+        failures = 0; lastError = "";
+        clearTimeout(timer);
+        timer = setTimeout(() => refresh(false), 600);
+      }
+    }
+
+    darkQuery.addEventListener("change", () => { if (S.theme === "auto") applyAppearance(); });
+
+    applyAppearance();
+    render();
+    boot = WC.bootstrap({ id: "football", frame: document.getElementById("frame"), card, onSettings });
+    tick();
+  </script>
+</body>
+</html>

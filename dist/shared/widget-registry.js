@@ -2,7 +2,8 @@
    The manager builds the whole settings panel from these schemas, so a new
    widget needs no new UI code (unless it needs a brand-new field type).
 
-   Field types: seg, toggle, select, range, text, color (allowAuto), colorpair, cities, place, events-admin
+   Field types: seg, toggle, select, range, text, color (allowAuto), colorpair, cities, place,
+                events-admin, note (text = a paragraph of information), football-favs (keys = favTeams, favLeagues)
    Common field props: key, label, sub, showIf(S)
    Section props:      title, dimIf(S), fields[]
    Widget props:       preserve[] = settings keys that "Reset to defaults" must keep (user content)
@@ -18,6 +19,7 @@
   const Notes = root.StickyNotesShared;
   const Todo = root.TodoShared;
   const F1 = root.F1Shared;
+  const Football = root.FootballShared;
   const Notch = root.NotchShared;
   const opt = (v, label) => ({ v, label });
 
@@ -224,6 +226,37 @@
     ]
   };
 
+  const football = {
+    id: "football",
+    name: "Football Scores",
+    description: "Live scores, results and the next fixtures for your favourite teams and leagues",
+    merge: Football.merge,
+    preserve: ["favTeams", "favLeagues"],
+    schema: [
+      { title: "Favourites", fields: [
+        { type: "note", text: "Add the teams and leagues you follow. The widget stays empty until you do, and it only loads data for what you pick. Scores come from ESPN's public data feed. It needs no account or key, but it isn't an official service and can change or stop working without notice." },
+        { type: "football-favs", keys: ["favTeams", "favLeagues"] }
+      ] },
+      { title: "Layout", fields: [
+        { type: "seg", key: "layout", label: "Style", sub: "Compact uses short team names and drops the crests",
+          options: [opt("compact", "Compact"), opt("full", "Full")] },
+        { type: "seg", key: "hour12", label: "Time format", options: [opt(false, "24h"), opt(true, "12h")] }
+      ] },
+      { title: "Updates", fields: [
+        { type: "range", key: "refreshMin", label: "Check leagues every", sub: "Your teams' results are saved and rechecked every few hours, or when a match ends",
+          min: 15, max: 240, step: 15, unit: " min" },
+        { type: "toggle", key: "liveUpdates", label: "Live scores", sub: "Checks every minute while one of your matches is on" }
+      ] },
+      { title: "Notch alerts", fields: [
+        { type: "toggle", key: "alerts", label: "Alert in the Notch", sub: "For your favourite teams and leagues. Needs the Notch on your desktop" },
+        { type: "toggle", key: "alertGoals", label: "Goals", showIf: S => S.alerts },
+        { type: "toggle", key: "alertKickoff", label: "Kick-off", showIf: S => S.alerts },
+        { type: "toggle", key: "alertFullTime", label: "Full time", showIf: S => S.alerts }
+      ] },
+      appearanceWithout("fontWeight")
+    ]
+  };
+
   const notch = {
     id: "notch",
     name: "Notch",
@@ -251,6 +284,6 @@
   };
 
   // order = order in the manager
-  root.WidgetRegistry = [clock, pomodoro, system, weather, calendar, stickyNotes, todo, f1, notch];
+  root.WidgetRegistry = [clock, pomodoro, system, weather, calendar, stickyNotes, todo, f1, football, notch];
   if (typeof module !== "undefined") module.exports = root.WidgetRegistry;
 })(typeof window !== "undefined" ? window : globalThis);
