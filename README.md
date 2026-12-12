@@ -66,6 +66,7 @@ The same clock in each of the seven themes:
 - **Drag anywhere** — move widgets with the mouse, right-click to close
 - **Tray-first** — close the manager window and your widgets keep running
 - **Starts with Windows** — the installed app opens quietly in the tray when you sign in; switch it off in Deskly's settings (the gear button)
+- **Error log** — problems are written to `%APPDATA%\com.deskly.app\deskly.log` on your PC, ready to attach to a bug report
 - **Remembers your setup** — active widgets, settings, pin state and positions come back on next launch
 - **Reset position** — bring a lost widget back to the middle of the screen with the target button in the manager
 - **Mostly offline** — fonts are bundled and every widget works without a network except Weather, F1 Next Race, Football Scores and Cricket Scores, which keep showing their last data when you're offline
@@ -278,6 +279,7 @@ deskly-windows/
    ├─ src/main.rs             # Widget registry, windows, tray, saved state
    ├─ src/autostart.rs        # Start with Windows (current user's Run key)
    ├─ src/instance.rs         # One running copy; a second launch shows the first
+   ├─ src/logging.rs          # Errors and crashes written to deskly.log
    ├─ src/sampler.rs          # CPU / RAM / temperature sampling (System widget)
    ├─ src/temps.rs            # Temperature parsing and selection (unit-tested)
    ├─ src/media.rs            # Now-playing info and media controls (Notch)

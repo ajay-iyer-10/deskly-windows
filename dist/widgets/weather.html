@@ -108,6 +108,7 @@
         if (boot) boot.patch({ cache });
       } catch (e) {
         failures++;
+        console.error("Deskly: weather refresh failed:", e);
         // fetch() rejects with a TypeError when there's no network; anything else came from Open-Meteo itself
         const network = !e || e.name === "AbortError" || e instanceof TypeError;
         errorKind = network ? "network" : "api";

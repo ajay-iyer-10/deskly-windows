@@ -265,3 +265,8 @@ reset Deskly to a clean state (this also deletes your calendar events, so copy i
 if you want them). Files saved by earlier Deskly versions are upgraded automatically.
 Deskly saves safely (to a temporary file first), and if the data file ever turns out to be
 unreadable it keeps a copy as `widgets_state.corrupt.json` rather than replacing it.
+
+Errors and crashes are written to `deskly.log` in the same folder (paste
+`%APPDATA%\com.deskly.app` into the File Explorer address bar). Attach it when you report a problem.
+Times are in UTC, a repeating error is written at most once an hour, and at 256 KB the file is moved
+to `deskly.log.old`. It stays on your PC.
