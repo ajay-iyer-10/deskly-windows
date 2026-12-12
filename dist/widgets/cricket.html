@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8" />
+<link rel="stylesheet" href="../shared/widget.css" />
+<style>
+  .card { padding: 1.2rem 1.3rem 1.3rem; gap: .75rem; }
+  .card.compact { padding: 1rem 1.1rem 1.1rem; gap: .55rem; }
+
+  .head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; min-height: 1.2rem; }
+  .head .t { font-size: .62rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: rgb(var(--fg) / .55); }
+  .head .right { display: flex; align-items: center; gap: .3rem; flex-shrink: 0; }
+  .upd { font-size: .58rem; font-weight: 500; color: rgb(var(--fg) / .5); white-space: nowrap; }
+  .upd.off { color: #f5a524; }
+  .ref { all: unset; cursor: pointer; font-size: .95rem; line-height: 1; opacity: .55; padding: 0 .15rem; }
+  .ref:hover { opacity: 1; }
+  .ref.spin { animation: spin 1s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .sec { font-size: .52rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; opacity: .55; margin-bottom: .25rem; display: flex; justify-content: space-between; }
+
+  /* a match is two team lines with their scores, then one line saying where it stands */
+  .list { display: flex; flex-direction: column; gap: .2rem; }
+  .scroll { max-height: 13rem; overflow-y: auto; margin-right: -.5rem; padding-right: .35rem; scrollbar-width: thin; scrollbar-color: rgb(var(--fg) / .25) transparent; }
+  .card.compact .scroll { max-height: 11rem; }
+  .m { flex: none; display: flex; flex-direction: column; gap: .14rem; padding: .45rem .55rem; border-radius: .75rem; }
+  .m:hover { background: rgb(var(--fg) / .05); }
+  .comp { display: flex; justify-content: space-between; gap: .5rem; font-size: .5rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; opacity: .45; }
+  .comp .cn { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .comp .tag { margin-left: auto; white-space: nowrap; }
+  .card.compact .comp .cn { display: none; }
+  .tm { display: flex; align-items: center; gap: .4rem; font-size: .76rem; font-weight: 500; }
+  .tm .n { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tm.fav .n::after { content: " ★"; font-size: .6rem; opacity: .7; }
+  .tm.win { font-weight: 700; }
+  .tm .sc { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .tm .sc i { font-style: normal; font-weight: 500; font-size: .58rem; opacity: .6; margin-right: .3rem; }
+  .crest { flex: none; width: 1.15rem; height: 1.15rem; border-radius: 50%; display: grid; place-items: center; font-size: .42rem; font-weight: 700; color: #fff; }
+  .card.compact .crest { display: none; }
+  .st { font-size: .6rem; font-weight: 500; opacity: .65; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .m.live { background: rgb(var(--accent)); color: rgb(var(--accent-fg)); }
+  .m.live .comp { opacity: 1; }
+  .m.live .comp .cn { opacity: .65; }
+  .m.live .comp .tag { color: #ff5a52; }
+  .m.live .comp .tag::before { content: "● "; animation: blink 1.2s infinite; }
+  .m.live .st { opacity: .85; }
+  @keyframes blink { 50% { opacity: .25; } }
+
+  .row { display: grid; grid-template-columns: 3.6rem 1fr auto; align-items: center; gap: .5rem; padding: .38rem .5rem; font-size: .74rem; }
+  .row .when { font-size: .64rem; font-weight: 700; opacity: .6; line-height: 1.15; }
+  .row .when b { display: block; font-size: .74rem; opacity: 1; }
+  .row .vs { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .row .vs.fav { font-weight: 700; }
+  .row .cp { font-size: .5rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; opacity: .45; text-align: right; max-width: 6rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .card.compact .row { grid-template-columns: 3.4rem 1fr; }
+  .card.compact .row .cp { display: none; }
+
+  .none { font-size: .68rem; color: rgb(var(--fg) / .55); padding: .3rem .5rem; }
+  .foot { font-size: .55rem; opacity: .45; text-align: center; }
+
+  .empty { display: flex; flex-direction: column; align-items: center; gap: .5rem; text-align: center; padding: .6rem 0; }
+  .empty .t { font-size: .9rem; font-weight: 700; }
+  .empty .m2 { font-size: .68rem; line-height: 1.4; color: rgb(var(--fg) / .6); }
+  .btn.small { padding: .4rem .85rem; font-size: .7rem; }
+</style>
+</head>
+<body>
+  <div id="frame"><div class="card" id="card"></div></div>
+
+  <script src="../shared/common.js"></script>
+  <script src="../shared/cricket-shared.js"></script>
+  <script>
+    const WC = window.WidgetCommon, CK = window.CricketShared;
+    const esc = WC.escapeHtml;
+    const card = document.getElementById("card");
+    const darkQuery = window.matchMedia("(prefers-color-scheme: dark)");
+
+    let S = CK.merge({});
+    let cache = null;            // { fetchedAt, liveAt, matches, months, failed }  (also saved by Deskly, so it survives restarts)
+    let failures = 0, loading = false, lastError = "", partial = false;
+    let timer = null, tickTimer = null, lastManual = 0;
+    let boot = null;
+
+    // ---------- fetching ----------
+    async function getOnce(url) {
+      const ctrl = new AbortController();
+      const to = setTimeout(() => ctrl.abort(), 15000);
+      try {
+        const res = await fetch(url, { signal: ctrl.signal, cache: "no-store" });
+        const json = await res.json().catch(() => null);
+        if (!res.ok && !json) throw new Error("HTTP " + res.status);
+        return { status: res.status, json };
+      } finally { clearTimeout(to); }
+    }
+    // the feed now and then answers with a gateway error that works a moment later
+    async function getJson(url) {
+      let r = await getOnce(url).catch((e) => ({ error: e }));
+      if (r.error || r.status >= 500) {
+        await new Promise((done) => setTimeout(done, 1200));
+        r = await getOnce(url);
+      }
+      return r.json;
+    }
+
+    // One due request. Each result is stored as soon as it arrives, so the widget fills in while the rest load.
+    // Always await first and only then read `cache`: several requests run at once, and reading it
+    // before the await would let a slower answer overwrite what a faster one just stored.
+    async function runTask(t) {
+      if (t.kind === "month") {
+        const matches = CK.parseMatches(await getJson(CK.monthUrl(t.type, t.id, t.month)));
+        cache = CK.storeMonth(cache, t.key, matches, Date.now());
+      } else {
+        const matches = CK.parseMatches(await getJson(CK.liveUrl(t.series)));
+        cache = CK.applyLive(cache, t.series, matches, Date.now()).cache;
+      }
+      render();
+    }
+
+    // Run the tasks a few at a time; resolves with the ones that failed.
+    async function runAll(tasks) {
+      const failed = [];
+      let i = 0;
+      const worker = async () => {
+        while (i < tasks.length) {
+          const t = tasks[i++];
+          try { await runTask(t); } catch (error) { failed.push({ task: t, error }); }
+        }
+      };
+      await Promise.all(Array.from({ length: Math.min(3, tasks.length) }, worker));
+      return failed;
+    }
+
+    async function refresh(manual) {
+      clearTimeout(timer);
+      if (loading) return;
+      if (!CK.hasFavs(S)) { render(); return; }
+      loading = true;
+      if (!cache) cache = CK.emptyCache();
+      if (manual) cache = CK.markAllDue(cache);
+      render();
+      const before = CK.favMatches(cache, S), previousAt = cache.fetchedAt || NaN;
+      try {
+        // a second and third round: finishing a match marks its months due again
+        let ran = 0;
+        partial = false;
+        for (let round = 0; round < 3; round++) {
+          const tasks = CK.dueTasks(cache, S, Date.now());
+          if (!tasks.length) break;
+          const failed = await runAll(tasks);
+          ran += tasks.length;
+          if (failed.length === tasks.length) throw failed[0].error;
+          if (failed.length) {
+            partial = true;
+            cache = CK.markFailed(cache, failed.map(f => f.task.key).filter(Boolean), Date.now());
+          }
+        }
+        failures = 0; lastError = "";
+        cache = CK.prune(cache, S, Date.now());
+        if (ran) save();
+        for (const n of CK.diffEvents(before, CK.favMatches(cache, S), S, Date.now(), previousAt)) WC.notify(n);
+      } catch (e) {
+        failures++;
+        // fetch() rejects with a TypeError when there's no network; anything else came from the service
+        const network = !e || e.name === "AbortError" || e instanceof TypeError;
+        lastError = network ? "Couldn't reach ESPN. Check your connection." : String(e.message || e);
+        if (cache && !cache.fetchedAt) cache = null;
+        else if (cache) save();
+      }
+      loading = false;
+      render();
+      schedule();
+    }
+
+    function save() { if (boot) boot.patch({ cache }); }
+
+    function schedule() {
+      clearTimeout(timer);
+      if (!CK.hasFavs(S)) return;
+      timer = setTimeout(() => refresh(false), CK.nextDelayMs(cache, S, Date.now(), failures));
+    }
+
+    // ---------- rendering ----------
+    function empty(title, msg, retry) {
+      return '<div class="empty"><div class="t">' + esc(title) + '</div><div class="m2">' + esc(msg) + "</div>" +
+        (retry ? '<button class="btn small" data-refresh>Try again</button>' : "") + "</div>" +
+        '<div class="foot">Data from ESPN</div>';
+    }
+
+    function header(now) {
+      let upd = "";
+      if (failures > 0 && cache && cache.fetchedAt) upd = '<span class="upd off">Offline · ' + CK.ageText(now - cache.fetchedAt) + "</span>";
+      else if (S.layout !== "compact" && cache && cache.fetchedAt) upd = '<span class="upd">Updated ' + CK.timeLabel(cache.fetchedAt, S.hour12) + "</span>";
+      return '<div class="head"><span class="t">Cricket</span><span class="right">' + upd +
+        '<button class="ref' + (loading ? " spin" : "") + '" data-refresh title="Refresh">↻</button></span></div>';
+    }
+
+    function teamLine(team, compact, showWin) {
+      const fav = S.favTeams.some(t => t.id === team.id);
+      const sc = CK.splitScore(team.score);
+      return '<div class="tm' + (fav ? " fav" : "") + (showWin && team.win ? " win" : "") + '">' +
+        '<span class="crest" style="background:hsl(' + CK.crestHue(team.id) + ' 50% 38%)">' + esc(CK.crestText(team)) + "</span>" +
+        '<span class="n">' + esc(compact ? CK.abbr(team) : team.name) + "</span>" +
+        '<span class="sc">' + (sc.overs && !compact ? "<i>" + esc(sc.overs) + " ov</i>" : "") + esc(sc.main) + "</span></div>";
+    }
+
+    function resultRow(m, now) {
+      const compact = S.layout === "compact", live = CK.phaseAt(m, now) === "live";
+      return '<div class="m' + (live ? " live" : "") + '"><div class="comp"><span class="cn">' + esc(CK.compLabel(m)) + '</span><span class="tag">' + esc(CK.tagText(m, now)) + "</span></div>" +
+        m.t.map(t => teamLine(t, compact, !live)).join("") +
+        (m.text ? '<div class="st" title="' + esc(m.text) + '">' + esc(m.text) + "</div>" : "") + "</div>";
+    }
+
+    function upcomingRow(m, now) {
+      const compact = S.layout === "compact";
+      const name = (t) => esc(compact ? CK.abbr(t) : t.name);
+      const fav = CK.isFavTeam(m, S);
+      return '<div class="row"><span class="when"><b>' + CK.timeLabel(m.start, S.hour12) + "</b>" + esc(CK.dayLabel(m.start, now)) + "</span>" +
+        '<span class="vs' + (fav ? " fav" : "") + '">' + name(m.t[0]) + " v " + name(m.t[1]) + (fav ? " ★" : "") + '</span><span class="cp">' + esc(CK.upcomingLabel(m)) + "</span></div>";
+    }
+
+    function render() {
+      card.className = "card " + S.layout;
+      const keep = card.querySelector(".scroll");
+      const scrollTop = keep ? keep.scrollTop : 0;
+      const now = Date.now();
+
+      if (!CK.hasFavs(S)) {
+        card.innerHTML = empty("Add your favourite teams", "Choose the teams and series you follow and their scores will show here. Open Deskly, choose Cricket Scores, then Customize.", false);
+        return;
+      }
+      if (!cache || !cache.fetchedAt) {
+        card.innerHTML = lastError && !loading
+          ? empty("Couldn't load scores", lastError, true)
+          : empty("Loading scores…", "Getting your teams' matches");
+        return;
+      }
+
+      const all = CK.favMatches(cache, S);
+      const results = CK.pickResults(all, S, now), upcoming = CK.pickUpcoming(all, S, now);
+      let html = header(now);
+      if (lastError && failures > 0 && !loading) html += '<div class="none">' + esc(lastError) + "</div>";
+      else if (partial && !loading) html += '<div class="none">Some matches couldn\'t be loaded. Trying again later.</div>';
+      html += '<div><div class="sec"><span>Results</span>' + (S.favTeams.length ? "<span>★ your teams first</span>" : "") + "</div>" +
+        (results.length ? '<div class="list scroll" data-nodrag>' + results.map(m => resultRow(m, now)).join("") + "</div>"
+          : '<div class="none">No recent matches.</div>') + "</div>";
+      html += '<div><div class="sec"><span>Next up</span></div>' +
+        (upcoming.length ? upcoming.map(m => upcomingRow(m, now)).join("")
+          : '<div class="none">No matches coming up.</div>') + "</div>";
+      html += '<div class="foot">Data from ESPN</div>';
+      card.innerHTML = html;
+      const sc = card.querySelector(".scroll");
+      if (sc && scrollTop) sc.scrollTop = scrollTop;
+    }
+
+    // Re-render on the minute so the day labels and the Next up list stay current.
+    function tick() {
+      clearTimeout(tickTimer);
+      if (cache && !loading) { render(); if (boot) boot.scheduleResize(); }
+      tickTimer = setTimeout(tick, 60000 - Date.now() % 60000 + 1000);
+    }
+
+    // ---------- interaction ----------
+    card.addEventListener("click", (e) => {
+      if (!e.target.closest("[data-refresh]")) return;
+      if (Date.now() - lastManual < 15000) return;      // be kind to a feed nobody has promised us
+      lastManual = Date.now();
+      failures = 0;
+      refresh(true);
+    });
+
+    window.addEventListener("online", () => { if (failures > 0) { failures = 0; refresh(false); } });
+
+    // ---------- settings ----------
+    function applyAppearance() {
+      WC.applyAppearance(S, darkQuery.matches);
+      document.documentElement.style.setProperty("--card-w", CK.LAYOUT_WIDTH_REM[S.layout] + "rem");
+    }
+
+    function onSettings(saved, initial) {
+      const next = CK.merge(saved);
+      const changed = CK.settingsKey(next) !== CK.settingsKey(S);
+      const refetch = CK.fetchKey(next) !== CK.fetchKey(S);
+      S = next;
+      if (initial) cache = CK.normalizeCache(saved && saved.cache);
+      if (!initial && !changed) return;                 // just our own cache being saved
+      applyAppearance();
+      render();
+      if (boot) boot.scheduleResize();
+      if (initial) { failures = 0; lastError = ""; refresh(false); }
+      else if (refetch) {
+        // only the new favourites are fetched (the rest is cached); wait a moment in case several are added in a row
+        failures = 0; lastError = "";
+        clearTimeout(timer);
+        timer = setTimeout(() => refresh(false), 600);
+      }
+    }
+
+    darkQuery.addEventListener("change", () => { if (S.theme === "auto") applyAppearance(); });
+
+    applyAppearance();
+    render();
+    boot = WC.bootstrap({ id: "cricket", frame: document.getElementById("frame"), card, onSettings });
+    tick();
+  </script>
+</body>
+</html>

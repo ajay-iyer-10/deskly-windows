@@ -34,6 +34,9 @@
   .ctl.main:hover { filter: brightness(1.12); }
   .ctl svg, .ico svg { width: 1rem; height: 1rem; fill: currentColor; }
   .ico { display: grid; place-items: center; flex: none; }
+  /* alerts: the empty slot on the right is as wide as the bell, so the text sits in the true centre */
+  .row.note .ico { width: 1rem; }
+  .row.note .grow { text-align: center; }
 
   .track { height: .22rem; border-radius: 99px; background: rgb(var(--fg) / .12); overflow: hidden; }
   .track i { display: block; height: 100%; width: 0; background: rgb(var(--accent)); }
@@ -140,9 +143,9 @@
         html = '<div class="row"><span class="ico" id="vol-ico"></span><div class="vol-fill"><i id="vol-fill"></i></div><span class="chip" id="vol-pct"></span></div>';
       } else if (mode === "notification") {
         const n = queue[0] || { title: "", body: "", source: "" };
-        html = '<div class="row"><span class="ico">' + ICON.bell + '</span><div class="grow"><div class="title">' + esc(n.title) + "</div>" +
-          (n.body ? '<div class="sub muted">' + esc(n.body) + "</div>" : "") + "</div>" +
-          (n.source ? '<span class="sub muted">' + esc(n.source) + "</span>" : "") + "</div>";
+        const sub = [n.source, n.body].filter(Boolean).join(" · ");
+        html = '<div class="row note"><span class="ico">' + (n.source === "Cricket" ? "🏏" : ICON.bell) + '</span><div class="grow"><div class="title">' + esc(n.title) + "</div>" +
+          (sub ? '<div class="sub muted">' + esc(sub) + "</div>" : "") + '</div><span class="ico"></span></div>';
       } else if (mode === "peek") {
         html = musicRow(false);
       } else { // expanded

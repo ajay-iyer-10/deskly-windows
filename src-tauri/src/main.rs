@@ -117,6 +117,14 @@ const WIDGETS: &[WidgetDef] = &[
         top_center: false,
     },
     WidgetDef {
+        id: "cricket",
+        title: "Deskly Cricket Scores",
+        url: "widgets/cricket.html",
+        size: (370.0, 540.0),
+        position: (420.0, 40.0),
+        top_center: false,
+    },
+    WidgetDef {
         id: "notch",
         title: "Deskly Notch",
         url: "widgets/notch.html",

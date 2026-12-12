@@ -63,6 +63,7 @@
 <template id="p-sticky-notes"><div class="w note"><b>Groceries</b>Oat milk, coffee beans,<br />limes. Call the plumber<br />before Friday.</div></template>
 <template id="p-todo"><div class="w"><b>To-Do</b><div class="bar"><i style="width:33%"></i></div><div class="dim"><span class="ac">☑</span> <s>Send invoice</s></div><div>☐ Book tickets</div><div>☐ Water plants</div></div></template>
 <template id="p-f1"><div class="w"><b class="ac">Next race</b><b>Abu Dhabi Grand Prix</b><span class="dim">Yas Marina</span><b class="big">4d 06h</b></div></template>
+<template id="p-cricket"><div class="w"><b class="ac">Sri Lanka tour of India</b><div class="split"><b>IND</b><b class="big">142/4</b><b>SL</b></div><span class="dim">Need 27 runs from 22 balls</span></div></template>
 <template id="p-football"><div class="w"><b class="ac">Premier League</b><div class="split"><b>Arsenal</b><b class="big">2–1</b><b>Spurs</b></div><span class="dim">67' · Next: Chelsea v Arsenal, 20:15</span></div></template>
 <template id="p-notch"><div class="w pill split"><b>Now playing</b><span class="eq"><i style="height:5px"></i><i style="height:11px"></i><i style="height:7px"></i><i style="height:9px"></i></span></div></template>
 
@@ -76,6 +77,7 @@
 <script src="shared/todo-shared.js"></script>
 <script src="shared/f1-shared.js"></script>
 <script src="shared/football-shared.js"></script>
+<script src="shared/cricket-shared.js"></script>
 <script src="shared/notch-shared.js"></script>
 <script src="shared/widget-registry.js"></script>
 <script src="shared/manager-shared.js"></script>
@@ -83,6 +85,7 @@
   const CS = window.ClockShared;          // used by the cities editor
   const WX = window.WeatherShared;        // used by the place search
   const FB = window.FootballShared;       // used by the team and league search
+  const CK = window.CricketShared;        // used by the team and series picker
   const REGISTRY = window.WidgetRegistry;
   const MG = window.ManagerShared;
   const { invoke } = window.__TAURI__.core;
@@ -323,6 +326,22 @@
           </div>
           <div data-fav-results="favLeagues" style="margin-top:8px"></div>
           <div class="msg info" data-fav-msg>Team search needs an internet connection. Favourites go to the top of the widget and trigger Notch alerts.</div></div>`);
+      case "cricket-favs":
+        return elFrom(`<div>
+          <div class="field"><span class="lbl">Favourite teams<span class="sub" data-ck-count="favTeams">None yet</span></span></div>
+          <div data-ck-list="favTeams"></div>
+          <div class="add-row">
+            <input type="text" data-ck-input="favTeams" placeholder="Search a team, e.g. India or Mumbai" />
+            <button data-ck-search>Search</button>
+          </div>
+          <div data-ck-results="favTeams" style="margin-top:8px"></div>
+          <div class="field"><span class="lbl">Favourite series<span class="sub" data-ck-count="favSeries">None yet</span></span></div>
+          <div data-ck-list="favSeries"></div>
+          <div class="add-row">
+            <input type="text" data-ck-input="favSeries" placeholder="Filter series being played, e.g. Ashes" />
+          </div>
+          <div data-ck-results="favSeries" style="margin-top:8px"></div>
+          <div class="msg info" data-ck-msg>Favourites go to the top of the widget and trigger Notch alerts. Searching and the current series list need an internet connection.</div></div>`);
       case "color":
         return elFrom(`<div class="field">${labelHtml(f)}<div class="colors">${
           f.allowAuto ? `<button class="auto" data-auto="${f.key}">Auto</button>` : ""}${
@@ -378,6 +397,7 @@
           if (f.type === "cities") wireCities(el, f);
           if (f.type === "place") wirePlace(el, f);
           if (f.type === "football-favs") wireFavs(el);
+          if (f.type === "cricket-favs") wireCricketFavs(el);
           if (f.type === "events-admin") wireEventsAdmin(el);
           s.appendChild(el);
         }
@@ -474,6 +494,7 @@
     renderCities();
     renderPlace();
     renderFavs();
+    renderCricketFavs();
     renderEventsAdmin();
   }
 
@@ -678,6 +699,112 @@
         renderFavs();
       }
     });
+  }
+
+  // ============================================================
+  // favourite teams and series (cricket only). Built-in picks work without a request;
+  // ESPN's team search and its list of current series add to them.
+  // ============================================================
+  const CK_LISTS = ["favTeams", "favSeries"];
+  let ckFound = [], ckCurrent = [];
+
+  function setCkMsg(text, isError) {
+    const m = document.querySelector("[data-ck-msg]");
+    if (!m) return;
+    m.textContent = text;
+    m.className = "msg" + (isError ? "" : " info");
+  }
+
+  // what can be added to a list, given what has been typed
+  function ckOptions(box, key) {
+    const q = box.querySelector(`[data-ck-input="${key}"]`).value;
+    const teams = key === "favTeams";
+    const extra = teams ? ckFound : CK.filterByName(ckCurrent, q, 500);
+    const builtIn = CK.filterByName(teams ? CK.TEAMS : CK.SERIES, q, teams ? 6 : 3);
+    const seen = new Set();
+    return (teams ? extra.concat(builtIn) : builtIn.concat(extra))
+      .filter(x => !seen.has(x.id) && seen.add(x.id)).slice(0, 8);
+  }
+
+  function renderCricketFavs() {
+    const marker = document.querySelector("[data-ck-msg]");
+    if (!marker) return;
+    const box = marker.parentElement;
+    for (const key of CK_LISTS) {
+      const chosen = current.S[key] || [];
+      box.querySelector(`[data-ck-count="${key}"]`).textContent = chosen.length ? chosen.length + " of " + CK.MAX_FAVS : "None yet";
+      const list = box.querySelector(`[data-ck-list="${key}"]`);
+      list.textContent = "";
+      chosen.forEach((c, i) => list.appendChild(ckRow(c.name, "✕", "ckDel", key, i, false)));
+      const out = box.querySelector(`[data-ck-results="${key}"]`);
+      out.textContent = "";
+      ckOptions(box, key).forEach((r, i) => {
+        const has = chosen.some(c => c.id === r.id);
+        out.appendChild(ckRow(r.name, has ? "Added" : "Add", "ckAdd", key, i, has || chosen.length >= CK.MAX_FAVS));
+      });
+    }
+  }
+
+  function ckRow(name, label, action, key, i, disabled) {
+    const row = document.createElement("div");
+    row.className = "city-item";
+    const text = document.createElement("span");
+    text.textContent = name;
+    const btns = document.createElement("span");
+    btns.className = "btns";
+    const b = document.createElement("button");
+    b.textContent = label;
+    b.dataset[action] = key;
+    b.dataset.i = i;
+    b.disabled = disabled;
+    btns.appendChild(b);
+    row.append(text, btns);
+    return row;
+  }
+
+  function wireCricketFavs(root) {
+    const input = root.querySelector('[data-ck-input="favTeams"]');
+    const search = async () => {
+      const q = CK.searchQuery(input.value);
+      if (q.length < 3) return setCkMsg("Type at least 3 letters.", true);
+      setCkMsg("Searching…");
+      // the search fails now and then, so ask up to three times
+      for (let attempt = 1; ; attempt++) {
+        try {
+          const res = await fetch(CK.teamSearchUrl(q));
+          ckFound = CK.parseTeamSearch(await res.json());
+          renderCricketFavs();
+          return setCkMsg(ckFound.length ? "Pick the right one:" : "No teams found. Try a shorter name.", !ckFound.length);
+        } catch (e) {
+          if (attempt === 3) return setCkMsg("ESPN's team search isn't answering. The built-in teams still work; try again in a minute.", true);
+          await new Promise((done) => setTimeout(done, 800));
+        }
+      }
+    };
+    root.querySelector("[data-ck-search]").addEventListener("click", search);
+    input.addEventListener("keydown", (e) => { if (e.key === "Enter") search(); });
+    input.addEventListener("input", () => { ckFound = []; renderCricketFavs(); });
+    root.querySelector('[data-ck-input="favSeries"]').addEventListener("input", renderCricketFavs);
+    root.addEventListener("click", (e) => {
+      const add = e.target.closest("[data-ck-add]"), del = e.target.closest("[data-ck-del]");
+      if (add) {
+        const key = add.dataset.ckAdd, chosen = current.S[key] || [];
+        const r = ckOptions(root, key)[Number(add.dataset.i)];
+        if (!r || chosen.length >= CK.MAX_FAVS || chosen.some(c => c.id === r.id)) return;
+        patch({ [key]: chosen.concat([{ id: r.id, name: r.name }]) });
+        renderCricketFavs();
+      } else if (del) {
+        const key = del.dataset.ckDel, next = (current.S[key] || []).slice();
+        next.splice(Number(del.dataset.i), 1);
+        patch({ [key]: next });
+        renderCricketFavs();
+      }
+    });
+    ckFound = [];
+    fetch(CK.seriesListUrl())
+      .then((res) => res.json())
+      .then((json) => { ckCurrent = CK.parseSeriesList(json); renderCricketFavs(); })
+      .catch(() => setCkMsg("Couldn't load the current series. The built-in leagues still work.", true));
   }
 
   // ============================================================
