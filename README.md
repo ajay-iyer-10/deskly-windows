@@ -42,7 +42,7 @@ shipping a full browser for every widget.
 | To-Do | Checklist: add, tick off, reorder and delete tasks, with a done counter and progress bar |
 | F1 Next Race | The next Formula 1 race with a countdown and your local session times (Jolpica F1, no API key) |
 | Football Scores | Results, live scores and the next fixtures for the teams and leagues you pick, with goal alerts in the Notch (ESPN's public feed, no key) |
-| Cricket Scores | Results, live scores and the next fixtures for the teams and series you pick, with wicket and result alerts in the Notch (ESPN's public feed, no key) |
+| Cricket Scores | Results, live scores and the next fixtures for the teams and series you pick, with wicket and milestone alerts in the Notch (ESPN's public feed, no key) |
 | Notch | A pill at the top of the screen (like the Mac notch): music with controls, battery, a volume pop-up and Deskly notifications |
 
 **Clock**
@@ -140,9 +140,9 @@ shipping a full browser for every widget.
 - **Empty until you choose:** add your favourite teams (the main national and IPL teams are one click; search finds the rest) and series in Customize. Nothing is shown, and nothing is downloaded, before that
 - **What it shows:** recent results in a scrollable list (live matches first, then your teams) with each side's score and where the match stands, and the next three fixtures in your local time
 - **Formats:** switch Test and first-class, one-day and T20 matches on or off
-- **Fast and light:** it asks only for your favourites, a month at a time. While one of your matches is on, its series is checked every minute
+- **Fast and light:** it asks only for your favourites, a month at a time. While one of your matches is on, its series is checked every 20 seconds (every 2 minutes during an innings break, lunch, tea or a rain delay)
 - **Layouts:** Full (crests, series names, overs) or Compact (short team names)
-- **Notch alerts:** wickets, innings breaks, results and optionally match starts (needs the Notch on your desktop)
+- **Notch alerts:** wickets (who was out, how and to whom) and fifties and hundreds (team and batter); match starts, innings breaks and results can be switched on (needs the Notch on your desktop)
 - **Offline-friendly:** the last data is saved and shown with an "Offline" badge if a refresh fails
 - **About the data:** it comes from ESPN's public JSON feed, which needs no account or key but is not an official, supported API. It can change or stop working without notice. Deskly sends only the ids of the teams and series you picked, plus what you type in the team search. Data from ESPN
 

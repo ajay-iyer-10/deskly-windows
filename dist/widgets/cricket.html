@@ -80,6 +80,7 @@
     let failures = 0, loading = false, lastError = "", partial = false;
     let timer = null, tickTimer = null, lastManual = 0;
     let boot = null;
+    const followed = {};         // match id -> how far its balls have been read (not saved: nothing old is announced after a restart)
 
     // ---------- fetching ----------
     async function getOnce(url) {
@@ -130,6 +131,22 @@
       return failed;
     }
 
+    // Wicket and batter milestone alerts for the matches of the series just checked. A failure here
+    // costs only the names: the scores are already in.
+    async function announceBalls(before, checked) {
+      const matches = CK.ballMatches(before, CK.favMatches(cache, S), S, Date.now()).filter(m => checked.has(m.series.id));
+      for (const m of matches) {
+        try {
+          const get = async (page) => CK.parseBalls(await getJson(CK.playUrl(m.series.id, m.id, page)));
+          const { state, balls } = await CK.followBalls(followed[m.id], get, Date.now());
+          if (state) followed[m.id] = state; else delete followed[m.id];
+          for (const n of CK.ballNotes(m, balls, S)) WC.notify(n);
+        } catch (e) {
+          if (followed[m.id]) followed[m.id].failed = true;
+        }
+      }
+    }
+
     async function refresh(manual) {
       clearTimeout(timer);
       if (loading) return;
@@ -142,10 +159,12 @@
       try {
         // a second and third round: finishing a match marks its months due again
         let ran = 0;
+        const checked = new Set();   // series whose live scores were just asked for
         partial = false;
         for (let round = 0; round < 3; round++) {
           const tasks = CK.dueTasks(cache, S, Date.now());
           if (!tasks.length) break;
+          for (const t of tasks) if (t.kind === "live") checked.add(t.series);
           const failed = await runAll(tasks);
           ran += tasks.length;
           if (failed.length === tasks.length) throw failed[0].error;
@@ -157,7 +176,9 @@
         failures = 0; lastError = "";
         cache = CK.prune(cache, S, Date.now());
         if (ran) save();
-        for (const n of CK.diffEvents(before, CK.favMatches(cache, S), S, Date.now(), previousAt)) WC.notify(n);
+        await announceBalls(before, checked);
+        const byBall = new Set(Object.keys(followed).filter(id => !followed[id].failed));
+        for (const n of CK.diffEvents(before, CK.favMatches(cache, S), S, Date.now(), previousAt, byBall)) WC.notify(n);
       } catch (e) {
         failures++;
         // fetch() rejects with a TypeError when there's no network; anything else came from the service

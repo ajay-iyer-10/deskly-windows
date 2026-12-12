@@ -177,8 +177,8 @@ System and Weather also have a digit weight setting.
 **Cricket Scores**
 - **Choose your teams first:** the widget is empty until you do. Open its **Customize** panel in Deskly. Under **Favourite teams**, add one of the listed national or IPL teams, or type a name and press **Search**. Under **Favourite series**, pick from the leagues and the series being played now (up to 8 of each).
 - **What it shows:** recent results in a scrollable list (a live match is highlighted and goes first, then your teams) and the next three fixtures with start times in your PC's time zone. The widget says "Data from ESPN".
-- **Customize:** Test, one-day and T20 on or off, Full or Compact layout, 12h or 24h, how often to check (15 to 240 minutes), live scores on or off, and Notch alerts for wickets, match starts, innings breaks and results.
-- **What gets downloaded:** only your favourites, a month at a time (last month, this month and next). While one of your matches is on, its series is checked every minute.
+- **Customize:** Test, one-day and T20 on or off, Full or Compact layout, 12h or 24h, how often to check (15 to 240 minutes), live scores on or off, and Notch alerts for wickets and fifties and hundreds (match starts, innings breaks and results are off until you switch them on).
+- **What gets downloaded:** only your favourites, a month at a time (last month, this month and next). While one of your matches is on, its series is checked every 20 seconds (every 2 minutes during an innings break, lunch, tea or a rain delay).
 - **Good to know:** ESPN has no permanent id for most tours, so a favourite tour stops showing matches once it is over. Follow the team to keep getting them.
 - **Offline:** the last data is saved and shown with "Offline · X ago". It retries after 1, 2, 5 and then 10 minutes, or press ↻ (at most once every 15 seconds).
 - **About the data:** it comes from ESPN's public feed. No account or key is needed, but it is not an official service and may change or stop working.
