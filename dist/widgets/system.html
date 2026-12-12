@@ -131,6 +131,7 @@
         SS.pushHistory(hist.mem, latest.memPercent);
       } catch (e) {
         lastError = String(e);
+        console.error("Deskly: failed to read system stats:", e);
       }
       render();
       if (boot) boot.scheduleResize();

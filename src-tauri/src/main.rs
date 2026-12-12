@@ -4,6 +4,7 @@ mod audio;
 mod autostart;
 mod instance;
 mod links;
+mod logging;
 mod media;
 mod placement;
 mod sampler;
@@ -220,7 +221,7 @@ fn load_state(path: &PathBuf) -> AppState {
         Err(e) => {
             // The file exists but can't be read. Keep a copy before the next save
             // replaces it, so user data (like calendar events) can be recovered.
-            eprintln!("[deskly] state file unreadable ({e}); saved a copy as widgets_state.corrupt.json");
+            logging::error(&format!("state file unreadable ({e}); saved a copy as widgets_state.corrupt.json"));
             let _ = fs::copy(path, path.with_extension("corrupt.json"));
             AppState::default()
         }
@@ -246,7 +247,7 @@ fn update_state<R>(app: &tauri::AppHandle, f: impl FnOnce(&mut AppState) -> R) -
     let out = f(&mut state);
     if let Ok(json) = serde_json::to_string_pretty(&state) {
         if let Err(e) = write_atomic(&path, &json) {
-            eprintln!("[deskly] failed to save state: {e}");
+            logging::error(&format!("failed to save state: {e}"));
         }
     }
     out
@@ -439,7 +440,7 @@ fn open_widget_window(app: &tauri::AppHandle, def: &'static WidgetDef) {
                 let _ = fallback.show();
             });
         }
-        Err(e) => eprintln!("[deskly] failed to create {} window: {e}", def.id),
+        Err(e) => logging::error(&format!("failed to create {} window: {e}", def.id)),
     }
 }
 
@@ -754,7 +755,7 @@ fn init_autostart(app: &tauri::AppHandle) {
         autostart::set_enabled(true).map(|()| update_state(app, |s| s.autostart_initialized = true))
     };
     if let Err(e) = result {
-        eprintln!("[deskly] {e}");
+        logging::error(&format!("start with Windows: {e}"));
     }
 }
 
@@ -775,6 +776,12 @@ async fn set_autostart(enabled: bool) -> Result<AutostartInfo, String> {
 #[tauri::command]
 async fn open_releases_page() -> Result<(), String> {
     blocking(links::open_releases).await
+}
+
+// An error from a page: the release build has no console for them to show in.
+#[tauri::command]
+async fn log_error(window: tauri::WebviewWindow, message: String) {
+    logging::error(&format!("{}: {message}", window.label()));
 }
 
 // The manager opens wide; shrink and re-centre it on screens too small for that.
@@ -802,11 +809,14 @@ fn show_manager(app: &tauri::AppHandle) {
 }
 
 fn main() {
+    logging::init("com.deskly.app"); // the identifier in tauri.conf.json
+
     // launched by Windows at sign-in: stay in the tray
     let at_startup = std::env::args().any(|a| a == autostart::FLAG);
     let Some(instance) = instance::claim(at_startup) else {
         return; // already running
     };
+    logging::info(concat!("Deskly ", env!("CARGO_PKG_VERSION"), " started"));
 
     tauri::Builder::default()
         .setup(move |app| {
@@ -882,7 +892,8 @@ fn main() {
             set_volume,
             set_muted,
             get_autostart,
-            set_autostart
+            set_autostart,
+            log_error
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

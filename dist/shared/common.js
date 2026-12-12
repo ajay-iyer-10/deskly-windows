@@ -161,7 +161,8 @@
       requestAnimationFrame(() => {
         queued = false;
         const r = opts.frame.getBoundingClientRect();
-        invoke("resize_widget", { id, width: Math.ceil(r.width), height: Math.ceil(r.height) }).catch(() => {});
+        invoke("resize_widget", { id, width: Math.ceil(r.width), height: Math.ceil(r.height) })
+          .catch(e => console.error("Deskly: failed to size the widget:", e));
       });
     }
     new ResizeObserver(scheduleResize).observe(opts.frame);
@@ -199,7 +200,8 @@
     // the theme first, so the saved settings are never drawn in the wrong one
     invoke("get_widget_theme").then(setAllSkin).catch(() => {})
       .then(() => invoke("get_widget_settings", { id }))
-      .then(s => { opts.onSettings(s || {}, true, false); restyle(); }).catch(() => {});
+      .then(s => { opts.onSettings(s || {}, true, false); restyle(); })
+      .catch(e => console.error("Deskly: failed to load the widget:", e));
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(scheduleResize);
 
     return {
@@ -207,6 +209,28 @@
       patch: (patch) => invoke("patch_widget_settings", { id, patch })
     };
   }
+
+  // ---------- error log ----------
+  // The release build has no console, so every page's errors also go to deskly.log.
+  function formatError(parts) {
+    return parts.map(p => {
+      if (p instanceof Error) return p.stack || p.name + ": " + p.message;
+      if (p && typeof p === "object") { try { return JSON.stringify(p); } catch (e) { return String(p); } }
+      return String(p);
+    }).join(" ");
+  }
+
+  function reportErrors(win) {
+    const send = (parts) => {
+      // nothing to do if logging itself fails, and it must not report itself
+      try { win.__TAURI__.core.invoke("log_error", { message: formatError(parts) }).catch(() => {}); } catch (e) {}
+    };
+    const original = win.console.error.bind(win.console);
+    win.console.error = (...parts) => { original(...parts); send(parts); };
+    win.addEventListener("error", e => send([e.message, "at " + e.filename + ":" + e.lineno]));
+    win.addEventListener("unhandledrejection", e => send(["Unhandled rejection:", e.reason]));
+  }
+  if (root.__TAURI__ && root.addEventListener) reportErrors(root);
 
   // ---------- notifications ----------
   // Any widget can ask the Notch to show something: WidgetCommon.notify({ source, title, body }).
@@ -222,7 +246,8 @@
     clone, clamp, num, normalizeAppearance,
     hexToRgb, readableOn, resolveTheme,
     escapeHtml, digitsHtml, timeSizeRem,
-    applyAppearance, bootstrap
+    applyAppearance, bootstrap,
+    formatError, reportErrors
   };
   if (typeof module !== "undefined") module.exports = root.WidgetCommon;
 })(typeof window !== "undefined" ? window : globalThis);

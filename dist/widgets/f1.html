@@ -95,6 +95,7 @@
         if (boot) boot.patch({ cache });
       } catch (e) {
         failures++;
+        console.error("Deskly: F1 refresh failed:", e);
         // fetch() rejects with a TypeError when there's no network; anything else came from the service
         const network = !e || e.name === "AbortError" || e instanceof TypeError;
         lastError = network ? "Couldn't reach the F1 schedule service. Check your connection." : "The F1 schedule service said: " + String(e.message || e);

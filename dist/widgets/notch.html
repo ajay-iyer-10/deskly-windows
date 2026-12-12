@@ -229,7 +229,7 @@
         } else { artKey = ""; art = null; }
         media = next; mediaAt = Date.now();
         if (XS.trackChanged(prev, next)) peekUntil = Date.now() + S.popSeconds * 1000;
-      } catch (e) { media = null; }
+      } catch (e) { media = null; console.error("Deskly: failed to read what is playing:", e); }
       mediaBusy = false;
       evaluate();
     }
@@ -243,7 +243,7 @@
           if (XS.volumeChanged(volume, next)) volumeUntil = Date.now() + S.popSeconds * 1000;
           volume = { level: next.level, muted: !!next.muted };
         }
-      } catch (e) { /* no audio device */ }
+      } catch (e) { console.error("Deskly: failed to read the volume (no audio device?):", e); }
       volumeBusy = false;
       evaluate();
     }
