@@ -10,7 +10,49 @@ setup between launches.
 Built with [Tauri](https://tauri.app), so it stays lightweight instead of
 shipping a full browser for every widget.
 
-> Screenshots coming soon.
+## Screenshots
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/clock.png" alt="Clock widget" width="280"><br><sub>Clock</sub></td>
+    <td align="center"><img src="docs/screenshots/pomodoro.png" alt="Pomodoro widget" width="250"><br><sub>Pomodoro</sub></td>
+    <td align="center"><img src="docs/screenshots/system.png" alt="System widget" width="260"><br><sub>System</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/weather.png" alt="Weather widget" width="270"><br><sub>Weather</sub></td>
+    <td align="center"><img src="docs/screenshots/calendar.png" alt="Calendar widget" width="250"><br><sub>Calendar</sub></td>
+    <td align="center"><img src="docs/screenshots/f1.png" alt="F1 Next Race widget" width="250"><br><sub>F1 Next Race</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/football.png" alt="Football Scores widget" width="270"><br><sub>Football Scores</sub></td>
+    <td align="center"><img src="docs/screenshots/cricket.png" alt="Cricket Scores widget" width="270"><br><sub>Cricket Scores</sub></td>
+    <td align="center"><img src="docs/screenshots/todo.png" alt="To-Do widget" width="240"><br><sub>To-Do</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/sticky-notes.png" alt="Sticky Notes widget" width="240"><br><sub>Sticky Notes</sub></td>
+    <td align="center"><img src="docs/screenshots/notch.png" alt="Notch widget" width="270"><br><sub>Notch</sub></td>
+  </tr>
+</table>
+
+### Widget themes
+
+The same clock in each of the seven themes:
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/theme-classic.png" alt="Classic theme" width="200"><br><sub>Classic</sub></td>
+    <td align="center"><img src="docs/screenshots/theme-desktop.png" alt="Glass theme" width="200"><br><sub>Glass</sub></td>
+    <td align="center"><img src="docs/screenshots/theme-showroom.png" alt="Showroom theme" width="200"><br><sub>Showroom</sub></td>
+    <td align="center"><img src="docs/screenshots/theme-deck.png" alt="Deck theme" width="200"><br><sub>Deck</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/theme-command.png" alt="Command theme" width="200"><br><sub>Command</sub></td>
+    <td align="center"><img src="docs/screenshots/theme-cinema.png" alt="Cinema theme" width="200"><br><sub>Cinema</sub></td>
+    <td align="center"><img src="docs/screenshots/theme-poster.png" alt="Poster theme" width="200"><br><sub>Poster</sub></td>
+  </tr>
+</table>
+
+<sub>The widgets above are shown with sample data.</sub>
 
 ## Features
 
