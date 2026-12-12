@@ -10,18 +10,65 @@ setup between launches.
 Built with [Tauri](https://tauri.app), so it stays lightweight instead of
 shipping a full browser for every widget.
 
-> Screenshots coming soon.
+## Screenshots
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/clock.png" alt="Clock widget" width="280"><br><sub>Clock</sub></td>
+    <td align="center"><img src="docs/screenshots/pomodoro.png" alt="Pomodoro widget" width="250"><br><sub>Pomodoro</sub></td>
+    <td align="center"><img src="docs/screenshots/system.png" alt="System widget" width="260"><br><sub>System</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/weather.png" alt="Weather widget" width="270"><br><sub>Weather</sub></td>
+    <td align="center"><img src="docs/screenshots/calendar.png" alt="Calendar widget" width="250"><br><sub>Calendar</sub></td>
+    <td align="center"><img src="docs/screenshots/f1.png" alt="F1 Next Race widget" width="250"><br><sub>F1 Next Race</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/football.png" alt="Football Scores widget" width="270"><br><sub>Football Scores</sub></td>
+    <td align="center"><img src="docs/screenshots/cricket.png" alt="Cricket Scores widget" width="270"><br><sub>Cricket Scores</sub></td>
+    <td align="center"><img src="docs/screenshots/todo.png" alt="To-Do widget" width="240"><br><sub>To-Do</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/sticky-notes.png" alt="Sticky Notes widget" width="240"><br><sub>Sticky Notes</sub></td>
+    <td align="center"><img src="docs/screenshots/notch.png" alt="Notch widget" width="270"><br><sub>Notch</sub></td>
+  </tr>
+</table>
+
+### Widget themes
+
+The same clock in each of the seven themes:
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/theme-classic.png" alt="Classic theme" width="200"><br><sub>Classic</sub></td>
+    <td align="center"><img src="docs/screenshots/theme-desktop.png" alt="Glass theme" width="200"><br><sub>Glass</sub></td>
+    <td align="center"><img src="docs/screenshots/theme-showroom.png" alt="Showroom theme" width="200"><br><sub>Showroom</sub></td>
+    <td align="center"><img src="docs/screenshots/theme-deck.png" alt="Deck theme" width="200"><br><sub>Deck</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/theme-command.png" alt="Command theme" width="200"><br><sub>Command</sub></td>
+    <td align="center"><img src="docs/screenshots/theme-cinema.png" alt="Cinema theme" width="200"><br><sub>Cinema</sub></td>
+    <td align="center"><img src="docs/screenshots/theme-poster.png" alt="Poster theme" width="200"><br><sub>Poster</sub></td>
+  </tr>
+</table>
+
+<sub>The widgets above are shown with sample data.</sub>
 
 ## Features
 
 - **Free and open source** — MIT licensed, no ads, no accounts, no analytics or tracking
 - **Frameless widgets** with a clean, modern look
+- **One window for everything** — preview, search, add and customize every widget, in light or dark to match Windows
+- **Six manager themes** — Desktop (the default: a miniature of your screen where you drag widgets into place), Showroom, Deck, Command, Cinema and Poster. Switch under the gear button, which also shows the version and links to the releases page
+- **Seven widget themes** — Classic (the default), Glass, Showroom, Deck, Command, Cinema and Poster. Pick one for all widgets under the gear button, and give any widget its own in Customize
 - **Pin to desktop** — keep any widget behind your other windows instead of on top
 - **Highly customizable** — layouts, themes, fonts, colors, size, opacity and more, with live preview
 - **Drag anywhere** — move widgets with the mouse, right-click to close
 - **Tray-first** — close the manager window and your widgets keep running
+- **Starts with Windows** — the installed app opens quietly in the tray when you sign in; switch it off in Deskly's settings (the gear button)
 - **Remembers your setup** — active widgets, settings, pin state and positions come back on next launch
-- **Mostly offline** — fonts are bundled and every widget works without a network except Weather and F1 Next Race, which keep showing their last data when you're offline
+- **Reset position** — bring a lost widget back to the middle of the screen with the target button in the manager
+- **Mostly offline** — fonts are bundled and every widget works without a network except Weather, F1 Next Race, Football Scores and Cricket Scores, which keep showing their last data when you're offline
 - **Web-tech widgets** — each widget is plain HTML, CSS and JavaScript, so
   they are easy to build and restyle
 
@@ -37,6 +84,9 @@ shipping a full browser for every widget.
 | Sticky Notes | Quick notes that save as you type, with up to 12 color-coded notes |
 | To-Do | Checklist: add, tick off, reorder and delete tasks, with a done counter and progress bar |
 | F1 Next Race | The next Formula 1 race with a countdown and your local session times (Jolpica F1, no API key) |
+| Football Scores | Results, live scores and the next fixtures for the teams and leagues you pick, with goal alerts in the Notch (ESPN's public feed, no key) |
+| Cricket Scores | Results, live scores and the next fixtures for the teams and series you pick, with wicket and milestone alerts in the Notch (ESPN's public feed, no key) |
+| Notch | A pill at the top of the screen (like the Mac notch): music with controls, battery, a volume pop-up and Deskly notifications |
 
 **Clock**
 
@@ -117,34 +167,89 @@ shipping a full browser for every widget.
   It checks at most every 1 to 24 hours (default 6), and ↻ refreshes at once
 - **Privacy:** Deskly sends no personal data. It only asks [Jolpica](https://github.com/jolpica/jolpica-f1) for the public race calendar
 
-**Every widget** shares the same appearance controls: Light / Dark / Auto (follows
-Windows) / Custom colors, accent color, 3 bundled fonts plus the system font,
-digit weight, size, opacity and corner radius.
+**Football Scores**
+
+- **Empty until you choose:** add your favourite teams (search by name, clubs and national teams) and leagues or tournaments (a built-in list) in Customize. Nothing is shown, and nothing is downloaded, before that
+- **What it shows:** recent results in a scrollable list (live matches first, your teams before league matches) and the next three fixtures, with kick-off times in your local time
+- **Fast and light:** it asks only for each favourite team's own results and fixtures (one request covers every competition the team plays in) and for the nearest matchdays of each favourite league, never a whole league or the whole day's matches. Changing favourites fetches only the new ones
+- **Live scores:** while one of your matches is on, its league is checked every minute and the minute counts up in between
+- **Layouts:** Full (crests, competition names) or Compact (short team names)
+- **Notch alerts:** goals, kick-off and full time for your favourites pop up in the Notch (needs the Notch on your desktop)
+- **Offline-friendly:** the last data is saved and shown with an "Offline" badge if a refresh fails
+- **About the data:** it comes from ESPN's public JSON feed, which needs no account or key but is not an official, supported API. It can change or stop working without notice. Deskly sends only the team ids and league names you picked. Data from ESPN
+
+**Cricket Scores**
+
+- **Empty until you choose:** add your favourite teams (the main national and IPL teams are one click; search finds the rest) and series in Customize. Nothing is shown, and nothing is downloaded, before that
+- **What it shows:** recent results in a scrollable list (live matches first, then your teams) with each side's score and where the match stands, and the next three fixtures in your local time
+- **Formats:** switch Test and first-class, one-day and T20 matches on or off
+- **Fast and light:** it asks only for your favourites, a month at a time. While one of your matches is on, its series is checked every 20 seconds (every 2 minutes during an innings break, lunch, tea or a rain delay)
+- **Layouts:** Full (crests, series names, overs) or Compact (short team names)
+- **Notch alerts:** wickets (who was out, how and to whom) and fifties and hundreds (team and batter); match starts, innings breaks and results can be switched on (needs the Notch on your desktop)
+- **Offline-friendly:** the last data is saved and shown with an "Offline" badge if a refresh fails
+- **About the data:** it comes from ESPN's public JSON feed, which needs no account or key but is not an official, supported API. It can change or stop working without notice. Deskly sends only the ids of the teams and series you picked, plus what you type in the team search. Data from ESPN
+
+**Notch**
+
+- **Docked at the top-center** of your main screen, always on top. It cannot be dragged, pinned behind windows or closed with a right-click; switch it off from the manager
+- **Idle:** a small pill. When music plays it shows the cover and moving bars, plus your battery level
+- **Hover to expand:** now-playing with previous / play-pause / next and a progress bar, battery with time remaining, and a volume slider (click the speaker to mute)
+- **Pops up by itself** when the track changes, when the volume changes (Windows' own volume pop-up still appears too), and when another Deskly widget sends a notification (Pomodoro does when a session ends)
+- **Music** comes from Windows' media controls, so it works with Spotify, browsers, VLC and anything else that shows up in the Windows media overlay
+- **Battery:** desktop PCs report a full, charging battery, so switch it off in Customize if that applies to you
+- **Not included yet:** Windows' own notifications (only Deskly's), and hiding over full-screen apps
+- **Customize:** compact or standard width, each module on or off, visualizer, low-battery level, how long pop-ups stay
+
+**Every widget** shares the same appearance controls: theme, color mode (Light / Dark /
+Auto, which follows Windows, / Custom colors), accent color, font (the theme's own, 3 bundled
+fonts, the system font or Sitka), size, opacity and corner radius. Clock, Pomodoro, System and Weather also let you
+choose the digit weight.
 
 ## Getting started
 
 Full instructions are in **[HOW_TO_RUN.md](HOW_TO_RUN.md)**. The short version:
 
 ```
-git clone <your-repo-url>
-cd deskly
-npm install
+git clone https://github.com/ajay-iyer-10/deskly-windows.git
+cd deskly-windows
+npm ci
 npm run dev
 ```
 
 You'll need Rust, the Visual Studio C++ build tools, and Node.js installed.
 HOW_TO_RUN.md walks through each.
 
+## Development
+
+```
+npm test                # Node tests for widget logic and wiring
+npm run test:rust       # Rust tests
+npm run test:all        # both
+npm run security        # scan for secrets, risky code and vulnerable dependencies
+npm run hooks:install   # once per clone: enables the git hooks in .githooks/
+```
+
+Before adding or updating an npm package or crate, read [SECURITY.md](SECURITY.md).
+
 ## Project structure
 
 ```
-deskly/
+deskly-windows/
+├─ tests/                     # Node tests (node:test, no dependencies)
+├─ prototypes/                # Standalone HTML mock-ups of UI changes, never loaded by the app
 ├─ dist/
-│  ├─ index.html              # Deskly manager window (generated from widget schemas)
+│  ├─ index.html              # Deskly manager window: sample previews and script loading
+│  ├─ manager/
+│  │  ├─ core.js              # Widget state, previews, app settings, theme switching
+│  │  ├─ settings.js          # Customize panel, generated from widget schemas
+│  │  └─ themes/              # One .js + .css per manager theme
 │  ├─ shared/
-│  │  ├─ common.js            # Fonts, themes, appearance, shared widget boot logic
+│  │  ├─ common.js            # Fonts, widget themes and palettes, appearance, shared widget boot logic
 │  │  ├─ widget.css           # Shared widget look (card, pills, buttons, big numbers)
+│  │  ├─ widget-themes.css    # Each widget theme's borders, shadows, tiles and labels
 │  │  ├─ widget-registry.js   # Every widget's name + settings schema
+│  │  ├─ manager.css          # Previews, Customize panel and settings dialog
+│  │  ├─ manager-shared.js    # Filtering, preview sizing, themes, desktop miniature
 │  │  ├─ clock-shared.js      # Clock defaults, time zones, formatting
 │  │  ├─ pomodoro-shared.js   # Pomodoro defaults and timer state machine
 │  │  ├─ system-shared.js     # System widget defaults, units, severity, sparklines
@@ -152,7 +257,10 @@ deskly/
 │  │  ├─ calendar-shared.js   # Calendar events, date math, recurrence, time parsing
 │  │  ├─ sticky-notes-shared.js # Sticky Notes defaults and note list helpers
 │  │  ├─ todo-shared.js       # To-Do defaults and task list helpers
-│  │  └─ f1-shared.js         # F1 Next Race settings, Jolpica schedule parsing, countdown
+│  │  ├─ f1-shared.js         # F1 Next Race settings, Jolpica schedule parsing, countdown
+│  │  ├─ football-shared.js   # Football Scores settings, ESPN feed parsing, what to fetch next, alerts
+│  │  ├─ cricket-shared.js    # Cricket Scores settings, ESPN feed parsing, what to fetch next, alerts
+│  │  └─ notch-shared.js      # Notch settings, display modes, now-playing, battery, volume, notification queue
 │  ├─ fonts/                  # Bundled open-licensed fonts
 │  └─ widgets/
 │     ├─ clock.html           # One page per widget
@@ -162,11 +270,18 @@ deskly/
 │     ├─ calendar.html
 │     ├─ sticky-notes.html
 │     ├─ todo.html
-│     └─ f1.html
+│     ├─ f1.html
+│     ├─ football.html
+│     ├─ cricket.html
+│     └─ notch.html
 └─ src-tauri/
    ├─ src/main.rs             # Widget registry, windows, tray, saved state
+   ├─ src/autostart.rs        # Start with Windows (current user's Run key)
+   ├─ src/instance.rs         # One running copy; a second launch shows the first
    ├─ src/sampler.rs          # CPU / RAM / temperature sampling (System widget)
    ├─ src/temps.rs            # Temperature parsing and selection (unit-tested)
+   ├─ src/media.rs            # Now-playing info and media controls (Notch)
+   ├─ src/audio.rs            # System volume through Windows Core Audio (Notch)
    ├─ capabilities/           # Window permissions
    └─ tauri.conf.json         # App and manager window configuration
 ```
@@ -174,18 +289,30 @@ deskly/
 ## Adding your own widget
 
 Spawning, positions, saved settings, pinning and live updates are all generic,
-so a new widget is three small pieces:
+so a new widget is four small pieces:
 
 1. **`src-tauri/src/main.rs`** — add one entry to the `WIDGETS` list: an id, a
-   window title, the page url, a starting size and a first-launch position.
-2. **`dist/widgets/<id>.html`** — the widget itself. Link `shared/widget.css`,
-   load `shared/common.js`, and call `WidgetCommon.bootstrap({ id, frame, card, onSettings })`.
-   That gives you window sizing, dragging, right-click to close and live settings
-   for free. `clock.html` and `pomodoro.html` are good starting points.
-3. **`dist/shared/widget-registry.js`** — add the widget's name, description and a
-   settings schema (sections and fields: segmented controls, toggles, sliders,
-   selects, colors, text). Deskly builds the Customize panel from it, including the
-   shared appearance section. No UI code needed.
+   window title, the page url, a starting size, a first-launch position (moved
+   inward on screens too small for it) and
+   `top_center` (`false`, unless the widget is docked to the top of the screen
+   like the Notch).
+2. **`dist/shared/<id>-shared.js`** — the widget's logic, including `merge(saved)`,
+   which fills in default settings and repairs bad values.
+3. **`dist/widgets/<id>.html`** — the widget itself. Link `shared/widget.css`,
+   load `shared/common.js` and then `<id>-shared.js`, and call
+   `WidgetCommon.bootstrap({ id, frame, card, onSettings })`. That gives you window
+   sizing, dragging, right-click to close and live settings for free. `clock.html`
+   and `pomodoro.html` are good starting points.
+4. **`dist/shared/widget-registry.js`** and **`dist/index.html`** — in the registry,
+   add the widget's name, description, `merge` and a settings schema (sections and
+   fields: segmented controls, toggles, sliders, selects, colors, text). Deskly
+   builds the Customize panel from it, including the shared appearance section.
+   In `index.html`, load `<id>-shared.js` before `widget-registry.js` and add a
+   small sample preview (`<template id="p-<id>">`). In `dist/shared/manager-shared.js`,
+   give it a group and colors in `META`, and add its icon to `dist/manager/core.js`.
+
+Run `npm test` to check the wiring. A starter template is in
+`.claude/skills/widget-authoring/template/`.
 
 Widget settings are free-form JSON owned by the frontend, so adding or changing a
 setting never needs a Rust change. If a widget stores things the user *creates* (like
@@ -204,6 +331,8 @@ offline, ignore `cache` when deciding whether settings changed, and back off aft
 - [x] Per-widget settings with live preview
 - [x] Generic widget registry
 - [x] Pin to desktop
+- [x] Redesigned manager: six themes with live previews, light and dark
+- [x] Widget themes: one for all widgets, with a per-widget choice
 - [x] System widget: CPU, RAM and temperatures
 - [x] Calendar widget with events
 - [ ] Calendar: reminders, multi-day events, import/export (.ics)
@@ -213,10 +342,14 @@ offline, ignore `cache` when deciding whether settings changed, and back off aft
 - [ ] System widget extras: per-core CPU, GPU load, disk and network
 - [x] Weather widget (cached, offline-friendly, rate-limit friendly)
 - [x] F1 Next Race widget (cached, offline-friendly, rate-limit friendly)
-- [ ] More network widgets that reuse the same pattern: currency/crypto tickers
+- [x] Football Scores widget (ESPN feed, favourite teams and leagues only, goal alerts in the Notch)
+- [x] Cricket Scores widget (ESPN feed, favourite teams and series only, wicket alerts in the Notch)
+- [x] Notch widget: music, battery, volume and Deskly notifications
+- [ ] Notch: Windows notifications, hide over full-screen apps, more Deskly widgets sending notifications (calendar, to-do, F1)
+- [ ] More network widgets that reuse the same pattern: currency/crypto tickers, stocks
 - [ ] Sunrise / sunset line on the clock
 - [ ] Real desktop blur (Windows acrylic) option
-- [ ] Launch on Windows startup
+- [x] Launch on Windows startup
 - [ ] Future idea: a macOS-style dock (pinned apps, folders and links, hover magnification, running-app indicators, auto-hide), as an addition to the Windows taskbar rather than a replacement
 - [ ] Installer releases on GitHub
 
@@ -240,6 +373,8 @@ Weather data is provided by [Open-Meteo.com](https://open-meteo.com) under
 Open-Meteo's geocoding API, built on [GeoNames](https://www.geonames.org) data.
 
 F1 race calendar data comes from the [Jolpica F1 API](https://github.com/jolpica/jolpica-f1), the community-run successor to Ergast. Deskly is not affiliated with Formula 1.
+
+Football and cricket scores, fixtures and results come from ESPN's public data feed. Deskly is not affiliated with ESPN or any league, board or club, and the feed is not an official, supported API.
 
 ## License
 

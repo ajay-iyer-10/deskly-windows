@@ -1,0 +1,55 @@
+.app.t-poster {
+  --bg: #fff4dc; --surface: #fffdf6; --raised: #efe5cc; --line: rgb(20 18 16 / .25); --text: #141210; --muted: #5d564c; --accent: #141210; --on-accent: #fff4dc; --error: #a32a10;
+  font-family: "Space Grotesk", "Segoe UI", sans-serif;
+
+  .home { position: absolute; inset: 0; }
+  .banner { display: flex; justify-content: space-between; align-items: flex-end; gap: 14px; flex-wrap: wrap; padding: 20px 22px 18px; background: #ffcf24; color: #141210; border-bottom: 3px solid #141210; }
+  .banner h1 { margin: 0; font-size: clamp(40px, 8cqw, 76px); line-height: .9; letter-spacing: -.05em; text-transform: uppercase; }
+  .banner .n { border: 3px solid #141210; border-radius: 99px; background: #fffdf6; padding: 6px 16px; font-weight: 700; font-size: 14px; rotate: -3deg; box-shadow: 4px 4px 0 #141210; }
+  .tools { display: flex; flex-wrap: wrap; gap: 10px; padding: 14px 22px; border-bottom: 3px solid var(--text); position: sticky; top: 0; background: var(--bg); z-index: 3; }
+  .tools input { flex: 1; min-width: 130px; border: 3px solid var(--text); border-radius: 12px; background: var(--surface); padding: 8px 14px; font-weight: 700; font-size: 14px; }
+  .cats { display: contents; }
+  .chunk { border: 3px solid var(--text); border-radius: 12px; background: var(--surface); box-shadow: 4px 4px 0 var(--text); padding: 7px 14px; font-weight: 700; font-size: 13px; display: flex; align-items: center; justify-content: center; gap: 7px; transition: translate .08s, box-shadow .08s; }
+  .chunk:active { translate: 3px 3px; box-shadow: 1px 1px 0 var(--text); }
+  .chunk.pick { background: var(--text); color: var(--bg); }
+  .chunk.add { background: #ff5d8f; color: #141210; }
+  .wall { columns: 2; column-gap: 16px; padding: 20px 16px 8px; }
+  .post { break-inside: avoid; border: 3px solid var(--text); border-radius: 18px; background: var(--surface); box-shadow: 6px 6px 0 var(--text); margin-bottom: 22px; position: relative; }
+  .art { display: block; width: 100%; background: var(--col); border-bottom: 3px solid var(--text); border-radius: 15px 15px 0 0; position: relative; overflow: hidden; }
+  .art .box { position: absolute; inset: 0; display: grid; place-items: center; }
+  .sticker { position: absolute; right: -10px; top: -12px; z-index: 2; background: #35e08a; color: #141210; border: 3px solid #141210; border-radius: 99px; padding: 2px 11px; font-weight: 700; font-size: 12px; rotate: 9deg; }
+  .about { padding: 10px 9px 12px; }
+  .about b { display: block; font-size: 17px; letter-spacing: -.02em; text-transform: uppercase; line-height: 1.1; }
+  .about > span { display: block; font-size: 12px; color: var(--muted); margin: 4px 0 11px; line-height: 1.35; }
+  .about .btns { display: flex; gap: 7px; }
+  .about .chunk { padding: 6px 7px; font-size: 12px; }
+  .about .chunk:first-child { flex: 1; }
+  .about .chunk.sq { width: 30px; padding: 6px 0; flex: none; }
+  .about .chunk.sq.pick { background: #ffcf24; color: #141210; }
+  .none { font-weight: 700; padding: 30px 0; }
+
+  .edit { position: absolute; inset: 0; z-index: 5; background: var(--bg); display: flex; flex-direction: column; }
+  .show { flex: none; height: 40%; background: var(--col); border-bottom: 3px solid var(--text); position: relative; overflow: hidden; }
+  .show .box { position: absolute; inset: 52px 0 0; display: grid; place-items: center; }
+  .show > .chunk { position: absolute; z-index: 2; left: 16px; top: 16px; }
+  .form { flex: 1; min-height: 0; padding: 18px 22px 26px; }
+  .form > h2 { margin: 0 0 14px; font-size: 40px; line-height: .95; letter-spacing: -.04em; text-transform: uppercase; }
+  .form > .btns { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
+  .seg { border: 2px solid var(--text); }
+  input[type=checkbox] { box-shadow: 0 0 0 2px var(--text); }
+}
+@media (prefers-color-scheme: dark) {
+  .app.t-poster { --bg: #15130f; --surface: #211e18; --raised: #302b21; --line: rgb(246 234 208 / .22); --text: #f6ead0; --muted: #b3a890; --accent: #f6ead0; --on-accent: #15130f; --error: #ff9a8a; }
+}
+@container app (min-width: 760px) {
+  .app.t-poster {
+    .wall { columns: 4; column-gap: 18px; padding: 22px 22px 8px; }
+    .about { padding: 11px 12px 13px; }
+    .about .btns { gap: 9px; }
+    .about .chunk { padding: 7px 12px; font-size: 13px; }
+    .about .chunk.sq { width: 38px; padding: 7px 0; }
+    .edit { flex-direction: row; }
+    .show { height: auto; flex: 1; border-bottom: 0; border-right: 3px solid var(--text); }
+    .form { flex: none; width: 430px; }
+  }
+}

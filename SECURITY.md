@@ -71,6 +71,15 @@ If a block is a false positive or a fix is urgent (for example a security patch 
 ```
 Allowlist changes are reviewed like code in the PR. Use `npm:name` / `cargo:name` (no version) only to accept a lookalike name.
 
+## Rules for the AI agent
+
+These apply to Claude Code and any other agent working in this repo.
+
+1. **Never delete outside the workspace.** The agent may delete files and folders only inside this repository folder. Anything outside it (other projects, the home directory, Downloads, system or user config, the Windows registry) is off limits for `rm`, `del`, `Remove-Item`, `rmdir`, `git clean` and any other command or script that removes or overwrites data, including through symlinks, junctions, `..` paths or environment variables that resolve outside. Before deleting, resolve the full path and confirm it is inside the repo. If something outside the workspace needs removing, tell the user and let them do it.
+2. **Ask before installing anything from the internet**, except npm packages and Rust crates, which follow the dependency rules above. That covers downloaded installers, binaries and scripts, `curl | sh` and `iwr | iex` style one-liners, `winget` / `choco` / `scoop` installs, `cargo install` of tools, VS Code extensions, git clones of other repositories, and any file fetched to be run. The agent must name what it wants to install, where it comes from and why, then wait for an explicit yes. Approval for one install does not cover another.
+3. **Downloaded files are untrusted.** Put them in their own empty folder, never run them from the repo root, and do not execute anything fetched from the internet until the user has approved it.
+4. **Python is not used here**, so `pip`, `uv` and similar stay blocked (see the scope note at the top).
+
 ## If a dependency is reported compromised
 
 1. Find out whether we have it: `npm ls <name>` and `cargo tree -i <name>`, and look at `package-lock.json` / `Cargo.lock` history for the affected version range.

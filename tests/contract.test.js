@@ -41,6 +41,8 @@ for (const def of rust) {
     assert.ok(exists(def.url), `${def.url} is missing`);
     const html = read(def.url);
     assert.match(html, /href="\.\.\/shared\/widget\.css"/);
+    assert.match(html, /href="\.\.\/shared\/widget-themes\.css"/);
+    assert.match(html, /onTheme:\s*applyAppearance/, "repaint when the theme for all widgets changes");
     const common = html.indexOf('src="../shared/common.js"');
     const own = html.indexOf(`src="../shared/${def.id}-shared.js"`);
     assert.ok(common > 0 && own > common, "load common.js, then its own -shared.js");
@@ -63,7 +65,7 @@ for (const w of registry) {
     for (const g of GARBAGE) {
       const S = w.merge(g);
       for (const k of Object.keys(C.APPEARANCE_DEFAULTS)) assert.ok(k in S, `missing ${k}`);
-      assert.ok(C.FONT_METRICS[S.font][S.fontWeight], "font/weight must have metrics");
+      assert.ok(C.FONT_METRICS[C.fontOf(S)][S.fontWeight], "font/weight must have metrics");
     }
   });
 

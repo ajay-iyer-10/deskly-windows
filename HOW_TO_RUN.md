@@ -25,19 +25,36 @@ node --version
 ## 2. Run in development
 
 ```
-cd deskly
-npm install
+git clone https://github.com/ajay-iyer-10/deskly-windows.git
+cd deskly-windows
+npm ci
 npm run dev
 ```
 
+(Skip the `git clone` line if you already have the code. `npm ci` installs exactly the
+versions in the lockfile; see [SECURITY.md](SECURITY.md) before adding or updating packages.)
+
+To run the tests: `npm run test:all`. If you plan to contribute, run
+`npm run hooks:install` once to enable the git hooks.
+
 The first run compiles the Rust backend and takes a minute or two. After that,
-the Deskly window opens. Click **Add** next to a widget to place it on your desktop.
+the Deskly window opens. Click a widget's icon in the bar at the bottom to place it on your desktop.
 
 ## 3. Using Deskly
 
-- **Add / Remove** — toggles a widget on your desktop.
-- **Customize** — opens that widget's settings (see below).
-- **Pin to desktop** — keeps the widget behind your other windows instead of on
+- **The window** shows a miniature of your screen with your widgets where they really are (the
+  **Desktop** theme). Drag one to move it on your desktop. It shows the screen the Deskly window is on.
+- **Add** a widget by clicking its icon in the bar at the bottom, or use **All widgets** to browse
+  previews and search.
+- **Customize** — click a widget in the miniature or its icon (see below).
+- **Widget theme** — the gear button also sets the look of the widgets themselves: Classic (the
+  default), Glass, Showroom, Deck, Command, Cinema or Poster. A widget can use a different one:
+  open it and choose **Theme** on its Appearance tab.
+- **Manager theme** — the gear button offers six looks for this window: Desktop, Showroom, Deck, Command,
+  Cinema and Poster. Your choice is remembered; light or dark follows Windows.
+- **Version** — shown under the gear button, with a link to the releases on GitHub. Include it in bug reports.
+- **Reset position** (the target button) — brings a lost widget to the middle of the screen.
+- **Pin to desktop** (the pin button) — keeps the widget behind your other windows instead of on
   top of them. Handy for things you glance at but don't want covering your work.
 - **Drag** a widget with the left mouse button to move it.
 - **Right-click** a widget to close it.
@@ -45,17 +62,27 @@ the Deskly window opens. Click **Add** next to a widget to place it on your desk
   keep running.
 - **Tray icon** — right-click it for *Show Deskly* or *Quit*. Quit exits the
   app and closes all widgets.
+- **Start with Windows** (under the gear button) — on by default in the installed app.
+  At sign-in Deskly starts in the tray without opening its window. Switching it off here or in
+  Task Manager's *Startup apps* has the same effect. It is greyed out under `npm run dev`.
+  Uninstalling Deskly removes the startup entry.
+- **Only one copy runs** — opening Deskly again shows the window of the one already running.
 - Widgets you leave active are restored automatically next time you launch,
   in the same spot you left them, with the same pin setting.
 
 ## 4. Customizing widgets
 
-Click **Customize** next to a widget. Every change shows up on the widget
-instantly (add the widget first to see it). **Reset to defaults** at the bottom
-of each panel puts everything back.
+Open a widget's settings from the Deskly window. Every change shows up on the widget
+and on the preview instantly (add the widget first to see it on your desktop).
+Settings are split into a **Widget** tab and an **Appearance** tab, and
+**Reset to defaults** at the bottom puts everything back. The previews are samples: they
+show your colors, font and shape, not your real data.
 
-Every widget has the same **Appearance** section: theme (Light / Dark / Auto /
-Custom colors), accent color, font, digit weight, size, opacity and corner radius.
+Every widget has the same **Appearance** tab: theme ("Same as all widgets" unless you pick
+one), color mode (Light / Dark / Auto / Custom colors), accent color, font, size, opacity and
+corner radius. "Theme default" as the font, and "Auto" as the accent, follow the theme.
+Showroom always draws its large numbers in its own serif at regular weight. Clock, Pomodoro,
+System and Weather also have a digit weight setting.
 
 **Clock**
 - **Layout:** Minimal, Standard, or Dashboard (with the world cities row)
@@ -65,7 +92,7 @@ Custom colors), accent color, font, digit weight, size, opacity and corner radiu
   (Europe/Paris)
 
 **Pomodoro**
-- **Layout:** Standard or Compact
+- **Layout:** Standard or Compact, with the progress bar on or off in Standard
 - **Timer:** focus, short break and long break lengths, and how many focus
   sessions come before a long break
 - **Behavior:** auto-start breaks, auto-start focus sessions, chime on/off
@@ -77,7 +104,8 @@ Custom colors), accent color, font, digit weight, size, opacity and corner radiu
   only lets pages play sound after you've interacted with them).
 
 **System**
-- **Layout:** Standard (CPU and RAM cards with history graphs, plus temperature cards) or Compact
+- **Layout:** Standard (CPU and RAM cards with history graphs, plus temperature cards) or Compact.
+  The history graphs can be switched off in Standard
 - **Sensors:** refresh rate, show/hide temperatures, °C or °F, the temperature that turns the
   number amber (red 10° later), and the LibreHardwareMonitor port
 - CPU usage is the average across all cores, like Task Manager. The first reading after
@@ -143,6 +171,30 @@ Custom colors), accent color, font, digit weight, size, opacity and corner radiu
 - **Between seasons:** after the last race it says "Season finished" until the next calendar is published.
 - Needs an internet connection the first time. Nothing personal is sent, it only downloads the public race calendar.
 
+**Football Scores**
+- **Choose your teams first:** the widget is empty until you do. Open its **Customize** panel in Deskly, search for a team under **Favourite teams** (clubs and national teams) and pick leagues or tournaments from the list under **Favourite leagues** (up to 8 of each).
+- **What it shows:** recent results in a scrollable list (a live match is highlighted and goes first, your teams before league matches) and the next three fixtures with kick-off times in your PC's time zone. The widget says "Data from ESPN".
+- **Customize:** Full or Compact layout, 12h or 24h, how often to check leagues (15 to 240 minutes), live scores on or off, and Notch alerts for goals, kick-off and full time.
+- **What gets downloaded:** only your favourites. Each team's results and fixtures are fetched when you add it and again every few hours, or as soon as one of its matches ends. Leagues load today's matches and the nearest matchdays. While one of your matches is on, its league is checked every minute.
+- **Offline:** the last data is saved and shown with "Offline · X ago". It retries after 1, 2, 5 and then 10 minutes, or press ↻ (at most once every 15 seconds).
+- **About the data:** it comes from ESPN's public feed. No account or key is needed, but it is not an official service and may change or stop working. If it does, the widget shows its last saved scores and an error. Notch alerts need the Notch widget on your desktop.
+
+**Cricket Scores**
+- **Choose your teams first:** the widget is empty until you do. Open its **Customize** panel in Deskly. Under **Favourite teams**, add one of the listed national or IPL teams, or type a name and press **Search**. Under **Favourite series**, pick from the leagues and the series being played now (up to 8 of each).
+- **What it shows:** recent results in a scrollable list (a live match is highlighted and goes first, then your teams) and the next three fixtures with start times in your PC's time zone. The widget says "Data from ESPN".
+- **Customize:** Test, one-day and T20 on or off, Full or Compact layout, 12h or 24h, how often to check (15 to 240 minutes), live scores on or off, and Notch alerts for wickets and fifties and hundreds (match starts, innings breaks and results are off until you switch them on).
+- **What gets downloaded:** only your favourites, a month at a time (last month, this month and next). While one of your matches is on, its series is checked every 20 seconds (every 2 minutes during an innings break, lunch, tea or a rain delay).
+- **Good to know:** ESPN has no permanent id for most tours, so a favourite tour stops showing matches once it is over. Follow the team to keep getting them.
+- **Offline:** the last data is saved and shown with "Offline · X ago". It retries after 1, 2, 5 and then 10 minutes, or press ↻ (at most once every 15 seconds).
+- **About the data:** it comes from ESPN's public feed. No account or key is needed, but it is not an official service and may change or stop working.
+
+**Notch**
+- **What it is:** a black pill at the top-center of your main screen, always on top. Hover over it to open it. It can't be dragged or closed with a right-click; turn it off with its button in the manager.
+- **Music:** shows what is playing in Spotify, your browser, VLC and other players that appear in the Windows media overlay. The expanded notch has previous, play/pause, next and a progress bar. When the track changes it opens for a moment by itself.
+- **Battery and volume:** hover to see the battery level (with time remaining) and a volume slider; click the speaker to mute. The notch also pops up whenever the volume changes. On a desktop PC the battery always reads full and charging, so switch it off in Customize.
+- **Notifications:** only Deskly's own for now (Pomodoro tells the notch when a session ends). Windows notifications are not shown.
+- **Customize:** compact or standard width, music / battery / volume / notifications on or off, the visualizer, the low-battery level and how long pop-ups stay (1 to 10 seconds).
+
 ## 5. Temperatures (optional, but needed for real CPU/GPU temps)
 
 CPU and RAM work out of the box. **Temperatures are different:** Windows doesn't let
@@ -170,8 +222,11 @@ tells you so.
 npm run build
 ```
 
-The installer and executable are created under
-`src-tauri/target/release/bundle/`.
+The setup `.exe` is created under `src-tauri/target/release/bundle/nsis/`, and the
+app itself is `src-tauri/target/release/deskly.exe`.
+
+Earlier builds also produced an `.msi`. If you installed that one, switch **Start
+with Windows** off before uninstalling it, as it leaves the startup entry behind.
 
 ## Troubleshooting
 
@@ -188,10 +243,17 @@ The installer and executable are created under
 | Weather says "Open-Meteo said: ..." | The service rejected the request (for example while it's having issues). Try again later, and check https://status.open-meteo.com. |
 | F1 says "Couldn't reach the F1 schedule service" | Check your connection (and any firewall or proxy). It retries by itself after 1, 2, 5 and then 10 minutes, or press ↻. |
 | F1 says "Season finished" | The season is over and the next calendar isn't published yet. It switches over by itself once it is. |
+| Football says "Add your favourite teams" | Open the widget's Customize panel and add at least one team or league. |
+| Football says "Couldn't reach ESPN" | Check your connection (and any firewall or proxy). It retries by itself after 1, 2, 5 and then 10 minutes, or press ↻. If it keeps failing with a message from ESPN, the feed may have changed. |
+| Football team search finds nothing | Search with just the name (try the English spelling). National teams are listed by country name. Search needs an internet connection. |
+| Cricket says "Add your favourite teams" | Open the widget's Customize panel and add at least one team or series. |
+| Cricket says "Couldn't reach ESPN" or "Some matches couldn't be loaded" | Check your connection. ESPN's feed also fails now and then by itself; the widget retries. |
+| Cricket team search isn't answering | ESPN's search fails from time to time. Use the listed teams, or try again in a minute. |
 | City search finds nothing | Search with just the city name (try the English spelling). Search needs an internet connection. |
-| A pinned widget climbs on top of other windows when clicked | Known Windows quirk, let us know. Untick and retick **Pin to desktop** to reset it. |
+| A pinned widget climbs on top of other windows when clicked | Known Windows quirk, let us know. Click the pin button twice (unpin, then pin again) to reset it. |
 | Win+D (show desktop) hides pinned widgets | Expected: pinned widgets sit behind windows, they aren't part of the desktop itself. |
-| Widget doesn't show after a position change | If you unplug a monitor, Deskly puts the widget back at the default spot on next launch. |
+| Widget is off screen or hard to find | In the Deskly window, open the widget and click the target icon (**Reset position**). It moves to the middle of the screen and is unpinned. |
+| Widget doesn't show after a position change | If you unplug a monitor, Deskly puts the widget back at the default spot (moved inward if the screen is too small for it) on next launch. |
 | First build is slow | Normal. Rust compiles all dependencies once; later runs are much faster. |
 
 ## Where Deskly stores its data

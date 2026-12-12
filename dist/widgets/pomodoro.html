@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <link rel="stylesheet" href="../shared/widget.css" />
+<link rel="stylesheet" href="../shared/widget-themes.css" />
 <style>
   .meta { display: flex; align-items: center; justify-content: center; min-height: 1.6rem; }
   .label { text-align: center; font-size: .8rem; font-weight: 700; letter-spacing: .02em; color: rgb(var(--fg) / .6); }
@@ -151,6 +152,7 @@
       rt = res.rt;
       statusMsg = res.from === "focus" ? "Focus complete" : "Break over";
       chime();
+      WC.notify({ source: "Pomodoro", title: statusMsg, body: res.from === "focus" ? "Time for a break." : "Back to focus." });
       flashDone();
       persist();
       schedule();
@@ -192,7 +194,7 @@
 
     // boot: defaults first so something renders immediately, then load saved state
     applyAppearance(); buildStructure(); schedule();
-    boot = WC.bootstrap({ id: "pomodoro", frame: document.getElementById("frame"), card, onSettings });
+    boot = WC.bootstrap({ id: "pomodoro", onTheme: applyAppearance, frame: document.getElementById("frame"), card, onSettings });
   </script>
 </body>
 </html>

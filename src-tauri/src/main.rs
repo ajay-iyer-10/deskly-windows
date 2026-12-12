@@ -1,5 +1,11 @@
 #![cfg_attr(all(not(debug_assertions), target_os = "windows"), windows_subsystem = "windows")]
 
+mod audio;
+mod autostart;
+mod instance;
+mod links;
+mod media;
+mod placement;
 mod sampler;
 mod temps;
 
@@ -31,7 +37,11 @@ struct WidgetDef {
     title: &'static str,
     url: &'static str,
     size: (f64, f64),     // initial size; the widget resizes itself to fit its content
-    position: (f64, f64), // first-launch position (logical px)
+    position: (f64, f64), // first-launch position (logical px), fitted to the screen
+    // Docked to the top-center of the primary monitor, always on top: never
+    // dragged, never pinned behind other windows, and re-centered after every
+    // resize (the notch). `position` is ignored for these.
+    top_center: bool,
 }
 
 const WIDGETS: &[WidgetDef] = &[
@@ -41,6 +51,7 @@ const WIDGETS: &[WidgetDef] = &[
         url: "widgets/clock.html",
         size: (320.0, 200.0),
         position: (100.0, 100.0),
+        top_center: false,
     },
     WidgetDef {
         id: "pomodoro",
@@ -48,6 +59,7 @@ const WIDGETS: &[WidgetDef] = &[
         url: "widgets/pomodoro.html",
         size: (300.0, 260.0),
         position: (760.0, 100.0),
+        top_center: false,
     },
     WidgetDef {
         id: "system",
@@ -55,6 +67,7 @@ const WIDGETS: &[WidgetDef] = &[
         url: "widgets/system.html",
         size: (360.0, 320.0),
         position: (760.0, 420.0),
+        top_center: false,
     },
     WidgetDef {
         id: "weather",
@@ -62,6 +75,7 @@ const WIDGETS: &[WidgetDef] = &[
         url: "widgets/weather.html",
         size: (420.0, 420.0),
         position: (100.0, 470.0),
+        top_center: false,
     },
     WidgetDef {
         id: "calendar",
@@ -69,6 +83,7 @@ const WIDGETS: &[WidgetDef] = &[
         url: "widgets/calendar.html",
         size: (380.0, 560.0),
         position: (480.0, 520.0),
+        top_center: false,
     },
     WidgetDef {
         id: "sticky-notes",
@@ -76,6 +91,7 @@ const WIDGETS: &[WidgetDef] = &[
         url: "widgets/sticky-notes.html",
         size: (340.0, 400.0),
         position: (1140.0, 100.0),
+        top_center: false,
     },
     WidgetDef {
         id: "todo",
@@ -83,6 +99,7 @@ const WIDGETS: &[WidgetDef] = &[
         url: "widgets/todo.html",
         size: (340.0, 420.0),
         position: (1140.0, 540.0),
+        top_center: false,
     },
     WidgetDef {
         id: "f1",
@@ -90,6 +107,31 @@ const WIDGETS: &[WidgetDef] = &[
         url: "widgets/f1.html",
         size: (360.0, 460.0),
         position: (1500.0, 100.0),
+        top_center: false,
+    },
+    WidgetDef {
+        id: "football",
+        title: "Deskly Football Scores",
+        url: "widgets/football.html",
+        size: (370.0, 500.0),
+        position: (1500.0, 600.0),
+        top_center: false,
+    },
+    WidgetDef {
+        id: "cricket",
+        title: "Deskly Cricket Scores",
+        url: "widgets/cricket.html",
+        size: (370.0, 540.0),
+        position: (420.0, 40.0),
+        top_center: false,
+    },
+    WidgetDef {
+        id: "notch",
+        title: "Deskly Notch",
+        url: "widgets/notch.html",
+        size: (200.0, 40.0),
+        position: (0.0, 0.0),
+        top_center: true,
     },
 ];
 
@@ -120,6 +162,11 @@ struct WidgetState {
 #[serde(default)]
 struct AppState {
     widgets: HashMap<String, WidgetState>,
+    // Auto-start was switched on by default once; after that the user decides.
+    autostart_initialized: bool,
+    // The theme every widget uses unless it picks its own. Owned by the frontend.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    widget_theme: Option<String>,
 
     // Legacy v1 fields (clock only). Read once, moved into widgets["clock"],
     // then never written back.
@@ -269,6 +316,11 @@ fn emit_states(app: &tauri::AppHandle) {
     let _ = app.emit("widget-states", collect_states(app));
 }
 
+// A widget moved or changed size; the manager redraws its miniature desktop.
+fn emit_layout(app: &tauri::AppHandle) {
+    let _ = app.emit_to("main", "widget-layout", ());
+}
+
 // Don't restore a saved position that is off every connected monitor
 // (e.g. an external display that has since been unplugged).
 fn position_is_visible(win: &WebviewWindow, x: i32, y: i32) -> bool {
@@ -283,6 +335,43 @@ fn position_is_visible(win: &WebviewWindow, x: i32, y: i32) -> bool {
         }),
         _ => true,
     }
+}
+
+// Center a top-docked widget (the notch) on the primary monitor's top edge.
+// Works in physical pixels so it is right at any display scaling.
+fn dock_top_center(win: &WebviewWindow) {
+    let monitor = match win.primary_monitor() {
+        Ok(Some(m)) => m,
+        _ => return,
+    };
+    let width = match win.outer_size() {
+        Ok(s) => s.width as i32,
+        Err(_) => return,
+    };
+    let (mp, ms) = (monitor.position(), monitor.size());
+    let x = mp.x + (ms.width as i32 - width) / 2;
+    let _ = win.set_position(tauri::PhysicalPosition::new(x, mp.y));
+}
+
+// Put a widget the user hasn't placed at its first-launch position, moved as far
+// as needed to fit the primary monitor's work area. `size` is in logical px.
+fn auto_place(win: &WebviewWindow, def: &'static WidgetDef, size: (f64, f64)) {
+    let monitor = match win.primary_monitor() {
+        Ok(Some(m)) => m,
+        _ => return,
+    };
+    let scale = monitor.scale_factor();
+    let px = |v: f64| (v * scale).round();
+    let (mp, area) = (monitor.position(), monitor.work_area());
+    let (x, y) = placement::fit(
+        (mp.x + px(def.position.0) as i32, mp.y + px(def.position.1) as i32),
+        (px(size.0) as u32, px(size.1) as u32),
+        (area.position.x, area.position.y),
+        (area.size.width, area.size.height),
+    );
+    // recorded first, so the resulting Moved event isn't saved as the user's choice
+    placement::remember(def.id, (x, y));
+    let _ = win.set_position(tauri::PhysicalPosition::new(x, y));
 }
 
 fn open_widget_window(app: &tauri::AppHandle, def: &'static WidgetDef) {
@@ -300,8 +389,8 @@ fn open_widget_window(app: &tauri::AppHandle, def: &'static WidgetDef) {
         .visible(false)
         .decorations(false)
         .transparent(true)
-        .always_on_top(!saved.pinned)
-        .always_on_bottom(saved.pinned)
+        .always_on_top(def.top_center || !saved.pinned)
+        .always_on_bottom(!def.top_center && saved.pinned)
         .resizable(false)
         .skip_taskbar(true)
         .shadow(false)
@@ -309,10 +398,14 @@ fn open_widget_window(app: &tauri::AppHandle, def: &'static WidgetDef) {
 
     match result {
         Ok(win) => {
-            if let Some((x, y)) = saved.position {
-                if position_is_visible(&win, x, y) {
-                    let _ = win.set_position(tauri::PhysicalPosition::new(x, y));
-                }
+            placement::forget(def.id);
+            let restore = saved.position.filter(|&(x, y)| position_is_visible(&win, x, y));
+            if def.top_center {
+                dock_top_center(&win);
+            } else if let Some((x, y)) = restore {
+                let _ = win.set_position(tauri::PhysicalPosition::new(x, y));
+            } else {
+                auto_place(&win, def, def.size);
             }
 
             // Remember where the widget was dropped (saved 400ms after the last move).
@@ -327,8 +420,13 @@ fn open_widget_window(app: &tauri::AppHandle, def: &'static WidgetDef) {
                     let app = app_for_events.clone();
                     std::thread::spawn(move || {
                         std::thread::sleep(Duration::from_millis(400));
-                        if generation.load(Ordering::SeqCst) == mine {
+                        // automatic placement isn't saved; only where the user put it
+                        if generation.load(Ordering::SeqCst) == mine && !placement::is_auto_placed(id, (x, y)) {
+                            placement::forget(id);
                             update_widget(&app, id, |w| w.position = Some((x, y)));
+                        }
+                        if generation.load(Ordering::SeqCst) == mine {
+                            emit_layout(&app);
                         }
                     });
                 }
@@ -380,6 +478,9 @@ async fn set_widget_active(app: tauri::AppHandle, id: String, active: bool) -> R
 #[tauri::command]
 async fn set_widget_pinned(app: tauri::AppHandle, id: String, pinned: bool) -> Result<(), String> {
     let def = def_for(&id)?;
+    if def.top_center {
+        return Ok(()); // the notch always stays on top
+    }
     update_widget(&app, def.id, |w| w.pinned = pinned);
     if let Some(win) = app.get_webview_window(def.id) {
         // clear one flag before setting the other so they never fight
@@ -395,10 +496,54 @@ async fn set_widget_pinned(app: tauri::AppHandle, id: String, pinned: bool) -> R
     Ok(())
 }
 
+// Bring a lost widget back: the middle of the screen the manager is on. It is
+// unpinned too, or other windows could still hide it.
+#[tauri::command]
+async fn reset_widget_position(app: tauri::AppHandle, id: String) -> Result<(), String> {
+    let def = def_for(&id)?;
+    if def.top_center {
+        return Ok(()); // the notch is always docked
+    }
+    let win = app.get_webview_window(def.id).ok_or("widget is not on the desktop")?;
+    let monitor = app
+        .get_webview_window("main")
+        .and_then(|m| m.current_monitor().ok().flatten())
+        .or_else(|| win.primary_monitor().ok().flatten())
+        .ok_or("no monitor found")?;
+
+    // the widget may be coming from a screen with different scaling
+    let size = win.outer_size().map_err(|e| e.to_string())?;
+    let scale = monitor.scale_factor() / win.scale_factor().map_err(|e| e.to_string())?;
+    let px = |v: u32| (f64::from(v) * scale).round() as u32;
+    let area = monitor.work_area();
+    let (x, y) = placement::center(
+        (px(size.width), px(size.height)),
+        (area.position.x, area.position.y),
+        (area.size.width, area.size.height),
+    );
+
+    placement::forget(def.id);
+    let _ = win.show();
+    win.set_position(tauri::PhysicalPosition::new(x, y)).map_err(|e| e.to_string())?;
+    update_widget(&app, def.id, |w| w.position = Some((x, y)));
+    set_widget_pinned(app, id, false).await // also puts it on top
+}
+
 #[tauri::command]
 async fn get_widget_settings(app: tauri::AppHandle, id: String) -> Result<Value, String> {
     let def = def_for(&id)?;
     Ok(read_widget(&app, def.id).settings.unwrap_or_else(|| json!({})))
+}
+
+#[tauri::command]
+async fn get_widget_theme(app: tauri::AppHandle) -> Option<String> {
+    update_state(&app, |s| s.widget_theme.clone())
+}
+
+#[tauri::command]
+async fn set_widget_theme(app: tauri::AppHandle, theme: String) {
+    update_state(&app, |s| s.widget_theme = Some(theme.clone()));
+    let _ = app.emit("widget-theme", theme);
 }
 
 // Merge a partial change into the saved settings, then tell every window.
@@ -440,9 +585,98 @@ async fn resize_widget(app: tauri::AppHandle, id: String, width: f64, height: f6
     if let Some(w) = app.get_webview_window(def.id) {
         let width = width.clamp(60.0, 3000.0);
         let height = height.clamp(40.0, 3000.0);
+        // checked before resizing: has the user moved it since it was auto-placed?
+        let refit = w.outer_position().is_ok_and(|p| placement::is_auto_placed(def.id, (p.x, p.y)));
         let _ = w.set_size(tauri::LogicalSize::new(width, height));
+        if def.top_center {
+            dock_top_center(&w); // growing/shrinking must keep it centered
+        } else if refit {
+            auto_place(&w, def, (width, height)); // the real size may not fit where it was
+        }
         let _ = w.show();
+        emit_layout(&app);
     }
+    Ok(())
+}
+
+// ---------------------------------------------------------------------------
+// The manager's miniature desktop
+// ---------------------------------------------------------------------------
+// Everything is in physical pixels, as Windows reports it.
+
+#[derive(Serialize)]
+struct Rect {
+    x: i32,
+    y: i32,
+    width: u32,
+    height: u32,
+}
+
+#[derive(Serialize)]
+struct PlacedWidget {
+    id: &'static str,
+    x: i32,
+    y: i32,
+    width: u32,
+    height: u32,
+}
+
+#[derive(Serialize)]
+struct Layout {
+    area: Rect, // work area of the screen the manager is on
+    widgets: Vec<PlacedWidget>,
+}
+
+#[tauri::command]
+async fn get_widget_layout(app: tauri::AppHandle) -> Result<Layout, String> {
+    let main = app.get_webview_window("main").ok_or("no manager window")?;
+    let monitor = main
+        .current_monitor()
+        .ok()
+        .flatten()
+        .or_else(|| main.primary_monitor().ok().flatten())
+        .ok_or("no monitor found")?;
+    let area = monitor.work_area();
+    let widgets = WIDGETS
+        .iter()
+        .filter_map(|d| {
+            let win = app.get_webview_window(d.id)?;
+            let (p, s) = (win.outer_position().ok()?, win.outer_size().ok()?);
+            Some(PlacedWidget { id: d.id, x: p.x, y: p.y, width: s.width, height: s.height })
+        })
+        .collect();
+    Ok(Layout {
+        area: Rect { x: area.position.x, y: area.position.y, width: area.size.width, height: area.size.height },
+        widgets,
+    })
+}
+
+// A widget dragged in the miniature. It is kept inside the screen it lands on.
+#[tauri::command]
+async fn move_widget(app: tauri::AppHandle, id: String, x: i32, y: i32) -> Result<(), String> {
+    let def = def_for(&id)?;
+    if def.top_center {
+        return Ok(()); // the notch is always docked
+    }
+    let win = app.get_webview_window(def.id).ok_or("widget is not on the desktop")?;
+    let size = win.outer_size().map_err(|e| e.to_string())?;
+    let monitor = app
+        .get_webview_window("main")
+        .and_then(|m| m.current_monitor().ok().flatten())
+        .or_else(|| win.primary_monitor().ok().flatten())
+        .ok_or("no monitor found")?;
+    let area = monitor.work_area();
+    let (x, y) = placement::fit(
+        (x, y),
+        (size.width, size.height),
+        (area.position.x, area.position.y),
+        (area.size.width, area.size.height),
+    );
+
+    placement::forget(def.id);
+    win.set_position(tauri::PhysicalPosition::new(x, y)).map_err(|e| e.to_string())?;
+    update_widget(&app, def.id, |w| w.position = Some((x, y)));
+    emit_layout(&app);
     Ok(())
 }
 
@@ -456,9 +690,126 @@ async fn get_system_stats(
     Ok(sampler.sample(lhm_port.unwrap_or(sampler::DEFAULT_LHM_PORT)))
 }
 
+// ---------------------------------------------------------------------------
+// Notch: now-playing, media keys and system volume
+// ---------------------------------------------------------------------------
+// The Windows media/audio APIs block, so they run on the blocking pool and the
+// commands stay `async`.
+
+async fn blocking<T: Send + 'static>(f: impl FnOnce() -> Result<T, String> + Send + 'static) -> Result<T, String> {
+    tauri::async_runtime::spawn_blocking(f)
+        .await
+        .map_err(|e| format!("task failed: {e}"))?
+}
+
+// `have_art` is the artwork key the page already holds; see media::MediaInfo.
+#[tauri::command]
+async fn get_media_info(have_art: Option<String>) -> Result<Option<media::MediaInfo>, String> {
+    blocking(move || media::read_current(have_art.as_deref())).await
+}
+
+#[tauri::command]
+async fn media_control(action: String) -> Result<(), String> {
+    blocking(move || media::control(&action)).await
+}
+
+#[tauri::command]
+async fn get_volume() -> Result<audio::VolumeInfo, String> {
+    blocking(audio::get).await
+}
+
+#[tauri::command]
+async fn set_volume(level: f64) -> Result<(), String> {
+    blocking(move || audio::set_level(level)).await
+}
+
+#[tauri::command]
+async fn set_muted(muted: bool) -> Result<(), String> {
+    blocking(move || audio::set_muted(muted)).await
+}
+
+// ---------------------------------------------------------------------------
+// Start with Windows
+// ---------------------------------------------------------------------------
+// Only release builds register themselves: a dev build can't run without the
+// dev server, and must not take over the installed app's startup entry.
+
+#[derive(Serialize)]
+struct AutostartInfo {
+    available: bool,
+    enabled: bool,
+}
+
+fn autostart_info() -> AutostartInfo {
+    AutostartInfo { available: !cfg!(debug_assertions), enabled: autostart::is_enabled() }
+}
+
+fn init_autostart(app: &tauri::AppHandle) {
+    if cfg!(debug_assertions) {
+        return;
+    }
+    let result = if read_state(app).autostart_initialized {
+        autostart::refresh_path()
+    } else {
+        autostart::set_enabled(true).map(|()| update_state(app, |s| s.autostart_initialized = true))
+    };
+    if let Err(e) = result {
+        eprintln!("[deskly] {e}");
+    }
+}
+
+#[tauri::command]
+async fn get_autostart() -> AutostartInfo {
+    autostart_info()
+}
+
+#[tauri::command]
+async fn set_autostart(enabled: bool) -> Result<AutostartInfo, String> {
+    if cfg!(debug_assertions) {
+        return Err("auto-start is only available in the installed app".into());
+    }
+    autostart::set_enabled(enabled)?;
+    Ok(autostart_info())
+}
+
+#[tauri::command]
+async fn open_releases_page() -> Result<(), String> {
+    blocking(links::open_releases).await
+}
+
+// The manager opens wide; shrink and re-centre it on screens too small for that.
+fn fit_manager(app: &tauri::AppHandle) {
+    let Some(win) = app.get_webview_window("main") else { return };
+    let Ok(Some(monitor)) = win.current_monitor() else { return };
+    let (Ok(outer), Ok(inner)) = (win.outer_size(), win.inner_size()) else { return };
+    let area = monitor.work_area().size;
+    if outer.width <= area.width && outer.height <= area.height {
+        return;
+    }
+    // set_size takes the inner size, so leave room for the title bar and borders
+    let width = inner.width.min(area.width.saturating_sub(outer.width - inner.width));
+    let height = inner.height.min(area.height.saturating_sub(outer.height - inner.height));
+    let _ = win.set_size(tauri::PhysicalSize::new(width, height));
+    let _ = win.center();
+}
+
+fn show_manager(app: &tauri::AppHandle) {
+    if let Some(w) = app.get_webview_window("main") {
+        let _ = w.unminimize();
+        let _ = w.show();
+        let _ = w.set_focus();
+    }
+}
+
 fn main() {
+    // launched by Windows at sign-in: stay in the tray
+    let at_startup = std::env::args().any(|a| a == autostart::FLAG);
+    let Some(instance) = instance::claim(at_startup) else {
+        return; // already running
+    };
+
     tauri::Builder::default()
-        .setup(|app| {
+        .setup(move |app| {
             let handle = app.handle().clone();
             app.manage(sampler::Sampler::new());
 
@@ -470,6 +821,16 @@ fn main() {
                 }
             }
 
+            init_autostart(&handle);
+
+            // the manager window starts hidden (tauri.conf.json)
+            fit_manager(&handle);
+            if !at_startup {
+                show_manager(&handle);
+            }
+            let for_requests = handle.clone();
+            instance.on_show_request(move || show_manager(&for_requests));
+
             // --- system tray ---
             let show = MenuItem::with_id(app, "show", "Show Deskly", true, None::<&str>)?;
             let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
@@ -480,12 +841,7 @@ fn main() {
                 .icon(app.default_window_icon().unwrap().clone())
                 .menu(&menu)
                 .on_menu_event(|app, event| match event.id.as_ref() {
-                    "show" => {
-                        if let Some(w) = app.get_webview_window("main") {
-                            let _ = w.show();
-                            let _ = w.set_focus();
-                        }
-                    }
+                    "show" => show_manager(app),
                     "quit" => app.exit(0),
                     _ => {}
                 })
@@ -509,11 +865,24 @@ fn main() {
             get_widget_states,
             set_widget_active,
             set_widget_pinned,
+            reset_widget_position,
+            get_widget_layout,
+            move_widget,
+            open_releases_page,
             get_widget_settings,
+            get_widget_theme,
+            set_widget_theme,
             patch_widget_settings,
             reset_widget_settings,
             resize_widget,
-            get_system_stats
+            get_system_stats,
+            get_media_info,
+            media_control,
+            get_volume,
+            set_volume,
+            set_muted,
+            get_autostart,
+            set_autostart
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

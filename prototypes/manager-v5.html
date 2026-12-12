@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Deskly manager prototype v5: Command</title>
+<!-- PROTOTYPE ONLY. No Tauri calls, fake data, nothing is saved. Open directly in a browser.
+     The bar above the window is for reviewing, not part of the app.
+     URL hash: #compact, #light, #dark, #edit=clock (join with &). -->
+<style>
+@font-face { font-family: "Inter Tight"; font-weight: 500; src: url("../dist/fonts/inter-tight-500.woff2") format("woff2"); }
+@font-face { font-family: "Inter Tight"; font-weight: 700; src: url("../dist/fonts/inter-tight-700.woff2") format("woff2"); }
+@font-face { font-family: "Space Grotesk"; font-weight: 500; src: url("../dist/fonts/space-grotesk-500.woff2") format("woff2"); }
+@font-face { font-family: "Space Grotesk"; font-weight: 700; src: url("../dist/fonts/space-grotesk-700.woff2") format("woff2"); }
+@font-face { font-family: "Manrope"; font-weight: 500; src: url("../dist/fonts/manrope-500.woff2") format("woff2"); }
+@font-face { font-family: "Manrope"; font-weight: 700; src: url("../dist/fonts/manrope-700.woff2") format("woff2"); }
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; min-height: 100%; }
+body { background: #2b2e36; color: #eee; font-family: "Segoe UI", sans-serif; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 12px 12px 24px; }
+
+/* ---------- review bar (not part of the app) ---------- */
+.review { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: center; font-size: 12px; color: #aab; }
+.review button, .review a { background: #3a3e48; color: #eee; border: 0; border-radius: 6px; padding: 5px 10px; font: inherit; cursor: pointer; text-decoration: none; }
+.review button.on, .review a.on { background: #eee; color: #222; }
+.review i { width: 14px; }
+
+/* ---------- the fake app window ---------- */
+.window { width: 1060px; max-width: 100%; height: 720px; border-radius: 10px; overflow: hidden; box-shadow: 0 24px 60px rgb(0 0 0 / .5); display: flex; flex-direction: column; flex: none; }
+.window.compact { width: 440px; }
+.titlebar { background: #202020; color: #ddd; font-size: 12px; padding: 7px 12px; display: flex; justify-content: space-between; flex: none; }
+.app { container: app / size; flex: 1; min-height: 0; position: relative; overflow: hidden; user-select: none; }
+:where(.app) button, :where(.app) input, :where(.app) select { font: inherit; color: inherit; }
+:where(.app) button { cursor: pointer; border: 0; background: none; padding: 0; }
+.app :focus-visible { outline: 2px solid var(--c-accent); outline-offset: 2px; }
+.app svg.i { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.scroller { overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--c-line) transparent; }
+
+/* ---------- widget previews (drawn at real size, then zoomed to fit) ---------- */
+.w { --wbg: 238 238 238; --wfg: 17 17 17; --wac: 17 17 17; --wal: 1; --wr: 22px;
+  width: 220px; flex: none; padding: 16px 18px; border-radius: var(--wr); background: rgb(var(--wbg) / var(--wal)); color: rgb(var(--wfg));
+  border: 1px solid rgb(var(--wfg) / .1); box-shadow: 0 18px 36px -12px rgb(0 0 0 / .45); font: 500 12px/1.4 "Inter Tight", sans-serif; text-align: left; font-variant-numeric: tabular-nums; }
+.w b { font-weight: 700; }
+.w .big { display: block; font-size: 46px; font-weight: 700; line-height: 1.05; letter-spacing: -.02em; }
+.w .dim { color: rgb(var(--wfg) / .55); }
+.w .ac { color: rgb(var(--wac)); }
+.w .r { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.w .bar { height: 5px; border-radius: 9px; background: rgb(var(--wfg) / .13); margin: 4px 0 9px; overflow: hidden; }
+.w .bar i { display: block; height: 100%; background: rgb(var(--wac)); }
+.w .cal { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; font-size: 10px; row-gap: 3px; margin-top: 8px; }
+.w .cal em { font-style: normal; border-radius: 6px; line-height: 18px; }
+.w .cal em.t { background: rgb(var(--wac)); color: rgb(var(--wbg)); font-weight: 700; }
+.w.mid { text-align: center; }
+.w.note { background: rgb(255 226 122 / var(--wal)); color: #322805; }
+.w.pill { width: 250px; border-radius: 99px; padding: 10px 18px; }
+.w .eq { display: flex; gap: 3px; align-items: flex-end; height: 14px; }
+.w .eq i { width: 3px; border-radius: 2px; background: rgb(var(--wac)); }
+.w.compact .x { display: none; }
+
+/* ---------- settings controls, themed per design through --c-* ---------- */
+.fields h3 { margin: 18px 0 4px; font-size: 12px; color: var(--c-muted); font-weight: 700; }
+.fields h3:first-child { margin-top: 4px; }
+.fld { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; min-height: 46px; padding: 8px 0; border-bottom: 1px solid var(--c-line); font-size: 13px; }
+.seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: 99px; background: var(--c-field); }
+.app .seg button { padding: 5px 11px; border-radius: 99px; font-size: 12px; font-weight: 700; color: var(--c-muted); }
+.app .seg button.on { background: var(--c-accent); color: var(--c-on); }
+.app .tog { width: 38px; height: 22px; border-radius: 99px; background: var(--c-field); box-shadow: inset 0 0 0 1px var(--c-line); position: relative; flex: none; }
+.tog::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgb(0 0 0 / .4); transition: transform .15s; }
+.app .tog.on { background: var(--c-accent); }
+.tog.on::after { transform: translateX(16px); }
+.rng { display: flex; align-items: center; gap: 10px; }
+.rng input { width: 140px; accent-color: var(--c-accent); }
+.rng span { width: 42px; text-align: right; color: var(--c-muted); font-size: 12px; }
+.sw { display: flex; gap: 7px; }
+.app .sw button { width: 22px; height: 22px; border-radius: 50%; border: 2px solid transparent; box-shadow: inset 0 0 0 1px rgb(0 0 0 / .2); }
+.app .sw button.on { border-color: var(--c-text); }
+.app .txt { background: var(--c-field); border: 1px solid var(--c-line); border-radius: 9px; padding: 7px 10px; font-size: 13px; min-width: 0; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+.app { --c-bg: #fbfbfa; --c-side: #f2f2ef; --c-text: #16171a; --c-muted: #74767d; --c-line: #e3e3de; --c-field: #e9e9e4; --c-accent: #4b45e5; --c-on: #fff;
+  background: var(--c-bg); color: var(--c-text); font-family: "Inter Tight", sans-serif; display: flex; flex-direction: column; }
+.app.dark { --c-bg: #0e0f11; --c-side: #131417; --c-text: #ececee; --c-muted: #83868f; --c-line: #24262b; --c-field: #1d1f23; --c-accent: #c6f432; --c-on: #15190a; }
+.cmd { display: flex; align-items: center; gap: 12px; padding: 0 18px; height: 58px; border-bottom: 1px solid var(--c-line); flex: none; }
+.cmd input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; font-size: 18px; color: var(--c-text); }
+.cmd .tally { font-size: 12px; color: var(--c-muted); white-space: nowrap; }
+.main { flex: 1; min-height: 0; display: flex; }
+.list { width: 100%; padding: 6px 8px 14px; background: var(--c-side); }
+.grp { padding: 12px 10px 5px; font-size: 11px; font-weight: 700; color: var(--c-muted); }
+.item { display: flex; align-items: center; gap: 11px; padding: 8px 10px; border-radius: 9px; cursor: pointer; font-size: 13.5px; }
+.item .ico { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; background: var(--c-field); flex: none; }
+.item b { flex: 1; min-width: 0; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.item small { display: block; color: var(--c-muted); font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; }
+.item .state { font-size: 11px; color: var(--c-muted); display: flex; align-items: center; gap: 6px; }
+.item .state i { width: 7px; height: 7px; border-radius: 50%; background: var(--c-line); }
+.item.on .state i { background: var(--c-accent); }
+.item.sel { background: var(--c-field); box-shadow: inset 2px 0 0 var(--c-accent); }
+.item.sel .ico { background: var(--c-accent); color: var(--c-on); }
+.detail { display: none; flex: 1; min-width: 0; flex-direction: column; border-left: 1px solid var(--c-line); background: var(--c-bg); }
+.view { flex: none; height: 250px; display: grid; place-items: center; background: radial-gradient(var(--c-line) 1.2px, transparent 1.2px) 0 0 / 18px 18px; border-bottom: 1px solid var(--c-line); position: relative; }
+.view .box { position: absolute; inset: 0; display: grid; place-items: center; }
+.dh { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 18px; border-bottom: 1px solid var(--c-line); }
+.dh h2 { margin: 0; font-size: 17px; flex: 1; }
+.app .btn { border: 1px solid var(--c-line); border-radius: 8px; padding: 6px 10px; font-size: 12.5px; font-weight: 700; display: flex; align-items: center; gap: 7px; }
+.app .btn.main-act { background: var(--c-accent); color: var(--c-on); border-color: transparent; }
+.app .btn.on { border-color: var(--c-accent); }
+kbd { font: 500 10.5px "Cascadia Mono", Consolas, monospace; border: 1px solid currentColor; border-radius: 4px; padding: 0 5px; opacity: .65; }
+.dbody { flex: 1; min-height: 0; padding: 0 18px 20px; }
+.app .closer { display: none; }
+.keys { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; padding: 8px 16px; border-top: 1px solid var(--c-line); font-size: 11.5px; color: var(--c-muted); flex: none; }
+.keys label { margin-left: auto; display: flex; align-items: center; gap: 9px; }
+.none { padding: 40px 10px; text-align: center; color: var(--c-muted); }
+/* narrow: the list is the screen, a widget opens over it */
+.app.open .detail { display: flex; position: absolute; inset: 0; z-index: 4; border: 0; }
+.app .closer { display: flex; }
+@container app (min-width: 760px) {
+  .list { width: 340px; flex: none; }
+  .detail, .app.open .detail { display: flex; position: static; border-left: 1px solid var(--c-line); }
+  .app .closer { display: none; }
+}
+</style>
+</head>
+<body>
+<div class="review"></div>
+<div class="window">
+<div class="titlebar"><span>Deskly</span><span>&#8211; &#9723; &#10005;</span></div>
+<div class="app dark">
+  <div class="cmd" id="cmd"><input id="q" placeholder="Search widgets or type a command" aria-label="Search widgets"><span class="tally" id="tally"></span></div>
+  <div class="main"><div class="list scroller" id="list"></div><div class="detail" id="detail"></div></div>
+  <div class="keys"><span><kbd>↑↓</kbd> choose</span><span><kbd>Enter</kbd> add or remove</span><span><kbd>Ctrl P</kbd> pin</span><span><kbd>Esc</kbd> back</span>
+    <label>Start with Windows <button class="tog on" role="switch" aria-label="Start with Windows" onclick="this.classList.toggle('on')"></button></label></div>
+</div>
+</div>
+<script>
+/* Fake data and helpers for the prototype. Nothing talks to Tauri, nothing is saved. */
+const P = (() => {
+  const $ = (s, r = document) => r.querySelector(s);
+  const el = (html) => { const t = document.createElement("template"); t.innerHTML = html.trim(); return t.content.firstElementChild; };
+  const icon = (d) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+  const I = {
+    search: "M11 5a6 6 0 1 0 0 12a6 6 0 1 0 0-12M20 20l-4.5-4.5", plus: "M12 5v14M5 12h14", check: "M5 12.5l4.5 4.5L19 7",
+    close: "M6 6l12 12M18 6L6 18", back: "M15 6l-6 6 6 6", pin: "M9 4h6l-1 6 3 3H7l3-3zM12 13v7",
+    recenter: "M12 3v4M12 17v4M3 12h4M17 12h4M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8",
+    sliders: "M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4", grid: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z",
+    gear: "M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1",
+    clock: "M12 4a8 8 0 1 0 0 16a8 8 0 1 0 0-16M12 8v4l3 2", pomodoro: "M12 6a7.5 7.5 0 1 0 0 15a7.5 7.5 0 1 0 0-15M12 6V3M9 3h6M12 13.500l3-3",
+    system: "M7 7h10v10H7zM10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4",
+    weather: "M8 18a4 4 0 0 1 0-8a5.5 5.5 0 0 1 10.500 1.500A3.3 3.3 0 0 1 17.500 18z", calendar: "M5 6h14v14H5zM5 10h14M9 3v4M15 3v4",
+    "sticky-notes": "M5 5h14v9l-5 5H5zM14 19v-5h5", todo: "M4 7l2 2 3-4M4 17l2 2 3-4M12 7h8M12 17h8",
+    f1: "M5 21V4M5 4h13l-2.500 4L18 12H5", football: "M12 4a8 8 0 1 0 0 16a8 8 0 1 0 0-16M12 8.500l3.300 2.400-1.300 3.900h-4l-1.300-3.900z",
+    cricket: "M14 4l6 6-8.500 8.500-6-6zM8.500 15.500L4 20M17 17a2 2 0 1 0 .01 0", notch: "M4 5h16M8 5v2a3 3 0 0 0 3 3h2a3 3 0 0 0 3-3V5"
+  };
+  const ic = (name) => icon(I[name]);
+
+  const SWATCH = ["auto", "#00e58c", "#4da3ff", "#b18cff", "#ff7a66", "#ffc14d"];
+  const seg = (key, label, opts) => ({ type: "seg", key, label, opts });
+  const tog = (key, label) => ({ type: "tog", key, label });
+  const layout = (...o) => seg("layout", "Style", o);
+  const full = ["Compact", "Full"], std = ["Compact", "Standard"];
+
+  const cal = Array.from({ length: 31 }, (_, i) => `<em class="${i === 11 ? "t" : ""}">${i + 1}</em>`).join("");
+  const eq = `<span class="eq">${[7, 14, 9, 12].map(h => `<i style="height:${h}px"></i>`).join("")}</span>`;
+
+  // id, name, description, group, preview html, widget fields, on, pinned
+  const defs = [
+    ["clock", "Clock", "Time, date and world cities", "Time", `<span class="big">10:42</span><span class="dim">Saturday, 12 December</span><div class="x r" style="margin-top:12px"><span><b>07:12</b><br><span class="dim">London</span></span><span><b>02:12</b><br><span class="dim">New York</span></span><span><b>14:12</b><br><span class="dim">Tokyo</span></span></div>`,
+      [layout("Compact", "Dashboard"), seg("hours", "Hour format", ["24h", "12h"]), tog("secs", "Show seconds")], true, true],
+    ["pomodoro", "Pomodoro", "Focus timer with breaks and sessions", "Focus", `<b class="ac">Focus</b><span class="big">18:25</span><div class="bar"><i style="width:26%"></i></div><span class="x dim">Session 2 of 4</span>`,
+      [layout(...std), tog("auto", "Auto-start breaks"), tog("chime", "Chime when a session ends")], false, false],
+    ["system", "System", "CPU and RAM usage with temperatures", "Info", `<div class="r"><b>CPU</b><span class="dim">34% · 52°</span></div><div class="bar"><i style="width:34%"></i></div><div class="r"><b>RAM</b><span class="dim">9.8 / 16 GB</span></div><div class="bar"><i style="width:61%"></i></div><div class="x r"><b>GPU</b><span class="dim">48°</span></div>`,
+      [layout(...std), tog("temps", "Show temperatures")], true, false],
+    ["weather", "Weather", "Current conditions, hourly and 5-day forecast", "Info", `<span class="dim">Thane</span><div class="r"><span class="big">28°</span><span class="big ac">☀</span></div><span class="dim">Clear · H 31° L 22°</span><div class="x" style="margin-top:10px">${["Sun 30°/21°", "Mon 29°/22°", "Tue 31°/23°"].map(d => `<div class="r"><span>${d.slice(0, 3)}</span><span class="dim">${d.slice(4)}</span></div>`).join("")}</div>`,
+      [layout(...full), seg("unit", "Temperature", ["°C", "°F"])], true, false],
+    ["calendar", "Calendar", "Month view with your own events", "Focus", `<b style="font-size:15px">December</b><div class="cal"><em></em>${cal}</div><div class="x" style="margin-top:8px"><span class="ac">●</span> Standup <span class="dim">11:00</span></div>`,
+      [layout(...full), seg("week", "Week starts on", ["Mon", "Sun"]), tog("dots", "Event dots")], false, false],
+    ["sticky-notes", "Sticky Notes", "Quick notes that save as you type", "Focus", `<b style="font-size:14px">Groceries</b><br>Oat milk, coffee beans,<br>limes. Call the plumber<br>before Friday.`,
+      [layout(...std)], true, false],
+    ["todo", "To-Do", "Add, tick off and reorder tasks", "Focus", `<div class="r"><b style="font-size:14px">To-Do</b><span class="dim">1 / 3</span></div><div class="bar"><i style="width:33%"></i></div><div class="dim"><span class="ac">☑</span> <s>Send invoice</s></div><div>☐ Book tickets</div><div>☐ Water the plants</div>`,
+      [layout(...std), tog("hideDone", "Hide completed tasks")], false, false],
+    ["f1", "F1 Next Race", "Countdown and session times", "Sport", `<b class="ac">Next race</b><br><b style="font-size:15px">Abu Dhabi Grand Prix</b><br><span class="dim">Yas Marina</span><span class="big">4d 06h</span><div class="x r"><span>Qualifying</span><span class="dim">Sat 19:30</span></div>`,
+      [layout(...full), seg("count", "Count down to", ["Race", "Next session"])], false, false],
+    ["football", "Football Scores", "Your teams, live and upcoming", "Sport", `<b class="ac">Premier League</b><div class="r"><b>ARS</b><span class="big">2–1</span><b>TOT</b></div><span class="dim">67'</span><div class="x r" style="margin-top:8px"><span>CHE v ARS</span><span class="dim">Sun 20:15</span></div>`,
+      [layout(...full), tog("live", "Live scores"), tog("alerts", "Alert in the Notch")], false, false],
+    ["cricket", "Cricket Scores", "Your teams and series, live", "Sport", `<b class="ac">Sri Lanka tour of India</b><div class="r"><b>IND</b><span class="big">142/4</span><b>SL</b></div><span class="dim">Need 27 runs from 22 balls</span><div class="x r" style="margin-top:8px"><span>2nd ODI</span><span class="dim">Tue 13:30</span></div>`,
+      [layout(...full), tog("live", "Live scores"), tog("alerts", "Alert in the Notch")], false, false],
+    ["notch", "Notch", "Music, battery and alerts at the top of the screen", "Info", `<div class="r"><b>Now playing</b>${eq}<span class="x dim">82%</span></div>`,
+      [layout(...std), tog("music", "Music"), tog("battery", "Battery")], true, false]
+  ];
+
+  const widgets = defs.map(([id, name, desc, group, html, own, on, pinned], n) => ({
+    id, name, desc, group, html, own, on, pinned, n: n + 1, docked: id === "notch",
+    s: { layout: own[0].opts[1], hours: "24h", unit: "°C", week: "Mon", count: "Race", temps: true, live: true, alerts: true, music: true, battery: true, dots: true, chime: true,
+         theme: id === "notch" || id === "f1" || id === "cricket" ? "Dark" : "Light", accent: "auto", font: "Inter Tight", scale: 100, opacity: 100, radius: 22 }
+  }));
+  const defaults = Object.fromEntries(widgets.map(w => [w.id, { ...w.s }]));
+  const byId = (id) => widgets.find(w => w.id === id);
+
+  const LOOK = [
+    { title: "Appearance", fields: [
+      seg("theme", "Theme", ["Light", "Dark"]), { type: "sw", key: "accent", label: "Accent" },
+      seg("font", "Font", ["Inter Tight", "Space Grotesk", "Manrope"]),
+      { type: "rng", key: "scale", label: "Size", min: 50, max: 200, unit: "%" },
+      { type: "rng", key: "opacity", label: "Opacity", min: 20, max: 100, unit: "%" },
+      { type: "rng", key: "radius", label: "Corner radius", min: 0, max: 40, unit: "px" }] }
+  ];
+
+  function preview(w) {
+    const s = w.s, dark = s.theme === "Dark";
+    const n = el(`<div class="w">${w.html}</div>`);
+    if (w.id === "clock" || w.id === "pomodoro") n.classList.add("mid");
+    if (w.id === "sticky-notes") n.classList.add("note");
+    if (w.id === "notch") n.classList.add("pill");
+    if (s.layout === "Compact") n.classList.add("compact");
+    n.style.setProperty("--wbg", dark ? "20 21 24" : "244 244 242");
+    n.style.setProperty("--wfg", dark ? "245 245 245" : "17 17 17");
+    n.style.setProperty("--wac", s.accent === "auto" ? (dark ? "0 229 140" : "17 17 17") : [1, 3, 5].map(i => parseInt(s.accent.slice(i, i + 2), 16)).join(" "));
+    n.style.setProperty("--wal", s.opacity / 100);
+    if (w.id !== "notch") n.style.setProperty("--wr", s.radius + "px");
+    n.style.fontFamily = `"${s.font}", sans-serif`;
+    return n;
+  }
+
+  // zoom each preview so it fills its box without overflowing
+  const watcher = new ResizeObserver(entries => entries.forEach(e => fit(e.target)));
+  function fit(box) {
+    const n = box.firstElementChild;
+    if (!n || !box.clientWidth) return;
+    n.style.zoom = 1;
+    const max = Number(box.dataset.max || 1.6);
+    const z = Math.min(max, (box.clientWidth - 24) / n.offsetWidth, (box.clientHeight - 24) / n.offsetHeight);
+    n.style.zoom = Math.max(.2, z) * (box.dataset.sized ? byId(box.dataset.sized).s.scale / 100 : 1);
+  }
+  function mount(box, w) { box.dataset.w = w.id; box.replaceChildren(preview(w)); watcher.observe(box); fit(box); }
+  function repaint(w) { document.querySelectorAll(`[data-w="${w.id}"]`).forEach(b => { if (b.classList.contains("real")) b.replaceChildren(sized(w)); else mount(b, w); }); }
+  // a preview at its own size, used on the desktop canvas
+  function sized(w, base = .8) { const n = preview(w); n.style.zoom = base * w.s.scale / 100; return n; }
+
+  function field(w, f) {
+    const row = el(`<div class="fld"><span>${f.label}</span></div>`);
+    const change = (v) => { w.s[f.key] = v; repaint(w); };
+    let c;
+    if (f.type === "seg" || f.type === "sw") {
+      const opts = f.type === "sw" ? SWATCH : f.opts;
+      c = el(`<div class="${f.type}">${opts.map(o => f.type === "sw"
+        ? `<button title="${o}" aria-label="${o}" style="background:${o === "auto" ? "conic-gradient(#eee 50%,#222 0)" : o}"></button>`
+        : `<button>${o}</button>`).join("")}</div>`);
+      const paint = () => [...c.children].forEach((b, i) => b.classList.toggle("on", opts[i] === w.s[f.key]));
+      [...c.children].forEach((b, i) => b.onclick = () => { change(opts[i]); paint(); });
+      paint();
+    } else if (f.type === "tog") {
+      c = el(`<button class="tog${w.s[f.key] ? " on" : ""}" role="switch" aria-checked="${!!w.s[f.key]}" aria-label="${f.label}"></button>`);
+      c.onclick = () => { change(!w.s[f.key]); c.classList.toggle("on", w.s[f.key]); c.setAttribute("aria-checked", w.s[f.key]); };
+    } else {
+      c = el(`<div class="rng"><input type="range" min="${f.min}" max="${f.max}" value="${w.s[f.key]}" aria-label="${f.label}"><span>${w.s[f.key]}${f.unit}</span></div>`);
+      c.firstChild.oninput = (e) => { change(Number(e.target.value)); c.lastChild.textContent = w.s[f.key] + f.unit; };
+    }
+    row.append(c);
+    return row;
+  }
+
+  // the whole settings list for a widget, with a reset button
+  function controls(w) {
+    const box = el(`<div class="fields"></div>`);
+    for (const g of [{ title: "Widget", fields: w.own }, ...LOOK]) {
+      box.append(el(`<h3>${g.title}</h3>`), ...g.fields.map(f => field(w, f)));
+    }
+    const reset = el(`<button style="margin-top:16px;color:var(--c-muted);text-decoration:underline;font-size:12px">Reset to defaults</button>`);
+    reset.onclick = () => { w.s = { ...defaults[w.id] }; repaint(w); box.replaceWith(controls(w)); };
+    box.append(reset);
+    return box;
+  }
+
+  const count = () => widgets.filter(w => w.on).length;
+  const match = (w, q) => (w.name + " " + w.desc + " " + w.group).toLowerCase().includes(q.trim().toLowerCase());
+
+  // review bar: not part of the app. URL hash: #compact, #light, #dark, #edit=clock (join with &)
+  function boot(current, onEdit) {
+    const hash = location.hash.slice(1).split("&");
+    const win = $(".window"), app = $(".app");
+    const bar = $(".review");
+    for (const [file, label] of [["manager-v2.html", "v2 Showroom"], ["manager-v3.html", "v3 Desktop"], ["manager-v4.html", "v4 Deck"], ["manager-v5.html", "v5 Command"], ["manager-v6.html", "v6 Cinema"], ["manager-v7.html", "v7 Poster"]]) {
+      bar.append(el(`<a href="${file}" class="${label.startsWith(current) ? "on" : ""}">${label}</a>`));
+    }
+    bar.append(el("<i></i>"));
+    const flip = (label, target, cls) => {
+      const b = el(`<button>${label}</button>`);
+      b.onclick = () => b.classList.toggle("on", target.classList.toggle(cls));
+      if (target.classList.contains(cls)) b.classList.add("on");
+      bar.append(b);
+    };
+    if (hash.includes("compact")) win.classList.add("compact");
+    if (hash.includes("light")) app.classList.remove("dark");
+    if (hash.includes("dark")) app.classList.add("dark");
+    flip("Compact window (440px)", win, "compact");
+    flip("Dark", app, "dark");
+    const edit = hash.find(h => h.startsWith("edit="));
+    if (edit && byId(edit.slice(5))) onEdit(byId(edit.slice(5)));
+  }
+
+  return { $, el, ic, widgets, byId, preview, sized, mount, repaint, controls, count, match, boot };
+})();
+</script>
+<script>
+let sel = P.widgets[0], q = "";
+const app = P.$(".app");
+P.$("#cmd").insertAdjacentHTML("afterbegin", P.ic("search"));
+const shown = () => {
+  const m = P.widgets.filter(w => P.match(w, q));
+  return [...m.filter(w => w.on), ...m.filter(w => !w.on)];
+};
+function toggle(w) { w.on = !w.on; list(); detail(); }
+function pin(w) { if (w.docked) return; w.pinned = !w.pinned; list(); detail(); }
+function list() {
+  const box = P.$("#list"), items = shown();
+  P.$("#tally").textContent = P.count() + " on desktop";
+  box.innerHTML = items.length ? "" : `<div class="none">Nothing matches “${q.replace(/[<>&]/g, "")}”</div>`;
+  let group;
+  for (const w of items) {
+    const g = w.on ? "On your desktop" : "Available";
+    if (g !== group) box.append(P.el(`<div class="grp">${group = g}</div>`));
+    const it = P.el(`<div class="item${w.on ? " on" : ""}${w === sel ? " sel" : ""}" tabindex="0"><span class="ico">${P.ic(w.id)}</span><b>${w.name}<small>${w.desc}</small></b><span class="state">${w.pinned ? P.ic("pin") : ""}<i></i></span></div>`);
+    it.onclick = () => { sel = w; app.classList.add("open"); list(); detail(); };
+    it.ondblclick = () => toggle(w);
+    box.append(it);
+  }
+  box.querySelector(".sel")?.scrollIntoView({ block: "nearest" });
+}
+function detail() {
+  const d = P.$("#detail"), w = sel;
+  d.innerHTML = `<div class="view"><div class="box" data-max="1.5" data-sized="${w.id}"></div></div><div class="dh"></div><div class="dbody scroller"></div>`;
+  const h = d.querySelector(".dh");
+  const btn = (html, cls, fn) => { const b = P.el(`<button class="btn ${cls}">${html}</button>`); b.onclick = fn; h.append(b); };
+  btn(P.ic("back"), "closer", () => app.classList.remove("open"));
+  h.append(P.el(`<h2>${w.name}</h2>`));
+  if (!w.docked && w.on) btn(P.ic("recenter") + "Reset position", "", () => {});
+  if (!w.docked) btn(P.ic("pin") + (w.pinned ? "Pinned" : "Pin"), w.pinned ? "on" : "", () => pin(w));
+  btn(w.on ? "Remove <kbd>Enter</kbd>" : "Add <kbd>Enter</kbd>", w.on ? "" : "main-act", () => toggle(w));
+  d.querySelector(".dbody").append(P.controls(w));
+  P.mount(d.querySelector(".view .box"), w);
+}
+P.$("#q").oninput = (e) => { q = e.target.value; const s = shown(); if (s.length && !s.includes(sel)) { sel = s[0]; detail(); } list(); };
+document.addEventListener("keydown", (e) => {
+  const s = shown(), i = s.indexOf(sel);
+  if (e.key === "Escape") { app.classList.remove("open"); return; }
+  if (e.ctrlKey && e.key.toLowerCase() === "p") { e.preventDefault(); pin(sel); return; }
+  if (e.target.closest && e.target.closest(".dbody, .dh, .keys, .review")) return;
+  if ((e.key === "ArrowDown" || e.key === "ArrowUp") && s.length) {
+    e.preventDefault();
+    sel = s[(i + (e.key === "ArrowDown" ? 1 : s.length - 1)) % s.length];
+    list(); detail();
+  } else if (e.key === "Enter" && i >= 0) { e.preventDefault(); toggle(sel); }
+});
+list(); detail();
+P.boot("v5", (w) => { sel = w; app.classList.add("open"); list(); detail(); });
+</script>
+</body>
+</html>

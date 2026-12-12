@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <link rel="stylesheet" href="../shared/widget.css" />
+<link rel="stylesheet" href="../shared/widget-themes.css" />
 <style>
   .meta { display: flex; align-items: center; justify-content: space-between; gap: .75rem; min-height: 1.6rem; }
   .card.minimal .meta { justify-content: center; }
@@ -107,7 +108,7 @@
 
     onSettings({});   // defaults first so something renders immediately
     loop();
-    boot = WC.bootstrap({ id: "clock", frame: document.getElementById("frame"), card, onSettings });
+    boot = WC.bootstrap({ id: "clock", onTheme: applyAppearance, frame: document.getElementById("frame"), card, onSettings });
   </script>
 </body>
 </html>

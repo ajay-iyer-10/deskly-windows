@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <link rel="stylesheet" href="../shared/widget.css" />
+<link rel="stylesheet" href="../shared/widget-themes.css" />
 <style>
   .head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; min-height: 1.2rem; }
   .round { font-size: .62rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: rgb(var(--fg) / .55); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
@@ -232,7 +233,7 @@
 
     applyAppearance();
     render();
-    boot = WC.bootstrap({ id: "f1", frame: document.getElementById("frame"), card, onSettings });
+    boot = WC.bootstrap({ id: "f1", onTheme: applyAppearance, frame: document.getElementById("frame"), card, onSettings });
     tick();
   </script>
 </body>

@@ -1,4 +1,5 @@
 {
   "_readme": "Reviewed exceptions to dep-guard.js (see SECURITY.md). Key format: \"npm:name@1.2.3\" or \"cargo:name@1.2.3\" for one version (skips the cooldown, advisory and metadata checks), or \"npm:name\" / \"cargo:name\" to accept a lookalike name. Value: who reviewed it, when, and why. Malware advisories (MAL-*) can never be allowed.",
-  "_example": "npm:some-package@1.2.3"
+  "_example": "npm:some-package@1.2.3",
+  "cargo:serde_json@1.0.157": "Reviewed 2026-12-12 (Claude Code, at the maintainer request): security patch for RUSTSEC-2026-0649/0650/0659, published 2026-12-07 (inside the cooldown). Diffed against 1.0.151: build.rs only writes a versioned private module to OUT_DIR, no network/process code, no new dependencies unless preserve_order is enabled (optional foldhash)."
 }

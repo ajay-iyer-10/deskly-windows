@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <link rel="stylesheet" href="../shared/widget.css" />
+<link rel="stylesheet" href="../shared/widget-themes.css" />
 <style>
   .head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; min-height: 1.2rem; }
   .loc { font-size: .85rem; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
@@ -262,7 +263,7 @@
 
     applyAppearance();
     render();
-    boot = WC.bootstrap({ id: "weather", frame: document.getElementById("frame"), card, onSettings });
+    boot = WC.bootstrap({ id: "weather", onTheme: applyAppearance, frame: document.getElementById("frame"), card, onSettings });
   </script>
 </body>
 </html>
