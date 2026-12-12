@@ -14,7 +14,7 @@ Read [design.md](design.md) and [coding-standards.md](coding-standards.md) befor
 | 1 | `src-tauri/src/main.rs` → `WIDGETS` | `id`, `title` ("Deskly X"), `url` (`widgets/<id>.html`), starting `size`, first-launch `position` that doesn't overlap the others |
 | 2 | `dist/shared/<id>-shared.js` | `DEFAULTS`, `merge()`, `LAYOUT_WIDTH_REM`, and **all** pure logic (no DOM, no timers, no `fetch`) |
 | 3 | `dist/widgets/<id>.html` | The page: render from merged settings, call `WC.bootstrap(...)` last |
-| 4 | `dist/shared/widget-registry.js` + `dist/index.html` | Registry entry (name, description, `merge`, `schema`, `preserve`), add it to `root.WidgetRegistry`, and add a `<script>` tag for `<id>-shared.js` in `index.html` **before** `widget-registry.js`, plus a `<template id="p-<id>">` gallery preview there |
+| 4 | `dist/shared/widget-registry.js` + `dist/index.html` | Registry entry (name, description, `merge`, `schema`, `preserve`), add it to `root.WidgetRegistry`, and add a `<script>` tag for `<id>-shared.js` in `index.html` **before** `widget-registry.js`, plus a `<template id="p-<id>">` preview there, a `META` entry in `manager-shared.js` and an icon in `manager/core.js` |
 
 Then add `tests/<id>.test.js` and `.claude/skills/widget-testing/checklists/<id>.md` (see the `widget-testing` skill). The consistency test (`tests/contract.test.js`) fails until all four places agree.
 
@@ -37,7 +37,7 @@ Then add `tests/<id>.test.js` and `.claude/skills/widget-testing/checklists/<id>
 
 ## New settings field types
 
-The manager builds the Customize panel from `schema`. Existing types: `seg`, `toggle`, `select`, `range`, `text`, `color` (`allowAuto`), `colorpair`, `cities`, `place`, `events-admin`. A new type means a new `case` in `dist/index.html`'s field renderer and a line in the comment at the top of `widget-registry.js`. Prefer the existing types.
+The manager builds the Customize panel from `schema`. Existing types: `seg`, `toggle`, `select`, `range`, `text`, `color` (`allowAuto`), `colorpair`, `cities`, `place`, `events-admin`. A new type means a new `case` in `dist/manager/settings.js`'s field renderer and a line in the comment at the top of `widget-registry.js`. Prefer the existing types.
 
 ## Done checklist
 

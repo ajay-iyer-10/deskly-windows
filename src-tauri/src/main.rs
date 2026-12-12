@@ -312,6 +312,11 @@ fn emit_states(app: &tauri::AppHandle) {
     let _ = app.emit("widget-states", collect_states(app));
 }
 
+// A widget moved or changed size; the manager redraws its miniature desktop.
+fn emit_layout(app: &tauri::AppHandle) {
+    let _ = app.emit_to("main", "widget-layout", ());
+}
+
 // Don't restore a saved position that is off every connected monitor
 // (e.g. an external display that has since been unplugged).
 fn position_is_visible(win: &WebviewWindow, x: i32, y: i32) -> bool {
@@ -415,6 +420,9 @@ fn open_widget_window(app: &tauri::AppHandle, def: &'static WidgetDef) {
                         if generation.load(Ordering::SeqCst) == mine && !placement::is_auto_placed(id, (x, y)) {
                             placement::forget(id);
                             update_widget(&app, id, |w| w.position = Some((x, y)));
+                        }
+                        if generation.load(Ordering::SeqCst) == mine {
+                            emit_layout(&app);
                         }
                     });
                 }
@@ -571,7 +579,89 @@ async fn resize_widget(app: tauri::AppHandle, id: String, width: f64, height: f6
             auto_place(&w, def, (width, height)); // the real size may not fit where it was
         }
         let _ = w.show();
+        emit_layout(&app);
     }
+    Ok(())
+}
+
+// ---------------------------------------------------------------------------
+// The manager's miniature desktop
+// ---------------------------------------------------------------------------
+// Everything is in physical pixels, as Windows reports it.
+
+#[derive(Serialize)]
+struct Rect {
+    x: i32,
+    y: i32,
+    width: u32,
+    height: u32,
+}
+
+#[derive(Serialize)]
+struct PlacedWidget {
+    id: &'static str,
+    x: i32,
+    y: i32,
+    width: u32,
+    height: u32,
+}
+
+#[derive(Serialize)]
+struct Layout {
+    area: Rect, // work area of the screen the manager is on
+    widgets: Vec<PlacedWidget>,
+}
+
+#[tauri::command]
+async fn get_widget_layout(app: tauri::AppHandle) -> Result<Layout, String> {
+    let main = app.get_webview_window("main").ok_or("no manager window")?;
+    let monitor = main
+        .current_monitor()
+        .ok()
+        .flatten()
+        .or_else(|| main.primary_monitor().ok().flatten())
+        .ok_or("no monitor found")?;
+    let area = monitor.work_area();
+    let widgets = WIDGETS
+        .iter()
+        .filter_map(|d| {
+            let win = app.get_webview_window(d.id)?;
+            let (p, s) = (win.outer_position().ok()?, win.outer_size().ok()?);
+            Some(PlacedWidget { id: d.id, x: p.x, y: p.y, width: s.width, height: s.height })
+        })
+        .collect();
+    Ok(Layout {
+        area: Rect { x: area.position.x, y: area.position.y, width: area.size.width, height: area.size.height },
+        widgets,
+    })
+}
+
+// A widget dragged in the miniature. It is kept inside the screen it lands on.
+#[tauri::command]
+async fn move_widget(app: tauri::AppHandle, id: String, x: i32, y: i32) -> Result<(), String> {
+    let def = def_for(&id)?;
+    if def.top_center {
+        return Ok(()); // the notch is always docked
+    }
+    let win = app.get_webview_window(def.id).ok_or("widget is not on the desktop")?;
+    let size = win.outer_size().map_err(|e| e.to_string())?;
+    let monitor = app
+        .get_webview_window("main")
+        .and_then(|m| m.current_monitor().ok().flatten())
+        .or_else(|| win.primary_monitor().ok().flatten())
+        .ok_or("no monitor found")?;
+    let area = monitor.work_area();
+    let (x, y) = placement::fit(
+        (x, y),
+        (size.width, size.height),
+        (area.position.x, area.position.y),
+        (area.size.width, area.size.height),
+    );
+
+    placement::forget(def.id);
+    win.set_position(tauri::PhysicalPosition::new(x, y)).map_err(|e| e.to_string())?;
+    update_widget(&app, def.id, |w| w.position = Some((x, y)));
+    emit_layout(&app);
     Ok(())
 }
 
@@ -667,6 +757,22 @@ async fn set_autostart(enabled: bool) -> Result<AutostartInfo, String> {
     Ok(autostart_info())
 }
 
+// The manager opens wide; shrink and re-centre it on screens too small for that.
+fn fit_manager(app: &tauri::AppHandle) {
+    let Some(win) = app.get_webview_window("main") else { return };
+    let Ok(Some(monitor)) = win.current_monitor() else { return };
+    let (Ok(outer), Ok(inner)) = (win.outer_size(), win.inner_size()) else { return };
+    let area = monitor.work_area().size;
+    if outer.width <= area.width && outer.height <= area.height {
+        return;
+    }
+    // set_size takes the inner size, so leave room for the title bar and borders
+    let width = inner.width.min(area.width.saturating_sub(outer.width - inner.width));
+    let height = inner.height.min(area.height.saturating_sub(outer.height - inner.height));
+    let _ = win.set_size(tauri::PhysicalSize::new(width, height));
+    let _ = win.center();
+}
+
 fn show_manager(app: &tauri::AppHandle) {
     if let Some(w) = app.get_webview_window("main") {
         let _ = w.unminimize();
@@ -698,6 +804,7 @@ fn main() {
             init_autostart(&handle);
 
             // the manager window starts hidden (tauri.conf.json)
+            fit_manager(&handle);
             if !at_startup {
                 show_manager(&handle);
             }
@@ -739,6 +846,8 @@ fn main() {
             set_widget_active,
             set_widget_pinned,
             reset_widget_position,
+            get_widget_layout,
+            move_widget,
             get_widget_settings,
             patch_widget_settings,
             reset_widget_settings,

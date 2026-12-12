@@ -16,14 +16,15 @@ shipping a full browser for every widget.
 
 - **Free and open source** — MIT licensed, no ads, no accounts, no analytics or tracking
 - **Frameless widgets** with a clean, modern look
-- **Widget gallery** — preview, search, add and customize every widget from one window, in light or dark to match Windows
+- **One window for everything** — preview, search, add and customize every widget, in light or dark to match Windows
+- **Six manager themes** — Desktop (the default: a miniature of your screen where you drag widgets into place), Showroom, Deck, Command, Cinema and Poster. Switch under the gear button
 - **Pin to desktop** — keep any widget behind your other windows instead of on top
 - **Highly customizable** — layouts, themes, fonts, colors, size, opacity and more, with live preview
 - **Drag anywhere** — move widgets with the mouse, right-click to close
 - **Tray-first** — close the manager window and your widgets keep running
-- **Starts with Windows** — the installed app opens quietly in the tray when you sign in; switch it off at the bottom of the Deskly window
+- **Starts with Windows** — the installed app opens quietly in the tray when you sign in; switch it off in Deskly's settings (the gear button)
 - **Remembers your setup** — active widgets, settings, pin state and positions come back on next launch
-- **Reset position** — bring a lost widget back to the middle of the screen from its card in the manager
+- **Reset position** — bring a lost widget back to the middle of the screen with the target button in the manager
 - **Mostly offline** — fonts are bundled and every widget works without a network except Weather, F1 Next Race, Football Scores and Cricket Scores, which keep showing their last data when you're offline
 - **Web-tech widgets** — each widget is plain HTML, CSS and JavaScript, so
   they are easy to build and restyle
@@ -194,13 +195,17 @@ deskly-windows/
 ├─ tests/                     # Node tests (node:test, no dependencies)
 ├─ prototypes/                # Standalone HTML mock-ups of UI changes, never loaded by the app
 ├─ dist/
-│  ├─ index.html              # Deskly manager window (gallery + Customize, generated from widget schemas)
+│  ├─ index.html              # Deskly manager window: sample previews and script loading
+│  ├─ manager/
+│  │  ├─ core.js              # Widget state, previews, app settings, theme switching
+│  │  ├─ settings.js          # Customize panel, generated from widget schemas
+│  │  └─ themes/              # One .js + .css per manager theme
 │  ├─ shared/
 │  │  ├─ common.js            # Fonts, themes, appearance, shared widget boot logic
 │  │  ├─ widget.css           # Shared widget look (card, pills, buttons, big numbers)
 │  │  ├─ widget-registry.js   # Every widget's name + settings schema
-│  │  ├─ manager.css          # Manager window look
-│  │  ├─ manager-shared.js    # Gallery filtering, Customize tabs, preview appearance
+│  │  ├─ manager.css          # Previews, Customize panel and settings dialog
+│  │  ├─ manager-shared.js    # Filtering, preview sizing, themes, desktop miniature
 │  │  ├─ clock-shared.js      # Clock defaults, time zones, formatting
 │  │  ├─ pomodoro-shared.js   # Pomodoro defaults and timer state machine
 │  │  ├─ system-shared.js     # System widget defaults, units, severity, sparklines
@@ -259,7 +264,8 @@ so a new widget is four small pieces:
    fields: segmented controls, toggles, sliders, selects, colors, text). Deskly
    builds the Customize panel from it, including the shared appearance section.
    In `index.html`, load `<id>-shared.js` before `widget-registry.js` and add a
-   small sample preview (`<template id="p-<id>">`) for the widget's gallery card.
+   small sample preview (`<template id="p-<id>">`). In `dist/shared/manager-shared.js`,
+   give it a group and colors in `META`, and add its icon to `dist/manager/core.js`.
 
 Run `npm test` to check the wiring. A starter template is in
 `.claude/skills/widget-authoring/template/`.
@@ -281,7 +287,7 @@ offline, ignore `cache` when deciding whether settings changed, and back off aft
 - [x] Per-widget settings with live preview
 - [x] Generic widget registry
 - [x] Pin to desktop
-- [x] Redesigned manager: widget gallery with previews, search and light theme
+- [x] Redesigned manager: six themes with live previews, light and dark
 - [x] System widget: CPU, RAM and temperatures
 - [x] Calendar widget with events
 - [ ] Calendar: reminders, multi-day events, import/export (.ics)

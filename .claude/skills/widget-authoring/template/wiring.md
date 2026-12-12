@@ -45,8 +45,15 @@
 ```html
 <script src="shared/example-shared.js"></script>   <!-- before shared/widget-registry.js -->
 
-<!-- gallery card preview, next to the other p-<id> templates -->
-<template id="p-example"><div class="w center"><b class="big">42</b><span class="dim">Sample</span></div></template>
+<!-- preview, next to the other p-<id> templates. Class "x" hides a part in compact layouts -->
+<template id="p-example"><div class="w mid"><b class="big">42</b><span class="x dim">Sample</span></div></template>
+```
+
+## `dist/shared/manager-shared.js` and `dist/manager/core.js`
+
+```js
+"example": { group: "Info", hue: 180, color: "#7fd8d0" }   // META in manager-shared.js
+"example": "M12 4a8 8 0 1 0 0 16a8 8 0 1 0 0-16",         // PATHS (24x24 icon) in core.js
 ```
 
 ## `tests/example.test.js`

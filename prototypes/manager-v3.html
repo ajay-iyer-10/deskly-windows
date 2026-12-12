@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Deskly manager prototype v3: Desktop</title>
+<!-- PROTOTYPE ONLY. No Tauri calls, fake data, nothing is saved. Open directly in a browser.
+     The bar above the window is for reviewing, not part of the app.
+     URL hash: #compact, #light, #dark, #edit=clock (join with &). -->
+<style>
+@font-face { font-family: "Inter Tight"; font-weight: 500; src: url("../dist/fonts/inter-tight-500.woff2") format("woff2"); }
+@font-face { font-family: "Inter Tight"; font-weight: 700; src: url("../dist/fonts/inter-tight-700.woff2") format("woff2"); }
+@font-face { font-family: "Space Grotesk"; font-weight: 500; src: url("../dist/fonts/space-grotesk-500.woff2") format("woff2"); }
+@font-face { font-family: "Space Grotesk"; font-weight: 700; src: url("../dist/fonts/space-grotesk-700.woff2") format("woff2"); }
+@font-face { font-family: "Manrope"; font-weight: 500; src: url("../dist/fonts/manrope-500.woff2") format("woff2"); }
+@font-face { font-family: "Manrope"; font-weight: 700; src: url("../dist/fonts/manrope-700.woff2") format("woff2"); }
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; min-height: 100%; }
+body { background: #2b2e36; color: #eee; font-family: "Segoe UI", sans-serif; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 12px 12px 24px; }
+
+/* ---------- review bar (not part of the app) ---------- */
+.review { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: center; font-size: 12px; color: #aab; }
+.review button, .review a { background: #3a3e48; color: #eee; border: 0; border-radius: 6px; padding: 5px 10px; font: inherit; cursor: pointer; text-decoration: none; }
+.review button.on, .review a.on { background: #eee; color: #222; }
+.review i { width: 14px; }
+
+/* ---------- the fake app window ---------- */
+.window { width: 1060px; max-width: 100%; height: 720px; border-radius: 10px; overflow: hidden; box-shadow: 0 24px 60px rgb(0 0 0 / .5); display: flex; flex-direction: column; flex: none; }
+.window.compact { width: 440px; }
+.titlebar { background: #202020; color: #ddd; font-size: 12px; padding: 7px 12px; display: flex; justify-content: space-between; flex: none; }
+.app { container: app / size; flex: 1; min-height: 0; position: relative; overflow: hidden; user-select: none; }
+:where(.app) button, :where(.app) input, :where(.app) select { font: inherit; color: inherit; }
+:where(.app) button { cursor: pointer; border: 0; background: none; padding: 0; }
+.app :focus-visible { outline: 2px solid var(--c-accent); outline-offset: 2px; }
+.app svg.i { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.scroller { overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--c-line) transparent; }
+
+/* ---------- widget previews (drawn at real size, then zoomed to fit) ---------- */
+.w { --wbg: 238 238 238; --wfg: 17 17 17; --wac: 17 17 17; --wal: 1; --wr: 22px;
+  width: 220px; flex: none; padding: 16px 18px; border-radius: var(--wr); background: rgb(var(--wbg) / var(--wal)); color: rgb(var(--wfg));
+  border: 1px solid rgb(var(--wfg) / .1); box-shadow: 0 18px 36px -12px rgb(0 0 0 / .45); font: 500 12px/1.4 "Inter Tight", sans-serif; text-align: left; font-variant-numeric: tabular-nums; }
+.w b { font-weight: 700; }
+.w .big { display: block; font-size: 46px; font-weight: 700; line-height: 1.05; letter-spacing: -.02em; }
+.w .dim { color: rgb(var(--wfg) / .55); }
+.w .ac { color: rgb(var(--wac)); }
+.w .r { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.w .bar { height: 5px; border-radius: 9px; background: rgb(var(--wfg) / .13); margin: 4px 0 9px; overflow: hidden; }
+.w .bar i { display: block; height: 100%; background: rgb(var(--wac)); }
+.w .cal { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; font-size: 10px; row-gap: 3px; margin-top: 8px; }
+.w .cal em { font-style: normal; border-radius: 6px; line-height: 18px; }
+.w .cal em.t { background: rgb(var(--wac)); color: rgb(var(--wbg)); font-weight: 700; }
+.w.mid { text-align: center; }
+.w.note { background: rgb(255 226 122 / var(--wal)); color: #322805; }
+.w.pill { width: 250px; border-radius: 99px; padding: 10px 18px; }
+.w .eq { display: flex; gap: 3px; align-items: flex-end; height: 14px; }
+.w .eq i { width: 3px; border-radius: 2px; background: rgb(var(--wac)); }
+.w.compact .x { display: none; }
+
+/* ---------- settings controls, themed per design through --c-* ---------- */
+.fields h3 { margin: 18px 0 4px; font-size: 12px; color: var(--c-muted); font-weight: 700; }
+.fields h3:first-child { margin-top: 4px; }
+.fld { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; min-height: 46px; padding: 8px 0; border-bottom: 1px solid var(--c-line); font-size: 13px; }
+.seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: 99px; background: var(--c-field); }
+.app .seg button { padding: 5px 11px; border-radius: 99px; font-size: 12px; font-weight: 700; color: var(--c-muted); }
+.app .seg button.on { background: var(--c-accent); color: var(--c-on); }
+.app .tog { width: 38px; height: 22px; border-radius: 99px; background: var(--c-field); box-shadow: inset 0 0 0 1px var(--c-line); position: relative; flex: none; }
+.tog::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgb(0 0 0 / .4); transition: transform .15s; }
+.app .tog.on { background: var(--c-accent); }
+.tog.on::after { transform: translateX(16px); }
+.rng { display: flex; align-items: center; gap: 10px; }
+.rng input { width: 140px; accent-color: var(--c-accent); }
+.rng span { width: 42px; text-align: right; color: var(--c-muted); font-size: 12px; }
+.sw { display: flex; gap: 7px; }
+.app .sw button { width: 22px; height: 22px; border-radius: 50%; border: 2px solid transparent; box-shadow: inset 0 0 0 1px rgb(0 0 0 / .2); }
+.app .sw button.on { border-color: var(--c-text); }
+.app .txt { background: var(--c-field); border: 1px solid var(--c-line); border-radius: 9px; padding: 7px 10px; font-size: 13px; min-width: 0; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+.app { --c-text: #0f1520; --c-muted: #56627a; --c-line: rgb(20 30 60 / .13); --c-field: rgb(20 30 60 / .08); --c-accent: #2f5bff; --c-on: #fff; --glass: rgb(255 255 255 / .72);
+  color: var(--c-text); font-family: "Manrope", sans-serif;
+  background: radial-gradient(120% 80% at 15% 0%, #ffd9b8 0, transparent 55%), radial-gradient(100% 90% at 95% 15%, #b9c9ff 0, transparent 60%), linear-gradient(180deg, #e9e4f5, #cdd9ef); }
+.app.dark { --c-text: #eef1fa; --c-muted: #9aa5c2; --c-line: rgb(200 215 255 / .13); --c-field: rgb(200 215 255 / .1); --c-accent: #7c96ff; --c-on: #0a0f22; --glass: rgb(20 24 40 / .72);
+  background: radial-gradient(120% 80% at 15% 0%, #4a2a55 0, transparent 55%), radial-gradient(100% 90% at 95% 15%, #15376b 0, transparent 60%), linear-gradient(180deg, #0d1022, #141a33); }
+.hills { position: absolute; inset: auto 0 0; width: 100%; height: 46%; pointer-events: none; }
+.glass { background: var(--glass); backdrop-filter: blur(24px) saturate(1.4); border: 1px solid var(--c-line); box-shadow: 0 16px 40px -16px rgb(10 15 40 / .45); }
+.top { position: absolute; left: 12px; right: 12px; top: 12px; display: flex; justify-content: space-between; gap: 8px; z-index: 3; }
+.chip { border-radius: 99px; padding: 8px 15px; font-size: 12.5px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+.app button.chip { background: var(--glass); border: 1px solid var(--c-line); }
+.chip .dot { width: 7px; height: 7px; border-radius: 50%; background: #19c37d; }
+.pop { position: absolute; right: 12px; top: 58px; width: 270px; border-radius: 16px; padding: 14px 16px; z-index: 6; font-size: 13px; }
+.pop .r { display: flex; justify-content: space-between; align-items: center; font-weight: 700; }
+.pop p { margin: 10px 0 0; color: var(--c-muted); font-size: 12px; }
+
+/* the desktop canvas */
+#canvas { position: absolute; left: 0; right: 0; top: 56px; bottom: 98px; }
+.placed { position: absolute; cursor: grab; touch-action: none; border-radius: 26px; }
+.placed:active { cursor: grabbing; }
+.placed.sel { outline: 2px solid var(--c-accent); outline-offset: 6px; }
+.placed .flag { position: absolute; right: -6px; top: -8px; background: var(--c-accent); color: var(--c-on); width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; z-index: 1; }
+.placed .flag svg.i { width: 12px; height: 12px; }
+.hint { position: absolute; left: 0; right: 0; bottom: 4px; text-align: center; font-size: 11.5px; color: var(--c-muted); pointer-events: none; }
+.compact .placed { zoom: .72; }
+
+/* dock */
+.dock { position: absolute; left: 50%; transform: translateX(-50%); bottom: 14px; max-width: calc(100% - 24px); border-radius: 22px; padding: 9px; display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; z-index: 3; }
+.app .dock button { position: relative; width: 50px; height: 56px; border-radius: 14px; display: grid; place-items: center; align-content: center; flex: none; color: var(--c-muted); transition: transform .15s, background .15s; }
+.app .dock button:hover { transform: translateY(-4px); background: var(--c-field); color: var(--c-text); }
+.app .dock button.on { color: var(--c-text); }
+.dock button.on::after { content: ""; position: absolute; bottom: 4px; width: 5px; height: 5px; border-radius: 50%; background: var(--c-accent); }
+.app .dock button.sel { background: var(--c-accent); color: var(--c-on); }
+.dock svg.i { width: 23px !important; height: 23px !important; }
+.dock .sep { width: 1px; background: var(--c-line); margin: 6px 4px; flex: none; }
+.tip { position: absolute; bottom: 92px; left: 50%; transform: translateX(-50%); border-radius: 99px; padding: 5px 12px; font-size: 12px; font-weight: 700; white-space: nowrap; pointer-events: none; z-index: 4; }
+
+/* inspector: beside the desktop when wide, a sheet when narrow */
+#insp { position: absolute; left: 8px; right: 8px; bottom: 8px; height: 66%; border-radius: 20px; z-index: 5; display: flex; flex-direction: column; }
+.ih { display: flex; align-items: center; gap: 10px; padding: 14px 16px 10px; }
+.ih b { flex: 1; font-size: 17px; }
+.app .ib { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; background: var(--c-field); flex: none; }
+.app .ib.on { background: var(--c-accent); color: var(--c-on); }
+.ibody { flex: 1; min-height: 0; padding: 0 16px 18px; }
+.mini { height: 130px; display: grid; place-items: center; border-radius: 14px; background: var(--c-field); margin-bottom: 12px; }
+.app .rm { width: 100%; margin-top: 14px; padding: 9px; border-radius: 11px; background: var(--c-field); font-weight: 700; font-size: 13px; }
+@container app (min-width: 760px) {
+  #insp { left: auto; width: 350px; top: 12px; bottom: 12px; right: 12px; height: auto; }
+  .app.editing #canvas { right: 362px; } .app.editing .dock { left: calc(50% - 181px); max-width: calc(100% - 390px); } .app.editing .top { right: 374px; }
+  .mini { display: none; }
+}
+
+/* library: the preview gallery */
+#lib { position: absolute; inset: 0; z-index: 8; padding: 16px 20px 20px; background: var(--glass); backdrop-filter: blur(34px) saturate(1.4); }
+.lh { display: flex; gap: 10px; align-items: center; }
+.lh input { flex: 1; min-width: 0; font-size: 15px !important; border-radius: 99px !important; padding: 10px 18px !important; }
+.shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 18px; padding-top: 18px; }
+.it .box { height: 160px; display: grid; place-items: center; cursor: pointer; }
+.it .l { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.it b { font-size: 13.5px; }
+.app .add { border-radius: 99px; padding: 5px 13px; font-size: 12px; font-weight: 700; background: var(--c-accent); color: var(--c-on); }
+.app .add.on { background: var(--c-field); color: var(--c-text); }
+</style>
+</head>
+<body>
+<div class="review"></div>
+<div class="window">
+<div class="titlebar"><span>Deskly</span><span>&#8211; &#9723; &#10005;</span></div>
+<div class="app">
+  <svg class="hills" viewBox="0 0 1000 300" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M0 150 C180 60 320 210 520 140 S860 60 1000 130 V300 H0Z" fill="#7f8fd0" opacity=".28"/>
+    <path d="M0 230 C220 150 420 280 640 210 S900 180 1000 220 V300 H0Z" fill="#39427e" opacity=".26"/>
+  </svg>
+  <div class="top">
+    <span class="chip glass"><span class="dot"></span><span id="n"></span></span>
+    <span style="flex:1"></span>
+    <button class="chip" id="libBtn"></button>
+    <button class="chip" id="gear" aria-label="App settings"></button>
+  </div>
+  <div class="pop glass" id="pop" hidden>
+    <div class="r">Start with Windows <button class="tog on" role="switch" aria-label="Start with Windows" onclick="this.classList.toggle('on')"></button></div>
+    <p>Closing this window keeps your widgets running. Reopen it from the tray.</p><p>Deskly v0.1.0 · Releases on GitHub</p>
+  </div>
+  <div id="canvas"><div class="hint">Drag a widget to move it on your screen · click to customize</div></div>
+  <div class="tip glass" id="tip" hidden></div>
+  <div class="dock glass" id="dock"></div>
+  <div id="insp" class="glass" hidden></div>
+  <div id="lib" class="scroller" hidden></div>
+</div>
+</div>
+<script>
+/* Fake data and helpers for the prototype. Nothing talks to Tauri, nothing is saved. */
+const P = (() => {
+  const $ = (s, r = document) => r.querySelector(s);
+  const el = (html) => { const t = document.createElement("template"); t.innerHTML = html.trim(); return t.content.firstElementChild; };
+  const icon = (d) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+  const I = {
+    search: "M11 5a6 6 0 1 0 0 12a6 6 0 1 0 0-12M20 20l-4.5-4.5", plus: "M12 5v14M5 12h14", check: "M5 12.5l4.5 4.5L19 7",
+    close: "M6 6l12 12M18 6L6 18", back: "M15 6l-6 6 6 6", pin: "M9 4h6l-1 6 3 3H7l3-3zM12 13v7",
+    recenter: "M12 3v4M12 17v4M3 12h4M17 12h4M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8",
+    sliders: "M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4", grid: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z",
+    gear: "M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1",
+    clock: "M12 4a8 8 0 1 0 0 16a8 8 0 1 0 0-16M12 8v4l3 2", pomodoro: "M12 6a7.5 7.5 0 1 0 0 15a7.5 7.5 0 1 0 0-15M12 6V3M9 3h6M12 13.500l3-3",
+    system: "M7 7h10v10H7zM10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4",
+    weather: "M8 18a4 4 0 0 1 0-8a5.5 5.5 0 0 1 10.500 1.500A3.3 3.3 0 0 1 17.500 18z", calendar: "M5 6h14v14H5zM5 10h14M9 3v4M15 3v4",
+    "sticky-notes": "M5 5h14v9l-5 5H5zM14 19v-5h5", todo: "M4 7l2 2 3-4M4 17l2 2 3-4M12 7h8M12 17h8",
+    f1: "M5 21V4M5 4h13l-2.500 4L18 12H5", football: "M12 4a8 8 0 1 0 0 16a8 8 0 1 0 0-16M12 8.500l3.300 2.400-1.300 3.900h-4l-1.300-3.900z",
+    cricket: "M14 4l6 6-8.500 8.500-6-6zM8.500 15.500L4 20M17 17a2 2 0 1 0 .01 0", notch: "M4 5h16M8 5v2a3 3 0 0 0 3 3h2a3 3 0 0 0 3-3V5"
+  };
+  const ic = (name) => icon(I[name]);
+
+  const SWATCH = ["auto", "#00e58c", "#4da3ff", "#b18cff", "#ff7a66", "#ffc14d"];
+  const seg = (key, label, opts) => ({ type: "seg", key, label, opts });
+  const tog = (key, label) => ({ type: "tog", key, label });
+  const layout = (...o) => seg("layout", "Style", o);
+  const full = ["Compact", "Full"], std = ["Compact", "Standard"];
+
+  const cal = Array.from({ length: 31 }, (_, i) => `<em class="${i === 11 ? "t" : ""}">${i + 1}</em>`).join("");
+  const eq = `<span class="eq">${[7, 14, 9, 12].map(h => `<i style="height:${h}px"></i>`).join("")}</span>`;
+
+  // id, name, description, group, preview html, widget fields, on, pinned
+  const defs = [
+    ["clock", "Clock", "Time, date and world cities", "Time", `<span class="big">10:42</span><span class="dim">Saturday, 12 December</span><div class="x r" style="margin-top:12px"><span><b>07:12</b><br><span class="dim">London</span></span><span><b>02:12</b><br><span class="dim">New York</span></span><span><b>14:12</b><br><span class="dim">Tokyo</span></span></div>`,
+      [layout("Compact", "Dashboard"), seg("hours", "Hour format", ["24h", "12h"]), tog("secs", "Show seconds")], true, true],
+    ["pomodoro", "Pomodoro", "Focus timer with breaks and sessions", "Focus", `<b class="ac">Focus</b><span class="big">18:25</span><div class="bar"><i style="width:26%"></i></div><span class="x dim">Session 2 of 4</span>`,
+      [layout(...std), tog("auto", "Auto-start breaks"), tog("chime", "Chime when a session ends")], false, false],
+    ["system", "System", "CPU and RAM usage with temperatures", "Info", `<div class="r"><b>CPU</b><span class="dim">34% · 52°</span></div><div class="bar"><i style="width:34%"></i></div><div class="r"><b>RAM</b><span class="dim">9.8 / 16 GB</span></div><div class="bar"><i style="width:61%"></i></div><div class="x r"><b>GPU</b><span class="dim">48°</span></div>`,
+      [layout(...std), tog("temps", "Show temperatures")], true, false],
+    ["weather", "Weather", "Current conditions, hourly and 5-day forecast", "Info", `<span class="dim">Thane</span><div class="r"><span class="big">28°</span><span class="big ac">☀</span></div><span class="dim">Clear · H 31° L 22°</span><div class="x" style="margin-top:10px">${["Sun 30°/21°", "Mon 29°/22°", "Tue 31°/23°"].map(d => `<div class="r"><span>${d.slice(0, 3)}</span><span class="dim">${d.slice(4)}</span></div>`).join("")}</div>`,
+      [layout(...full), seg("unit", "Temperature", ["°C", "°F"])], true, false],
+    ["calendar", "Calendar", "Month view with your own events", "Focus", `<b style="font-size:15px">December</b><div class="cal"><em></em>${cal}</div><div class="x" style="margin-top:8px"><span class="ac">●</span> Standup <span class="dim">11:00</span></div>`,
+      [layout(...full), seg("week", "Week starts on", ["Mon", "Sun"]), tog("dots", "Event dots")], false, false],
+    ["sticky-notes", "Sticky Notes", "Quick notes that save as you type", "Focus", `<b style="font-size:14px">Groceries</b><br>Oat milk, coffee beans,<br>limes. Call the plumber<br>before Friday.`,
+      [layout(...std)], true, false],
+    ["todo", "To-Do", "Add, tick off and reorder tasks", "Focus", `<div class="r"><b style="font-size:14px">To-Do</b><span class="dim">1 / 3</span></div><div class="bar"><i style="width:33%"></i></div><div class="dim"><span class="ac">☑</span> <s>Send invoice</s></div><div>☐ Book tickets</div><div>☐ Water the plants</div>`,
+      [layout(...std), tog("hideDone", "Hide completed tasks")], false, false],
+    ["f1", "F1 Next Race", "Countdown and session times", "Sport", `<b class="ac">Next race</b><br><b style="font-size:15px">Abu Dhabi Grand Prix</b><br><span class="dim">Yas Marina</span><span class="big">4d 06h</span><div class="x r"><span>Qualifying</span><span class="dim">Sat 19:30</span></div>`,
+      [layout(...full), seg("count", "Count down to", ["Race", "Next session"])], false, false],
+    ["football", "Football Scores", "Your teams, live and upcoming", "Sport", `<b class="ac">Premier League</b><div class="r"><b>ARS</b><span class="big">2–1</span><b>TOT</b></div><span class="dim">67'</span><div class="x r" style="margin-top:8px"><span>CHE v ARS</span><span class="dim">Sun 20:15</span></div>`,
+      [layout(...full), tog("live", "Live scores"), tog("alerts", "Alert in the Notch")], false, false],
+    ["cricket", "Cricket Scores", "Your teams and series, live", "Sport", `<b class="ac">Sri Lanka tour of India</b><div class="r"><b>IND</b><span class="big">142/4</span><b>SL</b></div><span class="dim">Need 27 runs from 22 balls</span><div class="x r" style="margin-top:8px"><span>2nd ODI</span><span class="dim">Tue 13:30</span></div>`,
+      [layout(...full), tog("live", "Live scores"), tog("alerts", "Alert in the Notch")], false, false],
+    ["notch", "Notch", "Music, battery and alerts at the top of the screen", "Info", `<div class="r"><b>Now playing</b>${eq}<span class="x dim">82%</span></div>`,
+      [layout(...std), tog("music", "Music"), tog("battery", "Battery")], true, false]
+  ];
+
+  const widgets = defs.map(([id, name, desc, group, html, own, on, pinned], n) => ({
+    id, name, desc, group, html, own, on, pinned, n: n + 1, docked: id === "notch",
+    s: { layout: own[0].opts[1], hours: "24h", unit: "°C", week: "Mon", count: "Race", temps: true, live: true, alerts: true, music: true, battery: true, dots: true, chime: true,
+         theme: id === "notch" || id === "f1" || id === "cricket" ? "Dark" : "Light", accent: "auto", font: "Inter Tight", scale: 100, opacity: 100, radius: 22 }
+  }));
+  const defaults = Object.fromEntries(widgets.map(w => [w.id, { ...w.s }]));
+  const byId = (id) => widgets.find(w => w.id === id);
+
+  const LOOK = [
+    { title: "Appearance", fields: [
+      seg("theme", "Theme", ["Light", "Dark"]), { type: "sw", key: "accent", label: "Accent" },
+      seg("font", "Font", ["Inter Tight", "Space Grotesk", "Manrope"]),
+      { type: "rng", key: "scale", label: "Size", min: 50, max: 200, unit: "%" },
+      { type: "rng", key: "opacity", label: "Opacity", min: 20, max: 100, unit: "%" },
+      { type: "rng", key: "radius", label: "Corner radius", min: 0, max: 40, unit: "px" }] }
+  ];
+
+  function preview(w) {
+    const s = w.s, dark = s.theme === "Dark";
+    const n = el(`<div class="w">${w.html}</div>`);
+    if (w.id === "clock" || w.id === "pomodoro") n.classList.add("mid");
+    if (w.id === "sticky-notes") n.classList.add("note");
+    if (w.id === "notch") n.classList.add("pill");
+    if (s.layout === "Compact") n.classList.add("compact");
+    n.style.setProperty("--wbg", dark ? "20 21 24" : "244 244 242");
+    n.style.setProperty("--wfg", dark ? "245 245 245" : "17 17 17");
+    n.style.setProperty("--wac", s.accent === "auto" ? (dark ? "0 229 140" : "17 17 17") : [1, 3, 5].map(i => parseInt(s.accent.slice(i, i + 2), 16)).join(" "));
+    n.style.setProperty("--wal", s.opacity / 100);
+    if (w.id !== "notch") n.style.setProperty("--wr", s.radius + "px");
+    n.style.fontFamily = `"${s.font}", sans-serif`;
+    return n;
+  }
+
+  // zoom each preview so it fills its box without overflowing
+  const watcher = new ResizeObserver(entries => entries.forEach(e => fit(e.target)));
+  function fit(box) {
+    const n = box.firstElementChild;
+    if (!n || !box.clientWidth) return;
+    n.style.zoom = 1;
+    const max = Number(box.dataset.max || 1.6);
+    const z = Math.min(max, (box.clientWidth - 24) / n.offsetWidth, (box.clientHeight - 24) / n.offsetHeight);
+    n.style.zoom = Math.max(.2, z) * (box.dataset.sized ? byId(box.dataset.sized).s.scale / 100 : 1);
+  }
+  function mount(box, w) { box.dataset.w = w.id; box.replaceChildren(preview(w)); watcher.observe(box); fit(box); }
+  function repaint(w) { document.querySelectorAll(`[data-w="${w.id}"]`).forEach(b => { if (b.classList.contains("real")) b.replaceChildren(sized(w)); else mount(b, w); }); }
+  // a preview at its own size, used on the desktop canvas
+  function sized(w, base = .8) { const n = preview(w); n.style.zoom = base * w.s.scale / 100; return n; }
+
+  function field(w, f) {
+    const row = el(`<div class="fld"><span>${f.label}</span></div>`);
+    const change = (v) => { w.s[f.key] = v; repaint(w); };
+    let c;
+    if (f.type === "seg" || f.type === "sw") {
+      const opts = f.type === "sw" ? SWATCH : f.opts;
+      c = el(`<div class="${f.type}">${opts.map(o => f.type === "sw"
+        ? `<button title="${o}" aria-label="${o}" style="background:${o === "auto" ? "conic-gradient(#eee 50%,#222 0)" : o}"></button>`
+        : `<button>${o}</button>`).join("")}</div>`);
+      const paint = () => [...c.children].forEach((b, i) => b.classList.toggle("on", opts[i] === w.s[f.key]));
+      [...c.children].forEach((b, i) => b.onclick = () => { change(opts[i]); paint(); });
+      paint();
+    } else if (f.type === "tog") {
+      c = el(`<button class="tog${w.s[f.key] ? " on" : ""}" role="switch" aria-checked="${!!w.s[f.key]}" aria-label="${f.label}"></button>`);
+      c.onclick = () => { change(!w.s[f.key]); c.classList.toggle("on", w.s[f.key]); c.setAttribute("aria-checked", w.s[f.key]); };
+    } else {
+      c = el(`<div class="rng"><input type="range" min="${f.min}" max="${f.max}" value="${w.s[f.key]}" aria-label="${f.label}"><span>${w.s[f.key]}${f.unit}</span></div>`);
+      c.firstChild.oninput = (e) => { change(Number(e.target.value)); c.lastChild.textContent = w.s[f.key] + f.unit; };
+    }
+    row.append(c);
+    return row;
+  }
+
+  // the whole settings list for a widget, with a reset button
+  function controls(w) {
+    const box = el(`<div class="fields"></div>`);
+    for (const g of [{ title: "Widget", fields: w.own }, ...LOOK]) {
+      box.append(el(`<h3>${g.title}</h3>`), ...g.fields.map(f => field(w, f)));
+    }
+    const reset = el(`<button style="margin-top:16px;color:var(--c-muted);text-decoration:underline;font-size:12px">Reset to defaults</button>`);
+    reset.onclick = () => { w.s = { ...defaults[w.id] }; repaint(w); box.replaceWith(controls(w)); };
+    box.append(reset);
+    return box;
+  }
+
+  const count = () => widgets.filter(w => w.on).length;
+  const match = (w, q) => (w.name + " " + w.desc + " " + w.group).toLowerCase().includes(q.trim().toLowerCase());
+
+  // review bar: not part of the app. URL hash: #compact, #light, #dark, #edit=clock (join with &)
+  function boot(current, onEdit) {
+    const hash = location.hash.slice(1).split("&");
+    const win = $(".window"), app = $(".app");
+    const bar = $(".review");
+    for (const [file, label] of [["manager-v2.html", "v2 Showroom"], ["manager-v3.html", "v3 Desktop"], ["manager-v4.html", "v4 Deck"], ["manager-v5.html", "v5 Command"], ["manager-v6.html", "v6 Cinema"], ["manager-v7.html", "v7 Poster"]]) {
+      bar.append(el(`<a href="${file}" class="${label.startsWith(current) ? "on" : ""}">${label}</a>`));
+    }
+    bar.append(el("<i></i>"));
+    const flip = (label, target, cls) => {
+      const b = el(`<button>${label}</button>`);
+      b.onclick = () => b.classList.toggle("on", target.classList.toggle(cls));
+      if (target.classList.contains(cls)) b.classList.add("on");
+      bar.append(b);
+    };
+    if (hash.includes("compact")) win.classList.add("compact");
+    if (hash.includes("light")) app.classList.remove("dark");
+    if (hash.includes("dark")) app.classList.add("dark");
+    flip("Compact window (440px)", win, "compact");
+    flip("Dark", app, "dark");
+    const edit = hash.find(h => h.startsWith("edit="));
+    if (edit && byId(edit.slice(5))) onEdit(byId(edit.slice(5)));
+  }
+
+  return { $, el, ic, widgets, byId, preview, sized, mount, repaint, controls, count, match, boot };
+})();
+</script>
+<script>
+// positions are fractions of the canvas, standing in for real screen positions
+const POS = { clock: [.04, .06], pomodoro: [.04, .55], system: [.04, .56], weather: [.72, .08], calendar: [.38, .26], "sticky-notes": [.4, .52], todo: [.7, .55], f1: [.38, .04], football: [.22, .34], cricket: [.55, .4], notch: [.38, 0] };
+let sel = null;
+const app = P.$(".app"), canvas = P.$("#canvas");
+P.$("#libBtn").innerHTML = P.ic("grid") + " All widgets";
+P.$("#gear").innerHTML = P.ic("gear");
+function render() {
+  P.$("#n").textContent = P.count() + " on your desktop";
+  canvas.querySelectorAll(".placed").forEach(n => n.remove());
+  for (const w of P.widgets.filter(w => w.on)) {
+    const box = P.el(`<div class="placed${sel === w ? " sel" : ""}" tabindex="0" aria-label="${w.name}"><div class="real" data-w="${w.id}"></div></div>`);
+    box.firstChild.append(P.sized(w));
+    if (w.pinned) box.append(P.el(`<span class="flag" title="Pinned">${P.ic("pin")}</span>`));
+    const [x, y] = POS[w.id];
+    box.style.left = x * 100 + "%"; box.style.top = y * 100 + "%";
+    drag(box, w);
+    canvas.append(box);
+    // keep it on screen when the window is narrow
+    const over = box.getBoundingClientRect().right - (canvas.getBoundingClientRect().right - 8);
+    if (over > 0) box.style.left = `calc(${x * 100}% - ${over / (box.currentCSSZoom || 1)}px)`;
+  }
+  const dock = P.$("#dock");
+  dock.innerHTML = "";
+  for (const w of P.widgets) {
+    const b = P.el(`<button class="${w.on ? "on" : ""}${sel === w ? " sel" : ""}" aria-label="${w.name}">${P.ic(w.id)}</button>`);
+    b.onclick = () => { w.on = true; open(w); };
+    b.onmouseenter = () => { P.$("#tip").textContent = w.on ? w.name : "Add " + w.name; P.$("#tip").hidden = false; };
+    b.onmouseleave = () => P.$("#tip").hidden = true;
+    dock.append(b);
+  }
+}
+function drag(box, w) {
+  box.onkeydown = (e) => { if (e.key === "Enter") open(w); };
+  box.onpointerdown = (e) => {
+    const r = canvas.getBoundingClientRect(), b = box.getBoundingClientRect();
+    const dx = e.clientX - b.left, dy = e.clientY - b.top, sx = e.clientX, sy = e.clientY;
+    let moved = false;
+    box.setPointerCapture(e.pointerId);
+    box.onpointermove = (m) => {
+      if (w.docked || (!moved && Math.hypot(m.clientX - sx, m.clientY - sy) < 5)) return;
+      moved = true;
+      POS[w.id] = [Math.min(.9, Math.max(0, (m.clientX - r.left - dx) / r.width)), Math.min(.9, Math.max(0, (m.clientY - r.top - dy) / r.height))];
+      box.style.left = POS[w.id][0] * 100 + "%"; box.style.top = POS[w.id][1] * 100 + "%";
+    };
+    box.onpointerup = () => { box.onpointermove = null; if (!moved) open(w); };
+  };
+}
+function close() { sel = null; app.classList.remove("editing"); P.$("#insp").hidden = true; render(); }
+function open(w) {
+  sel = w;
+  P.$("#lib").hidden = true; P.$("#pop").hidden = true; P.$("#tip").hidden = true;
+  app.classList.add("editing");
+  const i = P.$("#insp");
+  i.hidden = false;
+  i.innerHTML = `<div class="ih">${P.ic(w.id)}<b>${w.name}</b></div><div class="ibody scroller"><div class="mini" data-max="1"></div></div>`;
+  const head = i.querySelector(".ih");
+  const ib = (name, label, on, fn) => { const b = P.el(`<button class="ib${on ? " on" : ""}" title="${label}" aria-label="${label}">${P.ic(name)}</button>`); b.onclick = fn; head.append(b); };
+  if (!w.docked && w.on) {
+    ib("pin", "Pin to desktop", w.pinned, () => { w.pinned = !w.pinned; open(w); });
+    ib("recenter", "Reset position", false, () => { POS[w.id] = [.38, .3]; render(); });
+  }
+  ib("close", "Close", false, close);
+  const body = i.querySelector(".ibody");
+  const rm = P.el(`<button class="rm">${w.on ? "Remove from desktop" : "Add to desktop"}</button>`);
+  rm.onclick = () => { w.on = !w.on; open(w); };
+  body.append(P.controls(w), rm);
+  P.mount(body.querySelector(".mini"), w);
+  render();
+}
+function library() {
+  const lib = P.$("#lib");
+  lib.hidden = false;
+  lib.innerHTML = `<div class="lh"><input class="txt" placeholder="Search widgets" aria-label="Search widgets"><button class="ib" aria-label="Close">${P.ic("close")}</button></div><div class="shelf"></div>`;
+  const shelf = lib.querySelector(".shelf");
+  const list = (q) => {
+    shelf.innerHTML = "";
+    for (const w of P.widgets.filter(w => P.match(w, q))) {
+      const it = P.el(`<div class="it"><div class="box" data-max="1"></div><div class="l"><b>${w.name}</b><button class="add${w.on ? " on" : ""}">${w.on ? "Remove" : "Add"}</button></div></div>`);
+      it.querySelector(".add").onclick = () => { w.on = !w.on; list(q); render(); };
+      it.querySelector(".box").onclick = () => open(w);
+      shelf.append(it);
+      P.mount(it.querySelector(".box"), w);
+    }
+  };
+  lib.querySelector("input").oninput = (e) => list(e.target.value);
+  lib.querySelector(".ib").onclick = () => lib.hidden = true;
+  list("");
+}
+P.$("#libBtn").onclick = library;
+P.$("#gear").onclick = () => P.$("#pop").hidden = !P.$("#pop").hidden;
+render();
+P.boot("v3", open);
+// re-place the widgets whenever the window changes size
+new ResizeObserver(() => render()).observe(canvas);
+if (location.hash.includes("library")) library();
+</script>
+</body>
+</html>

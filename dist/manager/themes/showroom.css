@@ -1,0 +1,53 @@
+.app.t-showroom {
+  --bg: #f3efe7; --surface: #fff; --raised: #e8e2d6; --line: #ddd6c9; --text: #1b1a17; --muted: #6f695f; --accent: #1b1a17; --on-accent: #f3efe7; --error: #b3321e;
+  --l: 86%; --sat: 46%;
+
+  .serif { font-family: "Sitka Display", "Sitka", Georgia, serif; font-weight: 400; }
+  .home { position: absolute; inset: 0; padding: 0 28px 24px; }
+  .mast { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 16px 0 0; }
+  .brand { font: 700 15px "Space Grotesk", sans-serif; letter-spacing: -.02em; }
+  .mast .right { display: flex; align-items: center; gap: 12px; }
+  .find { display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--line); padding: 4px 0; color: var(--muted); }
+  .find input { border: 0; background: none; outline: none; width: 150px; font-size: 13px; color: var(--text); }
+  .hero { margin: 18px 0 14px; font-size: clamp(30px, 4.4cqw, 44px); line-height: 1.06; letter-spacing: -.02em; max-width: 22ch; }
+  .hero em { color: var(--muted); }
+  .cats { display: flex; gap: 20px; flex-wrap: wrap; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--bg); z-index: 3; }
+  .cats button { padding: 9px 0; font-size: 13px; font-weight: 700; color: var(--muted); border-bottom: 2px solid transparent; margin-bottom: -1px; }
+  .cats button.on { color: var(--text); border-color: var(--text); }
+  .wall { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 190px; grid-auto-flow: dense; gap: 22px 16px; padding-top: 18px; }
+  .piece { display: flex; flex-direction: column; gap: 9px; min-width: 0; }
+  .piece.tall { grid-row: span 2; }
+  .piece.wide { grid-column: span 2; }
+  .mat { flex: 1; min-height: 0; position: relative; border-radius: 6px; background: hsl(var(--h) var(--sat) var(--l)); overflow: hidden; }
+  .mat .box { position: absolute; inset: 0; display: grid; place-items: center; transition: transform .25s cubic-bezier(.2,.8,.2,1); }
+  .mat:hover .box { transform: translateY(-4px) scale(1.03); }
+  .cap { display: flex; align-items: center; gap: 10px; }
+  .cap .t { flex: 1; min-width: 0; cursor: pointer; }
+  .cap b { display: block; font-size: 17px; line-height: 1.2; }
+  .cap .t span { display: block; font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .round { width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--line); display: grid; place-items: center; flex: none; }
+  .round.on { background: var(--accent); color: var(--on-accent); border-color: transparent; }
+  .none { color: var(--muted); padding: 40px 0; grid-column: 1 / -1; }
+
+  .studio { position: absolute; inset: 0; background: var(--bg); display: flex; flex-direction: column; z-index: 5; }
+  .stage { position: relative; flex: none; height: 40%; background: hsl(var(--h) var(--sat) var(--l)); overflow: hidden; }
+  .stage .box { position: absolute; inset: 46px 0 0; display: grid; place-items: center; }
+  .back { position: absolute; left: 16px; top: 16px; z-index: 2; display: flex; gap: 6px; align-items: center; font-size: 13px; font-weight: 700; }
+  .side { flex: 1; min-height: 0; padding: 18px 28px 28px; }
+  .side > h2 { margin: 0; font-size: 42px; line-height: 1; letter-spacing: -.02em; }
+  .side > p { margin: 8px 0 14px; color: var(--muted); font-size: 13px; }
+  .acts { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+  .act { border: 1px solid var(--line); border-radius: 99px; padding: 8px 15px; font-size: 12.5px; font-weight: 700; display: flex; align-items: center; gap: 7px; }
+  .act.main, .act.on { background: var(--accent); color: var(--on-accent); border-color: transparent; }
+}
+@media (prefers-color-scheme: dark) {
+  .app.t-showroom { --bg: #141311; --surface: #1d1b18; --raised: #24221e; --line: #2e2b26; --text: #f1ece2; --muted: #958e81; --accent: #f1ece2; --on-accent: #141311; --error: #ff9a8a; --l: 19%; --sat: 24%; }
+}
+@container app (min-width: 760px) {
+  .app.t-showroom {
+    .wall { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .studio { flex-direction: row; }
+    .stage { height: auto; flex: 1; }
+    .side { flex: none; width: 420px; border-left: 1px solid var(--line); }
+  }
+}

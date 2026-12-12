@@ -38,14 +38,18 @@ To run the tests: `npm run test:all`. If you plan to contribute, run
 `npm run hooks:install` once to enable the git hooks.
 
 The first run compiles the Rust backend and takes a minute or two. After that,
-the Deskly window opens. Click **Add** on a widget's card to place it on your desktop.
+the Deskly window opens. Click a widget's icon in the bar at the bottom to place it on your desktop.
 
 ## 3. Using Deskly
 
-- **Gallery** — every widget has a card with a preview. Use the search box, or
-  **On desktop** to see only the ones you have added.
-- **Add / Remove** — toggles a widget on your desktop.
-- **Customize** — click a card's preview or its sliders button (see below).
+- **The window** shows a miniature of your screen with your widgets where they really are (the
+  **Desktop** theme). Drag one to move it on your desktop. It shows the screen the Deskly window is on.
+- **Add** a widget by clicking its icon in the bar at the bottom, or use **All widgets** to browse
+  previews and search.
+- **Customize** — click a widget in the miniature or its icon (see below).
+- **Themes** — the gear button offers six looks for this window: Desktop, Showroom, Deck, Command,
+  Cinema and Poster. Your choice is remembered; light or dark follows Windows.
+- **Reset position** (the target button) — brings a lost widget to the middle of the screen.
 - **Pin to desktop** (the pin button) — keeps the widget behind your other windows instead of on
   top of them. Handy for things you glance at but don't want covering your work.
 - **Drag** a widget with the left mouse button to move it.
@@ -54,7 +58,7 @@ the Deskly window opens. Click **Add** on a widget's card to place it on your de
   keep running.
 - **Tray icon** — right-click it for *Show Deskly* or *Quit*. Quit exits the
   app and closes all widgets.
-- **Start with Windows** (bottom of the Deskly window) — on by default in the installed app.
+- **Start with Windows** (under the gear button) — on by default in the installed app.
   At sign-in Deskly starts in the tray without opening its window. Switching it off here or in
   Task Manager's *Startup apps* has the same effect. It is greyed out under `npm run dev`.
   Uninstalling Deskly removes the startup entry.
@@ -64,12 +68,11 @@ the Deskly window opens. Click **Add** on a widget's card to place it on your de
 
 ## 4. Customizing widgets
 
-Click a card's preview or its sliders button. Every change shows up on the widget
+Open a widget's settings from the Deskly window. Every change shows up on the widget
 and on the preview instantly (add the widget first to see it on your desktop).
 Settings are split into a **Widget** tab and an **Appearance** tab, and
-**Reset to defaults** at the bottom puts everything back. In a wide or maximized window
-the settings open beside the gallery, which shows up to four larger cards per row. The previews are samples: they
-show your colors, font and shape, not your real data or layout.
+**Reset to defaults** at the bottom puts everything back. The previews are samples: they
+show your colors, font and shape, not your real data.
 
 Every widget has the same **Appearance** tab: theme (Light / Dark / Auto /
 Custom colors), accent color, font, size, opacity and corner radius. Clock, Pomodoro,
@@ -243,7 +246,7 @@ with Windows** off before uninstalling it, as it leaves the startup entry behind
 | City search finds nothing | Search with just the city name (try the English spelling). Search needs an internet connection. |
 | A pinned widget climbs on top of other windows when clicked | Known Windows quirk, let us know. Click the pin button twice (unpin, then pin again) to reset it. |
 | Win+D (show desktop) hides pinned widgets | Expected: pinned widgets sit behind windows, they aren't part of the desktop itself. |
-| Widget is off screen or hard to find | In the manager, click the target icon (**Reset position**) on its card. It moves to the middle of the screen and is unpinned. |
+| Widget is off screen or hard to find | In the Deskly window, open the widget and click the target icon (**Reset position**). It moves to the middle of the screen and is unpinned. |
 | Widget doesn't show after a position change | If you unplug a monitor, Deskly puts the widget back at the default spot (moved inward if the screen is too small for it) on next launch. |
 | First build is slow | Normal. Rust compiles all dependencies once; later runs are much faster. |
 

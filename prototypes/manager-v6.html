@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Deskly manager prototype v6: Cinema</title>
+<!-- PROTOTYPE ONLY. No Tauri calls, fake data, nothing is saved. Open directly in a browser.
+     The bar above the window is for reviewing, not part of the app.
+     URL hash: #compact, #light, #dark, #edit=clock (join with &). -->
+<style>
+@font-face { font-family: "Inter Tight"; font-weight: 500; src: url("../dist/fonts/inter-tight-500.woff2") format("woff2"); }
+@font-face { font-family: "Inter Tight"; font-weight: 700; src: url("../dist/fonts/inter-tight-700.woff2") format("woff2"); }
+@font-face { font-family: "Space Grotesk"; font-weight: 500; src: url("../dist/fonts/space-grotesk-500.woff2") format("woff2"); }
+@font-face { font-family: "Space Grotesk"; font-weight: 700; src: url("../dist/fonts/space-grotesk-700.woff2") format("woff2"); }
+@font-face { font-family: "Manrope"; font-weight: 500; src: url("../dist/fonts/manrope-500.woff2") format("woff2"); }
+@font-face { font-family: "Manrope"; font-weight: 700; src: url("../dist/fonts/manrope-700.woff2") format("woff2"); }
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; min-height: 100%; }
+body { background: #2b2e36; color: #eee; font-family: "Segoe UI", sans-serif; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 12px 12px 24px; }
+
+/* ---------- review bar (not part of the app) ---------- */
+.review { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: center; font-size: 12px; color: #aab; }
+.review button, .review a { background: #3a3e48; color: #eee; border: 0; border-radius: 6px; padding: 5px 10px; font: inherit; cursor: pointer; text-decoration: none; }
+.review button.on, .review a.on { background: #eee; color: #222; }
+.review i { width: 14px; }
+
+/* ---------- the fake app window ---------- */
+.window { width: 1060px; max-width: 100%; height: 720px; border-radius: 10px; overflow: hidden; box-shadow: 0 24px 60px rgb(0 0 0 / .5); display: flex; flex-direction: column; flex: none; }
+.window.compact { width: 440px; }
+.titlebar { background: #202020; color: #ddd; font-size: 12px; padding: 7px 12px; display: flex; justify-content: space-between; flex: none; }
+.app { container: app / size; flex: 1; min-height: 0; position: relative; overflow: hidden; user-select: none; }
+:where(.app) button, :where(.app) input, :where(.app) select { font: inherit; color: inherit; }
+:where(.app) button { cursor: pointer; border: 0; background: none; padding: 0; }
+.app :focus-visible { outline: 2px solid var(--c-accent); outline-offset: 2px; }
+.app svg.i { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.scroller { overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--c-line) transparent; }
+
+/* ---------- widget previews (drawn at real size, then zoomed to fit) ---------- */
+.w { --wbg: 238 238 238; --wfg: 17 17 17; --wac: 17 17 17; --wal: 1; --wr: 22px;
+  width: 220px; flex: none; padding: 16px 18px; border-radius: var(--wr); background: rgb(var(--wbg) / var(--wal)); color: rgb(var(--wfg));
+  border: 1px solid rgb(var(--wfg) / .1); box-shadow: 0 18px 36px -12px rgb(0 0 0 / .45); font: 500 12px/1.4 "Inter Tight", sans-serif; text-align: left; font-variant-numeric: tabular-nums; }
+.w b { font-weight: 700; }
+.w .big { display: block; font-size: 46px; font-weight: 700; line-height: 1.05; letter-spacing: -.02em; }
+.w .dim { color: rgb(var(--wfg) / .55); }
+.w .ac { color: rgb(var(--wac)); }
+.w .r { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.w .bar { height: 5px; border-radius: 9px; background: rgb(var(--wfg) / .13); margin: 4px 0 9px; overflow: hidden; }
+.w .bar i { display: block; height: 100%; background: rgb(var(--wac)); }
+.w .cal { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; font-size: 10px; row-gap: 3px; margin-top: 8px; }
+.w .cal em { font-style: normal; border-radius: 6px; line-height: 18px; }
+.w .cal em.t { background: rgb(var(--wac)); color: rgb(var(--wbg)); font-weight: 700; }
+.w.mid { text-align: center; }
+.w.note { background: rgb(255 226 122 / var(--wal)); color: #322805; }
+.w.pill { width: 250px; border-radius: 99px; padding: 10px 18px; }
+.w .eq { display: flex; gap: 3px; align-items: flex-end; height: 14px; }
+.w .eq i { width: 3px; border-radius: 2px; background: rgb(var(--wac)); }
+.w.compact .x { display: none; }
+
+/* ---------- settings controls, themed per design through --c-* ---------- */
+.fields h3 { margin: 18px 0 4px; font-size: 12px; color: var(--c-muted); font-weight: 700; }
+.fields h3:first-child { margin-top: 4px; }
+.fld { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; min-height: 46px; padding: 8px 0; border-bottom: 1px solid var(--c-line); font-size: 13px; }
+.seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: 99px; background: var(--c-field); }
+.app .seg button { padding: 5px 11px; border-radius: 99px; font-size: 12px; font-weight: 700; color: var(--c-muted); }
+.app .seg button.on { background: var(--c-accent); color: var(--c-on); }
+.app .tog { width: 38px; height: 22px; border-radius: 99px; background: var(--c-field); box-shadow: inset 0 0 0 1px var(--c-line); position: relative; flex: none; }
+.tog::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgb(0 0 0 / .4); transition: transform .15s; }
+.app .tog.on { background: var(--c-accent); }
+.tog.on::after { transform: translateX(16px); }
+.rng { display: flex; align-items: center; gap: 10px; }
+.rng input { width: 140px; accent-color: var(--c-accent); }
+.rng span { width: 42px; text-align: right; color: var(--c-muted); font-size: 12px; }
+.sw { display: flex; gap: 7px; }
+.app .sw button { width: 22px; height: 22px; border-radius: 50%; border: 2px solid transparent; box-shadow: inset 0 0 0 1px rgb(0 0 0 / .2); }
+.app .sw button.on { border-color: var(--c-text); }
+.app .txt { background: var(--c-field); border: 1px solid var(--c-line); border-radius: 9px; padding: 7px 10px; font-size: 13px; min-width: 0; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+.app { --h: 30; --c-text: #fff; --c-muted: rgb(255 255 255 / .62); --c-line: rgb(255 255 255 / .14); --c-field: rgb(255 255 255 / .12); --c-accent: #fff; --c-on: #111; --panel: hsl(var(--h) 24% 10% / .82);
+  background: radial-gradient(75% 60% at 50% 38%, hsl(var(--h) 62% 38%), hsl(var(--h) 55% 13%) 75%, hsl(var(--h) 45% 7%)); color: var(--c-text); font-family: "Space Grotesk", sans-serif; transition: background .5s; display: flex; flex-direction: column; }
+.app:not(.dark) { --c-text: #17120f; --c-muted: rgb(20 14 10 / .62); --c-line: rgb(20 14 10 / .13); --c-field: rgb(20 14 10 / .09); --c-accent: #17120f; --c-on: #fff; --panel: hsl(var(--h) 60% 97% / .85);
+  background: radial-gradient(75% 60% at 50% 38%, hsl(var(--h) 85% 93%), hsl(var(--h) 62% 80%) 80%, hsl(var(--h) 50% 72%)); }
+.top { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 18px; flex: none; z-index: 2; }
+.word { font-weight: 700; font-size: 17px; letter-spacing: -.03em; }
+.dots { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--c-muted); }
+.title { text-align: center; flex: none; padding: 0 16px; }
+.title h1 { margin: 0; font-size: clamp(34px, 7cqw, 68px); line-height: 1; letter-spacing: -.045em; }
+.title p { margin: 8px 0 0; font-size: 13.5px; color: var(--c-muted); }
+.stage { flex: 1; min-height: 0; position: relative; }
+.slot { position: absolute; top: 0; bottom: 0; transition: opacity .3s; }
+.slot .box { width: 100%; height: 100%; display: grid; place-items: center; }
+.slot.mid { left: 22%; right: 22%; }
+.slot.side { width: 24%; opacity: .35; cursor: pointer; filter: blur(1px); }
+.slot.side:hover { opacity: .65; }
+.slot.l { left: -5%; } .slot.r { right: -5%; }
+.app .arrow { position: absolute; top: 50%; translate: 0 -50%; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--c-field); z-index: 2; }
+.arrow.l { left: 17%; } .arrow.r { right: 17%; }
+.acts { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; padding: 6px 12px 14px; flex: none; }
+.app .pill { border-radius: 99px; background: var(--c-field); padding: 11px 18px; font-weight: 700; font-size: 13.5px; display: flex; align-items: center; gap: 8px; }
+.app .pill.main { background: var(--c-accent); color: var(--c-on); padding-inline: 28px; }
+.app .pill.on { box-shadow: inset 0 0 0 2px var(--c-accent); }
+.strip { display: flex; gap: 6px; padding: 4px 16px 14px; overflow-x: auto; scrollbar-width: none; flex: none; justify-content: safe center; }
+.app .thumb { flex: none; width: 76px; padding: 10px 4px 8px; border-radius: 14px; display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 10.5px; color: var(--c-muted); position: relative; }
+.thumb span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.thumb svg.i { width: 21px !important; height: 21px !important; }
+.app .thumb.sel { background: var(--c-field); color: var(--c-text); }
+.thumb.on::after { content: ""; position: absolute; top: 7px; right: 18px; width: 6px; height: 6px; border-radius: 50%; background: #3ee69a; }
+.drawer { position: absolute; z-index: 5; left: 0; right: 0; bottom: 0; height: 62%; background: var(--panel); backdrop-filter: blur(30px); border-top: 1px solid var(--c-line); border-radius: 20px 20px 0 0; display: flex; flex-direction: column; }
+.drawer .dh { display: flex; justify-content: space-between; align-items: center; padding: 14px 20px 4px; font-weight: 700; }
+.app .x1 { width: 32px; height: 32px; border-radius: 50%; background: var(--c-field); display: grid; place-items: center; }
+.drawer .body { flex: 1; min-height: 0; padding: 4px 20px 22px; }
+.pop { position: absolute; z-index: 6; right: 14px; top: 52px; width: 260px; padding: 14px 16px; border-radius: 16px; background: var(--panel); backdrop-filter: blur(30px); border: 1px solid var(--c-line); font-size: 13px; }
+.pop .r { display: flex; justify-content: space-between; align-items: center; font-weight: 700; }
+.pop p { color: var(--c-muted); font-size: 12px; margin: 10px 0 0; }
+.drawer .tog::after { background: #fff; }
+.app.dark .drawer .tog.on::after { background: #111; }
+/* narrow: the preview stays above the drawer */
+.app.editing .title, .app.editing .acts, .app.editing .strip { display: none; }
+.app.editing .stage { flex: none; height: calc(38% - 62px); }
+.app.editing .slot.side, .app.editing .arrow { display: none; }
+.app.editing .slot.mid { left: 0; right: 0; }
+@container app (max-width: 759px) { .slot.mid { left: 13%; right: 13%; } .slot.side { display: none; } .arrow.l { left: 8px; } .arrow.r { right: 8px; } }
+@container app (min-width: 760px) {
+  .drawer { left: auto; top: 0; height: auto; width: 400px; border-radius: 0; border-top: 0; border-left: 1px solid var(--c-line); }
+  .app.editing .top, .app.editing .title, .app.editing .stage, .app.editing .acts, .app.editing .strip { margin-right: 400px; }
+  .app.editing .title, .app.editing .acts { display: block; }
+  .app.editing .acts { display: flex; }
+  .app.editing .stage { flex: 1; height: auto; }
+}
+</style>
+</head>
+<body>
+<div class="review"></div>
+<div class="window">
+<div class="titlebar"><span>Deskly</span><span>&#8211; &#9723; &#10005;</span></div>
+<div class="app dark">
+  <div class="top"><span class="word">deskly</span><span class="dots"><span id="tally"></span><button class="x1" id="gear" aria-label="App settings"></button></span></div>
+  <div class="pop" id="pop" hidden><div class="r">Start with Windows <button class="tog on" role="switch" aria-label="Start with Windows" onclick="this.classList.toggle('on')"></button></div><p>Closing this window keeps your widgets running.</p><p>Deskly v0.1.0</p></div>
+  <div class="title"><h1 id="name"></h1><p id="desc"></p></div>
+  <div class="stage" id="stage"></div>
+  <div class="acts" id="acts"></div>
+  <div class="strip" id="strip"></div>
+  <div class="drawer" id="drawer" hidden></div>
+</div>
+</div>
+<script>
+/* Fake data and helpers for the prototype. Nothing talks to Tauri, nothing is saved. */
+const P = (() => {
+  const $ = (s, r = document) => r.querySelector(s);
+  const el = (html) => { const t = document.createElement("template"); t.innerHTML = html.trim(); return t.content.firstElementChild; };
+  const icon = (d) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+  const I = {
+    search: "M11 5a6 6 0 1 0 0 12a6 6 0 1 0 0-12M20 20l-4.5-4.5", plus: "M12 5v14M5 12h14", check: "M5 12.5l4.5 4.5L19 7",
+    close: "M6 6l12 12M18 6L6 18", back: "M15 6l-6 6 6 6", pin: "M9 4h6l-1 6 3 3H7l3-3zM12 13v7",
+    recenter: "M12 3v4M12 17v4M3 12h4M17 12h4M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8",
+    sliders: "M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4", grid: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z",
+    gear: "M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1",
+    clock: "M12 4a8 8 0 1 0 0 16a8 8 0 1 0 0-16M12 8v4l3 2", pomodoro: "M12 6a7.5 7.5 0 1 0 0 15a7.5 7.5 0 1 0 0-15M12 6V3M9 3h6M12 13.500l3-3",
+    system: "M7 7h10v10H7zM10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4",
+    weather: "M8 18a4 4 0 0 1 0-8a5.5 5.5 0 0 1 10.500 1.500A3.3 3.3 0 0 1 17.500 18z", calendar: "M5 6h14v14H5zM5 10h14M9 3v4M15 3v4",
+    "sticky-notes": "M5 5h14v9l-5 5H5zM14 19v-5h5", todo: "M4 7l2 2 3-4M4 17l2 2 3-4M12 7h8M12 17h8",
+    f1: "M5 21V4M5 4h13l-2.500 4L18 12H5", football: "M12 4a8 8 0 1 0 0 16a8 8 0 1 0 0-16M12 8.500l3.300 2.400-1.300 3.900h-4l-1.300-3.900z",
+    cricket: "M14 4l6 6-8.500 8.500-6-6zM8.500 15.500L4 20M17 17a2 2 0 1 0 .01 0", notch: "M4 5h16M8 5v2a3 3 0 0 0 3 3h2a3 3 0 0 0 3-3V5"
+  };
+  const ic = (name) => icon(I[name]);
+
+  const SWATCH = ["auto", "#00e58c", "#4da3ff", "#b18cff", "#ff7a66", "#ffc14d"];
+  const seg = (key, label, opts) => ({ type: "seg", key, label, opts });
+  const tog = (key, label) => ({ type: "tog", key, label });
+  const layout = (...o) => seg("layout", "Style", o);
+  const full = ["Compact", "Full"], std = ["Compact", "Standard"];
+
+  const cal = Array.from({ length: 31 }, (_, i) => `<em class="${i === 11 ? "t" : ""}">${i + 1}</em>`).join("");
+  const eq = `<span class="eq">${[7, 14, 9, 12].map(h => `<i style="height:${h}px"></i>`).join("")}</span>`;
+
+  // id, name, description, group, preview html, widget fields, on, pinned
+  const defs = [
+    ["clock", "Clock", "Time, date and world cities", "Time", `<span class="big">10:42</span><span class="dim">Saturday, 12 December</span><div class="x r" style="margin-top:12px"><span><b>07:12</b><br><span class="dim">London</span></span><span><b>02:12</b><br><span class="dim">New York</span></span><span><b>14:12</b><br><span class="dim">Tokyo</span></span></div>`,
+      [layout("Compact", "Dashboard"), seg("hours", "Hour format", ["24h", "12h"]), tog("secs", "Show seconds")], true, true],
+    ["pomodoro", "Pomodoro", "Focus timer with breaks and sessions", "Focus", `<b class="ac">Focus</b><span class="big">18:25</span><div class="bar"><i style="width:26%"></i></div><span class="x dim">Session 2 of 4</span>`,
+      [layout(...std), tog("auto", "Auto-start breaks"), tog("chime", "Chime when a session ends")], false, false],
+    ["system", "System", "CPU and RAM usage with temperatures", "Info", `<div class="r"><b>CPU</b><span class="dim">34% · 52°</span></div><div class="bar"><i style="width:34%"></i></div><div class="r"><b>RAM</b><span class="dim">9.8 / 16 GB</span></div><div class="bar"><i style="width:61%"></i></div><div class="x r"><b>GPU</b><span class="dim">48°</span></div>`,
+      [layout(...std), tog("temps", "Show temperatures")], true, false],
+    ["weather", "Weather", "Current conditions, hourly and 5-day forecast", "Info", `<span class="dim">Thane</span><div class="r"><span class="big">28°</span><span class="big ac">☀</span></div><span class="dim">Clear · H 31° L 22°</span><div class="x" style="margin-top:10px">${["Sun 30°/21°", "Mon 29°/22°", "Tue 31°/23°"].map(d => `<div class="r"><span>${d.slice(0, 3)}</span><span class="dim">${d.slice(4)}</span></div>`).join("")}</div>`,
+      [layout(...full), seg("unit", "Temperature", ["°C", "°F"])], true, false],
+    ["calendar", "Calendar", "Month view with your own events", "Focus", `<b style="font-size:15px">December</b><div class="cal"><em></em>${cal}</div><div class="x" style="margin-top:8px"><span class="ac">●</span> Standup <span class="dim">11:00</span></div>`,
+      [layout(...full), seg("week", "Week starts on", ["Mon", "Sun"]), tog("dots", "Event dots")], false, false],
+    ["sticky-notes", "Sticky Notes", "Quick notes that save as you type", "Focus", `<b style="font-size:14px">Groceries</b><br>Oat milk, coffee beans,<br>limes. Call the plumber<br>before Friday.`,
+      [layout(...std)], true, false],
+    ["todo", "To-Do", "Add, tick off and reorder tasks", "Focus", `<div class="r"><b style="font-size:14px">To-Do</b><span class="dim">1 / 3</span></div><div class="bar"><i style="width:33%"></i></div><div class="dim"><span class="ac">☑</span> <s>Send invoice</s></div><div>☐ Book tickets</div><div>☐ Water the plants</div>`,
+      [layout(...std), tog("hideDone", "Hide completed tasks")], false, false],
+    ["f1", "F1 Next Race", "Countdown and session times", "Sport", `<b class="ac">Next race</b><br><b style="font-size:15px">Abu Dhabi Grand Prix</b><br><span class="dim">Yas Marina</span><span class="big">4d 06h</span><div class="x r"><span>Qualifying</span><span class="dim">Sat 19:30</span></div>`,
+      [layout(...full), seg("count", "Count down to", ["Race", "Next session"])], false, false],
+    ["football", "Football Scores", "Your teams, live and upcoming", "Sport", `<b class="ac">Premier League</b><div class="r"><b>ARS</b><span class="big">2–1</span><b>TOT</b></div><span class="dim">67'</span><div class="x r" style="margin-top:8px"><span>CHE v ARS</span><span class="dim">Sun 20:15</span></div>`,
+      [layout(...full), tog("live", "Live scores"), tog("alerts", "Alert in the Notch")], false, false],
+    ["cricket", "Cricket Scores", "Your teams and series, live", "Sport", `<b class="ac">Sri Lanka tour of India</b><div class="r"><b>IND</b><span class="big">142/4</span><b>SL</b></div><span class="dim">Need 27 runs from 22 balls</span><div class="x r" style="margin-top:8px"><span>2nd ODI</span><span class="dim">Tue 13:30</span></div>`,
+      [layout(...full), tog("live", "Live scores"), tog("alerts", "Alert in the Notch")], false, false],
+    ["notch", "Notch", "Music, battery and alerts at the top of the screen", "Info", `<div class="r"><b>Now playing</b>${eq}<span class="x dim">82%</span></div>`,
+      [layout(...std), tog("music", "Music"), tog("battery", "Battery")], true, false]
+  ];
+
+  const widgets = defs.map(([id, name, desc, group, html, own, on, pinned], n) => ({
+    id, name, desc, group, html, own, on, pinned, n: n + 1, docked: id === "notch",
+    s: { layout: own[0].opts[1], hours: "24h", unit: "°C", week: "Mon", count: "Race", temps: true, live: true, alerts: true, music: true, battery: true, dots: true, chime: true,
+         theme: id === "notch" || id === "f1" || id === "cricket" ? "Dark" : "Light", accent: "auto", font: "Inter Tight", scale: 100, opacity: 100, radius: 22 }
+  }));
+  const defaults = Object.fromEntries(widgets.map(w => [w.id, { ...w.s }]));
+  const byId = (id) => widgets.find(w => w.id === id);
+
+  const LOOK = [
+    { title: "Appearance", fields: [
+      seg("theme", "Theme", ["Light", "Dark"]), { type: "sw", key: "accent", label: "Accent" },
+      seg("font", "Font", ["Inter Tight", "Space Grotesk", "Manrope"]),
+      { type: "rng", key: "scale", label: "Size", min: 50, max: 200, unit: "%" },
+      { type: "rng", key: "opacity", label: "Opacity", min: 20, max: 100, unit: "%" },
+      { type: "rng", key: "radius", label: "Corner radius", min: 0, max: 40, unit: "px" }] }
+  ];
+
+  function preview(w) {
+    const s = w.s, dark = s.theme === "Dark";
+    const n = el(`<div class="w">${w.html}</div>`);
+    if (w.id === "clock" || w.id === "pomodoro") n.classList.add("mid");
+    if (w.id === "sticky-notes") n.classList.add("note");
+    if (w.id === "notch") n.classList.add("pill");
+    if (s.layout === "Compact") n.classList.add("compact");
+    n.style.setProperty("--wbg", dark ? "20 21 24" : "244 244 242");
+    n.style.setProperty("--wfg", dark ? "245 245 245" : "17 17 17");
+    n.style.setProperty("--wac", s.accent === "auto" ? (dark ? "0 229 140" : "17 17 17") : [1, 3, 5].map(i => parseInt(s.accent.slice(i, i + 2), 16)).join(" "));
+    n.style.setProperty("--wal", s.opacity / 100);
+    if (w.id !== "notch") n.style.setProperty("--wr", s.radius + "px");
+    n.style.fontFamily = `"${s.font}", sans-serif`;
+    return n;
+  }
+
+  // zoom each preview so it fills its box without overflowing
+  const watcher = new ResizeObserver(entries => entries.forEach(e => fit(e.target)));
+  function fit(box) {
+    const n = box.firstElementChild;
+    if (!n || !box.clientWidth) return;
+    n.style.zoom = 1;
+    const max = Number(box.dataset.max || 1.6);
+    const z = Math.min(max, (box.clientWidth - 24) / n.offsetWidth, (box.clientHeight - 24) / n.offsetHeight);
+    n.style.zoom = Math.max(.2, z) * (box.dataset.sized ? byId(box.dataset.sized).s.scale / 100 : 1);
+  }
+  function mount(box, w) { box.dataset.w = w.id; box.replaceChildren(preview(w)); watcher.observe(box); fit(box); }
+  function repaint(w) { document.querySelectorAll(`[data-w="${w.id}"]`).forEach(b => { if (b.classList.contains("real")) b.replaceChildren(sized(w)); else mount(b, w); }); }
+  // a preview at its own size, used on the desktop canvas
+  function sized(w, base = .8) { const n = preview(w); n.style.zoom = base * w.s.scale / 100; return n; }
+
+  function field(w, f) {
+    const row = el(`<div class="fld"><span>${f.label}</span></div>`);
+    const change = (v) => { w.s[f.key] = v; repaint(w); };
+    let c;
+    if (f.type === "seg" || f.type === "sw") {
+      const opts = f.type === "sw" ? SWATCH : f.opts;
+      c = el(`<div class="${f.type}">${opts.map(o => f.type === "sw"
+        ? `<button title="${o}" aria-label="${o}" style="background:${o === "auto" ? "conic-gradient(#eee 50%,#222 0)" : o}"></button>`
+        : `<button>${o}</button>`).join("")}</div>`);
+      const paint = () => [...c.children].forEach((b, i) => b.classList.toggle("on", opts[i] === w.s[f.key]));
+      [...c.children].forEach((b, i) => b.onclick = () => { change(opts[i]); paint(); });
+      paint();
+    } else if (f.type === "tog") {
+      c = el(`<button class="tog${w.s[f.key] ? " on" : ""}" role="switch" aria-checked="${!!w.s[f.key]}" aria-label="${f.label}"></button>`);
+      c.onclick = () => { change(!w.s[f.key]); c.classList.toggle("on", w.s[f.key]); c.setAttribute("aria-checked", w.s[f.key]); };
+    } else {
+      c = el(`<div class="rng"><input type="range" min="${f.min}" max="${f.max}" value="${w.s[f.key]}" aria-label="${f.label}"><span>${w.s[f.key]}${f.unit}</span></div>`);
+      c.firstChild.oninput = (e) => { change(Number(e.target.value)); c.lastChild.textContent = w.s[f.key] + f.unit; };
+    }
+    row.append(c);
+    return row;
+  }
+
+  // the whole settings list for a widget, with a reset button
+  function controls(w) {
+    const box = el(`<div class="fields"></div>`);
+    for (const g of [{ title: "Widget", fields: w.own }, ...LOOK]) {
+      box.append(el(`<h3>${g.title}</h3>`), ...g.fields.map(f => field(w, f)));
+    }
+    const reset = el(`<button style="margin-top:16px;color:var(--c-muted);text-decoration:underline;font-size:12px">Reset to defaults</button>`);
+    reset.onclick = () => { w.s = { ...defaults[w.id] }; repaint(w); box.replaceWith(controls(w)); };
+    box.append(reset);
+    return box;
+  }
+
+  const count = () => widgets.filter(w => w.on).length;
+  const match = (w, q) => (w.name + " " + w.desc + " " + w.group).toLowerCase().includes(q.trim().toLowerCase());
+
+  // review bar: not part of the app. URL hash: #compact, #light, #dark, #edit=clock (join with &)
+  function boot(current, onEdit) {
+    const hash = location.hash.slice(1).split("&");
+    const win = $(".window"), app = $(".app");
+    const bar = $(".review");
+    for (const [file, label] of [["manager-v2.html", "v2 Showroom"], ["manager-v3.html", "v3 Desktop"], ["manager-v4.html", "v4 Deck"], ["manager-v5.html", "v5 Command"], ["manager-v6.html", "v6 Cinema"], ["manager-v7.html", "v7 Poster"]]) {
+      bar.append(el(`<a href="${file}" class="${label.startsWith(current) ? "on" : ""}">${label}</a>`));
+    }
+    bar.append(el("<i></i>"));
+    const flip = (label, target, cls) => {
+      const b = el(`<button>${label}</button>`);
+      b.onclick = () => b.classList.toggle("on", target.classList.toggle(cls));
+      if (target.classList.contains(cls)) b.classList.add("on");
+      bar.append(b);
+    };
+    if (hash.includes("compact")) win.classList.add("compact");
+    if (hash.includes("light")) app.classList.remove("dark");
+    if (hash.includes("dark")) app.classList.add("dark");
+    flip("Compact window (440px)", win, "compact");
+    flip("Dark", app, "dark");
+    const edit = hash.find(h => h.startsWith("edit="));
+    if (edit && byId(edit.slice(5))) onEdit(byId(edit.slice(5)));
+  }
+
+  return { $, el, ic, widgets, byId, preview, sized, mount, repaint, controls, count, match, boot };
+})();
+</script>
+<script>
+const HUE = { clock: 24, pomodoro: 4, system: 200, weather: 216, calendar: 158, "sticky-notes": 42, todo: 268, f1: 350, football: 132, cricket: 92, notch: 236 };
+let at = 0;
+const app = P.$(".app");
+P.$("#gear").innerHTML = P.ic("gear");
+P.$("#gear").onclick = () => P.$("#pop").hidden = !P.$("#pop").hidden;
+const near = (d) => P.widgets[(at + d + P.widgets.length) % P.widgets.length];
+function go(i) { at = (i + P.widgets.length) % P.widgets.length; render(); if (!P.$("#drawer").hidden) edit(); }
+function render() {
+  const w = near(0);
+  app.style.setProperty("--h", HUE[w.id]);
+  P.$("#name").textContent = w.name;
+  P.$("#desc").textContent = w.desc;
+  P.$("#tally").textContent = P.count() + " on your desktop";
+  const stage = P.$("#stage");
+  stage.innerHTML = "";
+  for (const [d, cls, max] of [[-1, "side l", .8], [1, "side r", .8], [0, "mid", 1.7]]) {
+    const slot = P.el(`<div class="slot ${cls}"><div class="box" data-max="${max}" ${d ? "" : `data-sized="${w.id}"`}></div></div>`);
+    if (d) slot.onclick = () => go(at + d);
+    stage.append(slot);
+    P.mount(slot.firstChild, near(d));
+  }
+  for (const [d, cls, label] of [[-1, "l", "Previous widget"], [1, "r", "Next widget"]]) {
+    const b = P.el(`<button class="arrow ${cls}" aria-label="${label}">${P.ic("back")}</button>`);
+    if (d > 0) b.firstChild.style.transform = "scaleX(-1)";
+    b.onclick = () => go(at + d);
+    stage.append(b);
+  }
+  const acts = P.$("#acts");
+  acts.innerHTML = "";
+  const act = (html, cls, fn) => { const b = P.el(`<button class="pill ${cls}">${html}</button>`); b.onclick = fn; acts.append(b); };
+  act(w.on ? P.ic("check") + "On desktop · Remove" : P.ic("plus") + "Add to desktop", w.on ? "" : "main", () => { w.on = !w.on; render(); });
+  act(P.ic("sliders") + "Customize", "", edit);
+  if (!w.docked) act(P.ic("pin") + (w.pinned ? "Pinned" : "Pin"), w.pinned ? "on" : "", () => { w.pinned = !w.pinned; render(); });
+  if (!w.docked && w.on) act(P.ic("recenter") + "Reset position", "", () => {});
+  const strip = P.$("#strip");
+  strip.innerHTML = "";
+  P.widgets.forEach((x, i) => {
+    const b = P.el(`<button class="thumb${x.on ? " on" : ""}${i === at ? " sel" : ""}" aria-label="${x.name}">${P.ic(x.id)}<span>${x.name}</span></button>`);
+    b.onclick = () => go(i);
+    strip.append(b);
+  });
+  strip.children[at].scrollIntoView({ block: "nearest", inline: "nearest" });
+}
+function edit() {
+  const w = near(0), d = P.$("#drawer");
+  app.classList.add("editing");
+  d.hidden = false;
+  d.innerHTML = `<div class="dh"><span>Customize ${w.name}</span><button class="x1" aria-label="Close">${P.ic("close")}</button></div><div class="body scroller"></div>`;
+  d.querySelector(".x1").onclick = () => { d.hidden = true; app.classList.remove("editing"); render(); };
+  d.querySelector(".body").append(P.controls(w));
+}
+document.addEventListener("keydown", (e) => {
+  if (e.target.closest && e.target.closest("input, .drawer")) return;
+  if (e.key === "ArrowLeft") go(at - 1);
+  if (e.key === "ArrowRight") go(at + 1);
+});
+render();
+P.boot("v6", (w) => { go(P.widgets.indexOf(w)); edit(); });
+</script>
+</body>
+</html>
