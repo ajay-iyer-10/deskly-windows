@@ -10,6 +10,8 @@ setup between launches.
 Built with [Tauri](https://tauri.app), so it stays lightweight instead of
 shipping a full browser for every widget.
 
+**[Download Deskly for Windows](https://github.com/ajay-iyer-10/deskly-windows/releases/latest)** · [Install steps](#install)
+
 ## Screenshots
 
 <table>
@@ -53,6 +55,35 @@ The same clock in each of the seven themes:
 </table>
 
 <sub>The widgets above are shown with sample data.</sub>
+
+## Install
+
+You need a 64-bit PC running Windows 10 or 11. Installing doesn't need an administrator password.
+
+1. Open the [latest release](https://github.com/ajay-iyer-10/deskly-windows/releases/latest) and download
+   the file ending in `-setup.exe`.
+2. Run it. Windows will probably show **Windows protected your PC**, because the installer isn't
+   code-signed (see below). Click **More info**, then **Run anyway**.
+3. Follow the installer, then open Deskly from the Start menu.
+4. Click a widget's icon in the bar at the bottom of the Deskly window to put it on your desktop. Drag it
+   where you like; right-click it to close it.
+
+**About the warning:** code-signing certificates cost money and Deskly is a free project, so Windows
+can't tell who published it. Your browser may also say the file isn't commonly downloaded. Only download
+Deskly from this repository's releases page. If you'd rather not run an unsigned file, you can read the
+code and [build it yourself](#build-from-source).
+
+**Good to know**
+
+- Deskly uses Microsoft's WebView2, which most PCs already have. If yours doesn't, the installer
+  downloads it, so you need to be online.
+- Deskly starts with Windows, quietly in the system tray. Switch that off under the gear button.
+- Closing the Deskly window leaves your widgets running. To exit, right-click the tray icon and choose **Quit**.
+- **Updating:** download the newer installer and run it. Quit Deskly from the tray first.
+- **Uninstalling:** use **Settings → Apps → Installed apps**. Tick the option to delete application data
+  if you also want your settings, notes and events removed.
+- **Something wrong?** [Open an issue](https://github.com/ajay-iyer-10/deskly-windows/issues) and attach
+  `%APPDATA%\com.deskly.app\deskly.log` (paste that path into File Explorer's address bar).
 
 ## Features
 
@@ -206,7 +237,7 @@ Auto, which follows Windows, / Custom colors), accent color, font (the theme's o
 fonts, the system font or Sitka), size, opacity and corner radius. Clock, Pomodoro, System and Weather also let you
 choose the digit weight.
 
-## Getting started
+## Build from source
 
 Full instructions are in **[HOW_TO_RUN.md](HOW_TO_RUN.md)**. The short version:
 
