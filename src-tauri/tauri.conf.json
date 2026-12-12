@@ -31,6 +31,13 @@
   "bundle": {
     "active": true,
     "targets": ["nsis"],
+    "publisher": "Deskly contributors",
+    "homepage": "https://github.com/ajay-iyer-10/deskly-windows",
+    "copyright": "Copyright (c) 2026 Deskly contributors",
+    "license": "MIT",
+    "category": "Utility",
+    "shortDescription": "Free, open source desktop widgets for Windows",
+    "longDescription": "Deskly puts small, good-looking widgets right on your desktop: clock, weather, calendar, notes, to-do, system stats and more.",
     "icon": [
       "icons/icon.ico",
       "icons/icon.png"

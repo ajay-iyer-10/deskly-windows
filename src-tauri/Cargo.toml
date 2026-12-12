@@ -2,6 +2,10 @@
 name = "deskly"
 version = "0.1.0"
 edition = "2021"
+description = "Free, open source desktop widgets for Windows"
+authors = ["Deskly contributors"]
+license = "MIT"
+repository = "https://github.com/ajay-iyer-10/deskly-windows"
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
