@@ -3,7 +3,8 @@
    widget needs no new UI code (unless it needs a brand-new field type).
 
    Field types: seg, toggle, select, range, text, color (allowAuto), colorpair, cities, place,
-                events-admin, note (text = a paragraph of information), football-favs (keys = favTeams, favLeagues)
+                events-admin, note (text = a paragraph of information), football-favs (keys = favTeams, favLeagues),
+                cricket-favs (keys = favTeams, favSeries)
    Common field props: key, label, sub, showIf(S)
    Section props:      title, dimIf(S), fields[]
    Widget props:       preserve[] = settings keys that "Reset to defaults" must keep (user content)
@@ -20,6 +21,7 @@
   const Todo = root.TodoShared;
   const F1 = root.F1Shared;
   const Football = root.FootballShared;
+  const Cricket = root.CricketShared;
   const Notch = root.NotchShared;
   const opt = (v, label) => ({ v, label });
 
@@ -257,6 +259,43 @@
     ]
   };
 
+  const cricket = {
+    id: "cricket",
+    name: "Cricket Scores",
+    description: "Live scores, results and the next fixtures for your favourite teams and series",
+    merge: Cricket.merge,
+    preserve: ["favTeams", "favSeries"],
+    schema: [
+      { title: "Favourites", fields: [
+        { type: "note", text: "Add the teams and series you follow. The widget stays empty until you do, and it only loads data for what you pick. Scores come from ESPN's public data feed. It needs no account or key, but it isn't an official service and can change or stop working without notice." },
+        { type: "cricket-favs", keys: ["favTeams", "favSeries"] }
+      ] },
+      { title: "Match formats", fields: [
+        { type: "toggle", key: "fmtTest", label: "Test and first-class" },
+        { type: "toggle", key: "fmtOdi", label: "One-day" },
+        { type: "toggle", key: "fmtT20", label: "T20" }
+      ] },
+      { title: "Layout", fields: [
+        { type: "seg", key: "layout", label: "Style", sub: "Compact uses short team names and drops the crests and overs",
+          options: [opt("compact", "Compact"), opt("full", "Full")] },
+        { type: "seg", key: "hour12", label: "Time format", options: [opt(false, "24h"), opt(true, "12h")] }
+      ] },
+      { title: "Updates", fields: [
+        { type: "range", key: "refreshMin", label: "Check matches every", sub: "How often this month's fixtures and results are re-checked",
+          min: 15, max: 240, step: 15, unit: " min" },
+        { type: "toggle", key: "liveUpdates", label: "Live scores", sub: "Checks every minute while one of your matches is on" }
+      ] },
+      { title: "Notch alerts", fields: [
+        { type: "toggle", key: "alerts", label: "Alert in the Notch", sub: "For your favourite teams and series. Needs the Notch on your desktop" },
+        { type: "toggle", key: "alertWickets", label: "Wickets", showIf: S => S.alerts },
+        { type: "toggle", key: "alertStart", label: "Match start", showIf: S => S.alerts },
+        { type: "toggle", key: "alertBreak", label: "Innings break", showIf: S => S.alerts },
+        { type: "toggle", key: "alertResult", label: "Result", showIf: S => S.alerts }
+      ] },
+      appearanceWithout("fontWeight")
+    ]
+  };
+
   const notch = {
     id: "notch",
     name: "Notch",
@@ -284,6 +323,6 @@
   };
 
   // order = order in the manager
-  root.WidgetRegistry = [clock, pomodoro, system, weather, calendar, stickyNotes, todo, f1, football, notch];
+  root.WidgetRegistry = [clock, pomodoro, system, weather, calendar, stickyNotes, todo, f1, football, cricket, notch];
   if (typeof module !== "undefined") module.exports = root.WidgetRegistry;
 })(typeof window !== "undefined" ? window : globalThis);

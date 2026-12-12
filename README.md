@@ -24,7 +24,7 @@ shipping a full browser for every widget.
 - **Starts with Windows** — the installed app opens quietly in the tray when you sign in; switch it off at the bottom of the Deskly window
 - **Remembers your setup** — active widgets, settings, pin state and positions come back on next launch
 - **Reset position** — bring a lost widget back to the middle of the screen from its card in the manager
-- **Mostly offline** — fonts are bundled and every widget works without a network except Weather, F1 Next Race and Football Scores, which keep showing their last data when you're offline
+- **Mostly offline** — fonts are bundled and every widget works without a network except Weather, F1 Next Race, Football Scores and Cricket Scores, which keep showing their last data when you're offline
 - **Web-tech widgets** — each widget is plain HTML, CSS and JavaScript, so
   they are easy to build and restyle
 
@@ -41,6 +41,7 @@ shipping a full browser for every widget.
 | To-Do | Checklist: add, tick off, reorder and delete tasks, with a done counter and progress bar |
 | F1 Next Race | The next Formula 1 race with a countdown and your local session times (Jolpica F1, no API key) |
 | Football Scores | Results, live scores and the next fixtures for the teams and leagues you pick, with goal alerts in the Notch (ESPN's public feed, no key) |
+| Cricket Scores | Results, live scores and the next fixtures for the teams and series you pick, with wicket and result alerts in the Notch (ESPN's public feed, no key) |
 | Notch | A pill at the top of the screen (like the Mac notch): music with controls, battery, a volume pop-up and Deskly notifications |
 
 **Clock**
@@ -133,6 +134,17 @@ shipping a full browser for every widget.
 - **Offline-friendly:** the last data is saved and shown with an "Offline" badge if a refresh fails
 - **About the data:** it comes from ESPN's public JSON feed, which needs no account or key but is not an official, supported API. It can change or stop working without notice. Deskly sends only the team ids and league names you picked. Data from ESPN
 
+**Cricket Scores**
+
+- **Empty until you choose:** add your favourite teams (the main national and IPL teams are one click; search finds the rest) and series in Customize. Nothing is shown, and nothing is downloaded, before that
+- **What it shows:** recent results in a scrollable list (live matches first, then your teams) with each side's score and where the match stands, and the next three fixtures in your local time
+- **Formats:** switch Test and first-class, one-day and T20 matches on or off
+- **Fast and light:** it asks only for your favourites, a month at a time. While one of your matches is on, its series is checked every minute
+- **Layouts:** Full (crests, series names, overs) or Compact (short team names)
+- **Notch alerts:** wickets, innings breaks, results and optionally match starts (needs the Notch on your desktop)
+- **Offline-friendly:** the last data is saved and shown with an "Offline" badge if a refresh fails
+- **About the data:** it comes from ESPN's public JSON feed, which needs no account or key but is not an official, supported API. It can change or stop working without notice. Deskly sends only the ids of the teams and series you picked, plus what you type in the team search. Data from ESPN
+
 **Notch**
 
 - **Docked at the top-center** of your main screen, always on top. It cannot be dragged, pinned behind windows or closed with a right-click; switch it off from the manager
@@ -198,6 +210,7 @@ deskly-windows/
 │  │  ├─ todo-shared.js       # To-Do defaults and task list helpers
 │  │  ├─ f1-shared.js         # F1 Next Race settings, Jolpica schedule parsing, countdown
 │  │  ├─ football-shared.js   # Football Scores settings, ESPN feed parsing, what to fetch next, alerts
+│  │  ├─ cricket-shared.js    # Cricket Scores settings, ESPN feed parsing, what to fetch next, alerts
 │  │  └─ notch-shared.js      # Notch settings, display modes, now-playing, battery, volume, notification queue
 │  ├─ fonts/                  # Bundled open-licensed fonts
 │  └─ widgets/
@@ -210,6 +223,7 @@ deskly-windows/
 │     ├─ todo.html
 │     ├─ f1.html
 │     ├─ football.html
+│     ├─ cricket.html
 │     └─ notch.html
 └─ src-tauri/
    ├─ src/main.rs             # Widget registry, windows, tray, saved state
@@ -278,9 +292,10 @@ offline, ignore `cache` when deciding whether settings changed, and back off aft
 - [x] Weather widget (cached, offline-friendly, rate-limit friendly)
 - [x] F1 Next Race widget (cached, offline-friendly, rate-limit friendly)
 - [x] Football Scores widget (ESPN feed, favourite teams and leagues only, goal alerts in the Notch)
+- [x] Cricket Scores widget (ESPN feed, favourite teams and series only, wicket alerts in the Notch)
 - [x] Notch widget: music, battery, volume and Deskly notifications
 - [ ] Notch: Windows notifications, hide over full-screen apps, more Deskly widgets sending notifications (calendar, to-do, F1)
-- [ ] More network widgets that reuse the same pattern: currency/crypto tickers, cricket scores
+- [ ] More network widgets that reuse the same pattern: currency/crypto tickers, stocks
 - [ ] Sunrise / sunset line on the clock
 - [ ] Real desktop blur (Windows acrylic) option
 - [x] Launch on Windows startup
@@ -308,7 +323,7 @@ Open-Meteo's geocoding API, built on [GeoNames](https://www.geonames.org) data.
 
 F1 race calendar data comes from the [Jolpica F1 API](https://github.com/jolpica/jolpica-f1), the community-run successor to Ergast. Deskly is not affiliated with Formula 1.
 
-Football scores, fixtures and results come from ESPN's public data feed. Deskly is not affiliated with ESPN or any league or club, and the feed is not an official, supported API.
+Football and cricket scores, fixtures and results come from ESPN's public data feed. Deskly is not affiliated with ESPN or any league, board or club, and the feed is not an official, supported API.
 
 ## License
 

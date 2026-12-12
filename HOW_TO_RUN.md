@@ -170,6 +170,15 @@ System and Weather also have a digit weight setting.
 - **Offline:** the last data is saved and shown with "Offline · X ago". It retries after 1, 2, 5 and then 10 minutes, or press ↻ (at most once every 15 seconds).
 - **About the data:** it comes from ESPN's public feed. No account or key is needed, but it is not an official service and may change or stop working. If it does, the widget shows its last saved scores and an error. Notch alerts need the Notch widget on your desktop.
 
+**Cricket Scores**
+- **Choose your teams first:** the widget is empty until you do. Open its **Customize** panel in Deskly. Under **Favourite teams**, add one of the listed national or IPL teams, or type a name and press **Search**. Under **Favourite series**, pick from the leagues and the series being played now (up to 8 of each).
+- **What it shows:** recent results in a scrollable list (a live match is highlighted and goes first, then your teams) and the next three fixtures with start times in your PC's time zone. The widget says "Data from ESPN".
+- **Customize:** Test, one-day and T20 on or off, Full or Compact layout, 12h or 24h, how often to check (15 to 240 minutes), live scores on or off, and Notch alerts for wickets, match starts, innings breaks and results.
+- **What gets downloaded:** only your favourites, a month at a time (last month, this month and next). While one of your matches is on, its series is checked every minute.
+- **Good to know:** ESPN has no permanent id for most tours, so a favourite tour stops showing matches once it is over. Follow the team to keep getting them.
+- **Offline:** the last data is saved and shown with "Offline · X ago". It retries after 1, 2, 5 and then 10 minutes, or press ↻ (at most once every 15 seconds).
+- **About the data:** it comes from ESPN's public feed. No account or key is needed, but it is not an official service and may change or stop working.
+
 **Notch**
 - **What it is:** a black pill at the top-center of your main screen, always on top. Hover over it to open it. It can't be dragged or closed with a right-click; turn it off with its button in the manager.
 - **Music:** shows what is playing in Spotify, your browser, VLC and other players that appear in the Windows media overlay. The expanded notch has previous, play/pause, next and a progress bar. When the track changes it opens for a moment by itself.
@@ -228,6 +237,9 @@ with Windows** off before uninstalling it, as it leaves the startup entry behind
 | Football says "Add your favourite teams" | Open the widget's Customize panel and add at least one team or league. |
 | Football says "Couldn't reach ESPN" | Check your connection (and any firewall or proxy). It retries by itself after 1, 2, 5 and then 10 minutes, or press ↻. If it keeps failing with a message from ESPN, the feed may have changed. |
 | Football team search finds nothing | Search with just the name (try the English spelling). National teams are listed by country name. Search needs an internet connection. |
+| Cricket says "Add your favourite teams" | Open the widget's Customize panel and add at least one team or series. |
+| Cricket says "Couldn't reach ESPN" or "Some matches couldn't be loaded" | Check your connection. ESPN's feed also fails now and then by itself; the widget retries. |
+| Cricket team search isn't answering | ESPN's search fails from time to time. Use the listed teams, or try again in a minute. |
 | City search finds nothing | Search with just the city name (try the English spelling). Search needs an internet connection. |
 | A pinned widget climbs on top of other windows when clicked | Known Windows quirk, let us know. Click the pin button twice (unpin, then pin again) to reset it. |
 | Win+D (show desktop) hides pinned widgets | Expected: pinned widgets sit behind windows, they aren't part of the desktop itself. |
