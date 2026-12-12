@@ -22,9 +22,12 @@
   const PAST_MONTH_MS = 6 * HOUR;      // a finished month gets one more look, once it is well over
   const FAILED_MS = 10 * MIN;          // a request that failed on its own waits this long
   const RECHECK_MS = 5 * MIN;          // a match that left the live list refetches its month at most this often
-  const LIVE_MS = 60e3;                // live scores are checked this often while a favourite plays
+  const LIVE_MS = 20e3;                // live scores are checked this often while a favourite plays
+  const BREAK_MS = 2 * MIN;              // and this often while play is stopped
   const ALERT_GAP_MS = 20 * MIN;       // no alerts when the previous data is older than this (e.g. after a restart)
   const MAX_CACHE = 300;
+  const MAX_BALL_NOTES = 6;            // the newest this many, so the Notch is not buried
+  const PLAY = "https://site.web.api.espn.com/apis/site/v2/sports/cricket/";
 
   // One-click picks, so favourites can be added even when ESPN's team search is down.
   const TEAMS = [
@@ -55,11 +58,12 @@
     liveUpdates: true,         // poll for scores while a favourite is playing
     alerts: true,              // alerts in the Notch
     alertWickets: true,
+    alertMilestones: true,     // team totals and batters passing 50, 100, ...
     alertStart: false,
-    alertBreak: true,
-    alertResult: true
+    alertBreak: false,
+    alertResult: false
   });
-  const TOGGLES = ["fmtTest", "fmtOdi", "fmtT20", "hour12", "liveUpdates", "alerts", "alertWickets", "alertStart", "alertBreak", "alertResult"];
+  const TOGGLES = ["fmtTest", "fmtOdi", "fmtT20", "hour12", "liveUpdates", "alerts", "alertWickets", "alertMilestones", "alertStart", "alertBreak", "alertResult"];
 
   // ---------- settings ----------
   const str = (v, n) => (typeof v === "string" ? v.slice(0, n).trim() : "");
@@ -107,6 +111,9 @@
   const seriesListUrl = () => FEED;
   const searchQuery = (q) => String(q || "").replace(/[^\p{L}\p{N} ]+/gu, " ").replace(/\s+/g, " ").trim().slice(0, 40);
   const teamSearchUrl = (q) => SEARCH + "?query=" + encodeURIComponent(searchQuery(q)) + "&limit=8&type=team&sport=cricket";
+
+  // ball by ball, 25 balls a page, oldest first
+  const playUrl = (seriesId, eventId, page) => PLAY + encodeURIComponent(seriesId) + "/playbyplay?event=" + encodeURIComponent(eventId) + "&page=" + page;
 
   // ---------- response ----------
   function apiError(json) {
@@ -258,12 +265,36 @@
   // { fetchedAt, liveAt, matches: { id: match }, months: { "t:6|202612": at }, failed: { "t:6|202612": at } }
   const emptyCache = () => ({ fetchedAt: 0, liveAt: 0, matches: {}, months: {}, failed: {} });
 
+  // ESPN's feeds don't agree with each other: some answer with a score minutes old, or none.
+  // True when `next` is behind `prev`. A finished match's score is taken as it comes.
+  function behind(prev, next, state) {
+    if (!next) return true;
+    if (state === "post") return false;
+    const read = (score) => {
+      const s = splitScore(score), parts = s.main.split("&");
+      return { innings: parts.length, overs: s.overs ? Number(s.overs) : NaN, runs: parseInt(parts[parts.length - 1], 10) };
+    };
+    const a = read(prev), b = read(next);
+    if (a.innings !== b.innings) return b.innings < a.innings;
+    if (b.overs !== a.overs) return b.overs < a.overs;
+    return b.runs < a.runs;
+  }
+
+  function keepScores(old, m) {
+    if (!old || m.state === "pre") return m;
+    const t = m.t.map(s => {
+      const was = old.t.find(o => o.id === s.id);
+      return was && was.score && behind(was.score, s.score, m.state) ? Object.assign({}, s, { score: was.score }) : s;
+    });
+    return Object.assign({}, m, { t });
+  }
+
   // Add matches, keeping the newest copy of each.
   function putMatches(cache, matches, now) {
     const all = Object.assign({}, cache.matches);
     for (const m of matches) {
       const old = all[m.id];
-      if (!old || (old.at || 0) <= now) all[m.id] = Object.assign({}, m, { at: now });
+      if (!old || (old.at || 0) <= now) all[m.id] = Object.assign({}, keepScores(old, m), { at: now });
     }
     return Object.assign({}, cache, { matches: all, fetchedAt: now });
   }
@@ -282,7 +313,7 @@
   }
 
   // Mark everything due again (the refresh button).
-  const markAllDue = (cache) => Object.assign({}, cache, { months: {}, failed: {} });
+  const markAllDue = (cache) => Object.assign({}, cache, { liveAt: 0, months: {}, failed: {} });
 
   const targets = (S) => S.favTeams.map(t => "t:" + t.id).concat(S.favSeries.map(s => "s:" + s.id));
 
@@ -314,6 +345,15 @@
     return p === "soon" && m.start - now <= 90e3 && now - m.start < 12 * HOUR;
   };
 
+  // Stoppages long enough to slow down for. Drinks and time-outs are over too soon to count.
+  const PAUSED = /innings break|lunch|\btea\b|dinner|supper|rain|bad light|wet|delay/i;
+
+  // How long between live checks: longer only when every watched match is stopped.
+  function liveEveryMs(cache, S, now) {
+    const on = favMatches(cache, S).filter(m => inPlay(m, now));
+    return on.length && on.every(m => PAUSED.test(m.status)) ? BREAK_MS : LIVE_MS;
+  }
+
   // Series with a watched match in play (or about to start): they get checked often.
   function liveSeries(cache, S, now) {
     if (!S.liveUpdates) return [];
@@ -332,7 +372,7 @@
         tasks.push({ kind: "month", type: target[0], id: target.slice(2), month, key });
       }
     }
-    if (now - (c.liveAt || 0) >= LIVE_MS - 5000) {
+    if (now - (c.liveAt || 0) >= liveEveryMs(c, S, now) - 2000) {
       for (const series of liveSeries(c, S, now)) tasks.push({ kind: "live", series });
     }
     return tasks;
@@ -365,7 +405,7 @@
     if (failures > 0) return retryDelayMs(failures);
     const c = cache || emptyCache();
     let delay = 60e3;
-    if (liveSeries(c, S, now).length) delay = Math.max(15e3, (c.liveAt || 0) + LIVE_MS - now);
+    if (liveSeries(c, S, now).length) delay = Math.max(5e3, (c.liveAt || 0) + liveEveryMs(c, S, now) - now);
     // wake up for a start a favourite is about to have
     if (S.liveUpdates) {
       for (const m of favMatches(c, S)) {
@@ -390,13 +430,20 @@
   }
   const innings = (m) => m.t.reduce((n, s) => n + splitScore(s.score).main.split("&").filter(x => /^\s*\d/.test(x)).length, 0);
 
+  // how many innings a score string holds, and the runs in the latest
+  const inningsRuns = (score) => {
+    const parts = splitScore(score).main.split("&").map(x => parseInt(x, 10)).filter(Number.isFinite);
+    return { count: parts.length, runs: parts.length ? parts[parts.length - 1] : 0 };
+  };
+
   // ---------- alerts ----------
   const vs = (m) => m.t[0].name + " v " + m.t[1].name;
   const compLabel = (m) => [m.series.name, m.title].filter(Boolean).join(" · ");
   const BREAK = /innings break/i;
 
-  // Compare matches before and after a fetch: starts, wickets, innings breaks and results.
-  function diffEvents(before, after, S, now, previousAt) {
+  // Compare matches before and after a fetch: starts, wickets, team totals, innings breaks and results.
+  // `byBall` holds the ids of matches whose wickets are announced ball by ball instead.
+  function diffEvents(before, after, S, now, previousAt, byBall) {
     if (!S.alerts || !Number.isFinite(previousAt) || now - previousAt > ALERT_GAP_MS) return [];
     const prev = new Map(before.map(m => [m.id, m]));
     const out = [];
@@ -411,7 +458,7 @@
         continue;
       }
       if (was !== "live" || is !== "live") continue;
-      if (S.alertWickets) {
+      if (S.alertWickets && !(byBall && byBall.has(m.id))) {
         m.t.forEach((s, i) => {
           const fell = wickets(s.score) - wickets(p.t[i].score);
           // a score appearing for the first time (or all out losing its "/") is not a wicket falling now
@@ -421,11 +468,117 @@
             (sc.overs ? " (" + sc.overs + " ov)" : ""), compLabel(m));
         });
       }
+      if (S.alertMilestones) {
+        m.t.forEach((s, i) => {
+          const is_ = inningsRuns(s.score), before_ = inningsRuns(p.t[i].score);
+          // only within one innings; a new one starts from nothing
+          if (is_.count !== before_.count) return;
+          const reached = milestone(before_.runs, is_.runs);
+          const sc = splitScore(s.score);
+          if (reached) push(reached + " up · " + s.name, [sc.main.split("&").pop().trim() + (sc.overs ? " (" + sc.overs + " ov)" : ""), compLabel(m)].join(" · "));
+        });
+      }
       const broke = BREAK.test(m.status) && !BREAK.test(p.status);
       const next = innings(m) > innings(p) && innings(p) > 0 && !BREAK.test(p.status);
       if ((broke || next) && S.alertBreak) push("Innings break · " + vs(m), [m.text, compLabel(m)].filter(Boolean).join(" · "));
     }
     return out;
+  }
+
+  // ---------- ball by ball ----------
+  // the highest multiple of 50 passed in going from `was` to `is` runs, else 0
+  const milestone = (was, is) => (Math.floor(is / 50) > Math.floor(was / 50) ? Math.floor(is / 50) * 50 : 0);
+
+  // One page -> { pages, last, balls }: how many pages there are, the newest ball on this one,
+  // its wickets and its batters' fifties and hundreds. A match ESPN doesn't cover ball by ball has no pages.
+  function parseBalls(json) {
+    const c = json && json.commentary;
+    if (!c || !Array.isArray(c.items)) return { pages: 0, last: 0, balls: [] };
+    const who = (p) => text(p && p.athlete && p.athlete.displayName, 40);
+    let last = 0;
+    const balls = [];
+    for (const i of c.items) {
+      const seq = Number(i && i.sequence);
+      if (!Number.isFinite(seq)) continue;
+      last = Math.max(last, seq);
+      const d = i.dismissal || {}, inn = i.innings || {}, bat = i.batsman || {};
+      const ball = {
+        seq,
+        over: str(String((i.over && i.over.overs) != null ? i.over.overs : ""), 6),
+        team: text(i.team && i.team.displayName, 60),
+        score: Number.isFinite(inn.runs) && Number.isFinite(inn.wickets) ? inn.runs + "/" + inn.wickets : ""
+      };
+      // `totalRuns` is the batter's score, `runs` what they took off this ball
+      const reached = Number.isFinite(bat.totalRuns) && Number.isFinite(bat.runs) ? milestone(bat.totalRuns - bat.runs, bat.totalRuns) : 0;
+      if (reached) {
+        balls.push(Object.assign({ kind: "milestone", batter: who(bat), reached, runs: bat.totalRuns,
+          faced: Number.isFinite(bat.faced) ? bat.faced : 0 }, ball));
+      }
+      if (d.dismissal === true) {
+        balls.push(Object.assign({ kind: "wicket", batter: who(d.batsman), bowler: who(d.bowler) || who(i.bowler),
+          fielder: who(d.fielder), keeper: !!(d.fielder && d.fielder.isKeeper), how: str(d.type, 30).toLowerCase() }, ball));
+      }
+    }
+    return { pages: Math.max(0, Math.round(C.num(Number(c.pageCount), 0))), last, balls };
+  }
+
+  // "c Curtis b Connolly", "lbw b Agar", "run out (Harrison)"
+  function howOut(b) {
+    const f = b.fielder ? (b.keeper ? "†" : "") + b.fielder : "";
+    const by = b.bowler ? "b " + b.bowler : "";
+    if (b.how === "caught") return f && b.fielder !== b.bowler ? "c " + f + " " + by : "c & " + by;
+    if (b.how === "bowled") return by;
+    if (b.how === "lbw" || b.how === "leg before wicket") return "lbw " + by;
+    if (b.how === "stumped") return ["st", f, by].filter(Boolean).join(" ");
+    if (b.how === "run out") return "run out" + (f ? " (" + f + ")" : "");
+    return [b.how, by].filter(Boolean).join(" ");
+  }
+
+  function ballNotes(m, balls, S) {
+    if (!S.alerts || !isFav(m, S) || !formatOn(m, S)) return [];
+    const out = [];
+    for (const b of balls) {
+      const wicket = b.kind === "wicket";
+      if (!(wicket ? S.alertWickets : S.alertMilestones)) continue;
+      const over = b.over ? " (" + b.over + " ov)" : "";
+      const total = [b.team, b.score].filter(Boolean).join(" ");
+      out.push(wicket
+        ? { source: "Cricket", title: "Wicket · " + (b.batter || b.team), body: [howOut(b), total + over].filter(Boolean).join(" · ") }
+        : { source: "Cricket", title: b.reached + " · " + (b.batter || b.team),
+          body: [b.runs + (b.faced ? " off " + b.faced + " balls" : " runs"), total + over].join(" · ") });
+    }
+    return out.slice(-MAX_BALL_NOTES);
+  }
+
+  // Matches worth following ball by ball: in play now, or until this very check.
+  function ballMatches(before, after, S, now) {
+    if (!S.alerts || !S.liveUpdates || !(S.alertWickets || S.alertMilestones)) return [];
+    const on = new Set(before.concat(after).filter(m => inPlay(m, now)).map(m => m.id));
+    return after.filter(m => on.has(m.id));
+  }
+
+  // Read the balls bowled since last time. `state` is what the previous call returned and
+  // `get(page)` resolves with parseBalls() of that page. The first call, or one after a long
+  // gap, only notes where the match has got to.
+  async function followBalls(state, get, now) {
+    const fresh = !state || now - state.at > ALERT_GAP_MS;
+    let page = fresh ? 1 : state.page;
+    let res = await get(page);
+    if (!res.pages) return { state: null, balls: [] };
+    let balls = res.balls, last = res.last;
+    if (fresh && res.pages > 1) {
+      page = res.pages;
+      last = (await get(page)).last;
+    }
+    while (!fresh && page < res.pages) {
+      res = await get(++page);
+      balls = balls.concat(res.balls);
+      last = Math.max(last, res.last);
+    }
+    return {
+      state: { page, seq: Math.max(last, fresh ? 0 : state.seq), at: now },
+      balls: fresh ? [] : balls.filter(b => b.seq > state.seq)
+    };
   }
 
   // ---------- formatting ----------
@@ -498,12 +651,12 @@
   root.CricketShared = {
     LAYOUT_WIDTH_REM, TEAMS, SERIES, MAX_FAVS, UPCOMING_SHOWN, DEFAULTS,
     merge, settingsKey, fetchKey, hasFavs,
-    monthUrl, liveUrl, seriesListUrl, teamSearchUrl, searchQuery,
+    monthUrl, liveUrl, playUrl, seriesListUrl, teamSearchUrl, searchQuery,
     apiError, parseEvent, parseMatches, parseSeriesList, parseTeamSearch, filterByName, formatOf,
     isFavTeam, isFav, formatOn, phaseAt, favMatches, pickResults, pickUpcoming,
     monthKey, monthsFor, emptyCache, putMatches, storeMonth, markFailed, markAllDue, prune,
     dueTasks, liveSeries, applyLive, retryDelayMs, nextDelayMs,
-    splitScore, wickets, diffEvents,
+    splitScore, wickets, diffEvents, parseBalls, howOut, ballNotes, ballMatches, followBalls,
     timeLabel, dayLabel, tagText, compLabel, upcomingLabel, ageText, abbr, crestText, crestHue,
     normalizeCache
   };

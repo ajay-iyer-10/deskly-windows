@@ -283,11 +283,12 @@
       { title: "Updates", fields: [
         { type: "range", key: "refreshMin", label: "Check matches every", sub: "How often this month's fixtures and results are re-checked",
           min: 15, max: 240, step: 15, unit: " min" },
-        { type: "toggle", key: "liveUpdates", label: "Live scores", sub: "Checks every minute while one of your matches is on" }
+        { type: "toggle", key: "liveUpdates", label: "Live scores", sub: "Checks every 20 seconds while one of your matches is on, every 2 minutes during breaks" }
       ] },
       { title: "Notch alerts", fields: [
         { type: "toggle", key: "alerts", label: "Alert in the Notch", sub: "For your favourite teams and series. Needs the Notch on your desktop" },
         { type: "toggle", key: "alertWickets", label: "Wickets", showIf: S => S.alerts },
+        { type: "toggle", key: "alertMilestones", label: "Fifties and hundreds", showIf: S => S.alerts },
         { type: "toggle", key: "alertStart", label: "Match start", showIf: S => S.alerts },
         { type: "toggle", key: "alertBreak", label: "Innings break", showIf: S => S.alerts },
         { type: "toggle", key: "alertResult", label: "Result", showIf: S => S.alerts }

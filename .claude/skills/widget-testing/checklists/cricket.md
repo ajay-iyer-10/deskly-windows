@@ -24,7 +24,7 @@ Run [common.md](common.md) first. Needs an internet connection. The data is ESPN
 ## Live and alerts (needs a match in progress)
 Not yet run: built against ESPN's data shapes but never watched ball by ball. Tick them off in the Cricket Scores row of `TODO.md` once done.
 12. A live match is highlighted with a pulsing red dot ("Live", "Day 3", "Innings break", "Day 3 · Stumps") and its score changes within a minute or so.
-13. With the Notch open, a wicket pops up "Wicket · India 142/4 (16.2 ov)" with 🏏, centred. Innings break and result follow their toggles; match start is off by default. Nothing for non-favourites or right after a restart.
+13. With the Notch open, a wicket pops up "Wicket · <batter>" with how they got out and the score, and a batter's milestone "50 · <batter>"; a team passing one reads "150 up · India"; all with 🏏, centred. **Fifties and hundreds** off stops both kinds. No alerts for fours and sixes. Where ESPN has no ball-by-ball data, a wicket reads "Wicket · India 142/4 (16.2 ov)". Innings break, result and match start follow their toggles and are off by default. Nothing for non-favourites or right after a restart.
 14. When a match ends, it moves to a finished result within a couple of minutes without pressing ↻.
 
 ## Updates and offline

@@ -161,11 +161,13 @@ test("a request that failed on its own waits before it is tried again", () => {
   assert.deepEqual(CK.markAllDue(cache).failed, {});
 });
 
-test("live checks: once a minute per series, not at stumps or when switched off", () => {
+test("live checks: every 20 seconds per series, not at stumps or when switched off", () => {
   const cache = cacheOf([match({})]);
   assert.deepEqual(CK.liveSeries(cache, S, NOW), ["24286"]);
   assert.ok(CK.dueTasks(cache, S, NOW).some(t => t.kind === "live" && t.series === "24286"));
   assert.ok(!CK.dueTasks(Object.assign({}, cache, { liveAt: NOW }), S, NOW + 1000).some(t => t.kind === "live"));
+  assert.ok(CK.dueTasks(Object.assign({}, cache, { liveAt: NOW }), S, NOW + 20e3).some(t => t.kind === "live"));
+  assert.equal(CK.nextDelayMs(Object.assign({}, cache, { liveAt: NOW }), S, NOW), 20e3);
   assert.deepEqual(CK.liveSeries(cacheOf([match({ cls: "Test", status: "Stumps" })]), S, NOW), []);
   assert.deepEqual(CK.liveSeries(cache, CK.merge(Object.assign({ liveUpdates: false }, india)), NOW), []);
 });
@@ -214,8 +216,8 @@ test("alerts: wickets, including the last one", () => {
   const at = (score) => match({ scores: [score, "168/7"] });
   assert.deepEqual(titles(at("142/3 (16/20 ov)"), at("142/4 (16.2/20 ov)")), ["Wicket · India 142/4 (16.2 ov)"]);
   assert.deepEqual(titles(at("142/3"), at("143/5")), ["2 wickets · India 143/5"]);
-  assert.deepEqual(titles(at("150/9"), at("150 (19 ov)")), ["Wicket · India 150 all out (19 ov)"]);
-  assert.deepEqual(titles(at("142/3"), at("150/3")), []);
+  assert.deepEqual(titles(at("152/9"), at("152 (19 ov)")), ["Wicket · India 152 all out (19 ov)"]);
+  assert.deepEqual(titles(at("142/3"), at("149/3")), []);
   assert.deepEqual(titles(at("142/3"), at("142/4"), CK.merge(Object.assign({ alertWickets: false }, india))), []);
 });
 
@@ -223,13 +225,15 @@ test("alerts: start, innings break and result", () => {
   const soon = match({ state: "pre", status: "Scheduled" }), live = match({ scores: ["0/0", ""] });
   assert.deepEqual(titles(soon, live), []);
   assert.deepEqual(titles(soon, live, CK.merge(Object.assign({ alertStart: true }, india))), ["Under way · India v Sri Lanka"]);
+  const on = CK.merge(Object.assign({ alertBreak: true, alertResult: true, alertMilestones: false }, india));
   const first = match({ scores: ["168/7", ""] }), second = match({ scores: ["168/7", "0/0"] });
-  assert.deepEqual(titles(first, second), ["Innings break · India v Sri Lanka"]);
+  assert.deepEqual(titles(first, second), []);     // off unless asked for
+  assert.deepEqual(titles(first, second, on), ["Innings break · India v Sri Lanka"]);
   const brk = match({ scores: ["168/7", ""], status: "Innings break" });
-  assert.deepEqual(titles(first, brk), ["Innings break · India v Sri Lanka"]);
-  assert.deepEqual(titles(brk, second), []);
+  assert.deepEqual(titles(first, brk, on), ["Innings break · India v Sri Lanka"]);
+  assert.deepEqual(titles(brk, second, on), []);
   const over = match({ state: "post", status: "Result", summary: "India won by 6 wkts", scores: ["168/7", "169/4"] });
-  assert.deepEqual(titles(second, over), ["India won by 6 wkts"]);
+  assert.deepEqual(titles(second, over, on), ["India won by 6 wkts"]);
 });
 
 test("alerts: none for others, when off, or after a long gap", () => {
@@ -264,4 +268,106 @@ test("normalizeCache repairs or drops a saved cache", () => {
   assert.deepEqual(Object.keys(out.matches), ["1"]);
   assert.deepEqual(out.months, { "t:6|202612": NOW });
   assert.deepEqual(out.failed, {});
+});
+
+test("a blank score from the feed keeps the last one", () => {
+  const live = match({});
+  const withScore = (m, a, b) => Object.assign({}, m, { state: "in", t: [Object.assign({}, m.t[0], { score: a }), Object.assign({}, m.t[1], { score: b })] });
+  const scores = (cache) => cache.matches[live.id].t.map(t => t.score);
+  const first = cacheOf([withScore(live, "80/1 (9 ov)", "")]);
+  assert.deepEqual(scores(CK.putMatches(first, [withScore(live, "", "")], NOW + 1)), ["80/1 (9 ov)", ""]);
+  assert.deepEqual(scores(CK.putMatches(first, [withScore(live, "86/1 (10 ov)", "")], NOW + 1)), ["86/1 (10 ov)", ""]);
+  assert.deepEqual(scores(CK.putMatches(first, [Object.assign(withScore(live, "", ""), { state: "pre" })], NOW + 1)), ["", ""]);
+});
+
+test("an older score from a slower feed does not replace a newer one", () => {
+  const live = match({});
+  const at = (score, state) => Object.assign({}, live, { state: state || "in", t: [Object.assign({}, live.t[0], { score }), live.t[1]] });
+  const after = (was, next, state) => CK.putMatches(cacheOf([at(was)]), [at(next, state)], NOW + 1).matches[live.id].t[0].score;
+  assert.equal(after("12/2 (3.5/20 ov)", "5/1 (2.2/20 ov)"), "12/2 (3.5/20 ov)");
+  assert.equal(after("12/2 (3.5/20 ov)", "11/2 (3.5/20 ov)"), "12/2 (3.5/20 ov)");
+  assert.equal(after("12/2 (3.5/20 ov)", "12/2 (4/20 ov)"), "12/2 (4/20 ov)");
+  assert.equal(after("250 & 40/1", "250"), "250 & 40/1");
+  assert.equal(after("250", "250 & 4/0"), "250 & 4/0");
+  assert.equal(after("12/2 (3.5/20 ov)", "11/2 (3.5/20 ov)", "post"), "11/2 (3.5/20 ov)");
+});
+
+test("the refresh button also makes the live check due", () => {
+  assert.equal(CK.markAllDue(Object.assign(CK.emptyCache(), { liveAt: NOW })).liveAt, 0);
+});
+
+test("live checks slow to every 2 minutes during a break", () => {
+  const checked = (matches) => Object.assign(cacheOf(matches), { liveAt: NOW });
+  const due = (cache, after) => CK.dueTasks(cache, S, NOW + after).some(t => t.kind === "live");
+  for (const status of ["Innings break", "Lunch", "Tea", "Rain delay", "Bad light"]) {
+    const cache = checked([match({ status })]);
+    assert.equal(due(cache, 20e3), false, status);
+    assert.equal(due(cache, 120e3), true, status);
+    assert.equal(CK.nextDelayMs(cache, S, NOW), 120e3, status);
+  }
+  assert.equal(due(checked([match({ status: "Drinks" })]), 20e3), true);
+  assert.equal(due(checked([match({ status: "Innings break" }), match({ id: "2" })]), 20e3), true);   // another match is still on
+});
+
+const ball = (seq, type, extra) => Object.assign({
+  sequence: seq, playType: { description: type }, over: { overs: 0.3 }, team: { displayName: "India" },
+  innings: { runs: 62, totalRuns: 4, wickets: 1 }, batsman: { athlete: { displayName: "Batter" }, totalRuns: 20, runs: 1, faced: 15 },
+  bowler: { athlete: { displayName: "Bowler" } }, dismissal: { dismissal: false }
+}, extra);
+const page = (items, pages) => CK.parseBalls({ commentary: { pageCount: pages || 1, items } });
+const batted = (totalRuns, runs) => ({ batsman: { athlete: { displayName: "Batter" }, totalRuns, runs, faced: 30 } });
+const wicket = { dismissal: { dismissal: true, type: "caught", batsman: { athlete: { displayName: "Opener" } },
+  bowler: { athlete: { displayName: "Seamer" } }, fielder: { athlete: { displayName: "Gloves" }, isKeeper: true } } };
+
+test("ball by ball: wickets and batters' milestones only", () => {
+  const { balls } = page([ball(1, "four", batted(46, 4)), ball(2, "six", batted(52, 6)), ball(3, "run", batted(53, 1)),
+    ball(4, "four", batted(101, 4)), ball(5, "out", wicket)]);
+  const notes = CK.ballNotes(match({}), balls, S);
+  assert.deepEqual(notes.map(n => n.title), ["50 · Batter", "100 · Batter", "Wicket · Opener"]);
+  assert.equal(notes[0].body, "52 off 30 balls · India 62/1 (0.3 ov)");
+  assert.equal(notes[2].body, "c †Gloves b Seamer · India 62/1 (0.3 ov)");
+  assert.equal(CK.ballNotes(match({}), balls, CK.merge(Object.assign({ alertMilestones: false }, india))).length, 1);
+  assert.equal(CK.ballNotes(match({}), balls, CK.merge(Object.assign({ alerts: false }, india))).length, 0);
+});
+
+test("a team passing 50, 100, ... is announced once", () => {
+  const note = (a, b) => titles(match({ scores: [a, ""] }), match({ scores: [b, ""] }));
+  assert.deepEqual(note("48/1 (6 ov)", "52/1 (6.1 ov)"), ["50 up · India"]);
+  assert.deepEqual(note("52/1 (6.1 ov)", "58/1 (7 ov)"), []);
+  assert.deepEqual(note("98/2 (11 ov)", "104/2 (11.1 ov)"), ["100 up · India"]);
+  assert.deepEqual(note("", "52/1 (6.1 ov)"), []);
+  assert.deepEqual(note("250 & 48/0", "250 & 50/0"), ["50 up · India"]);
+});
+
+test("ball by ball: how a batter got out", () => {
+  const b = { fielder: "F", bowler: "B", keeper: false };
+  const how = (type, extra) => CK.howOut(Object.assign({}, b, { how: type }, extra));
+  assert.equal(how("bowled"), "b B");
+  assert.equal(how("lbw"), "lbw b B");
+  assert.equal(how("stumped"), "st F b B");
+  assert.equal(how("run out"), "run out (F)");
+  assert.equal(how("caught", { fielder: "B" }), "c & b B");
+});
+
+test("ball by ball: only balls bowled since the last check, across pages", async () => {
+  const out = (seq) => ball(seq, "out", wicket);
+  const pages = { 1: page([out(1)], 2), 2: page([out(2)], 2) };
+  const asked = [];
+  const get = async (p) => { asked.push(p); return pages[p]; };
+  const first = await CK.followBalls(undefined, get, NOW);
+  assert.deepEqual(first.balls, []);
+  assert.deepEqual([first.state.page, first.state.seq], [2, 2]);
+  pages[2] = page([out(2), out(3)], 3);
+  pages[3] = page([out(4)], 3);
+  const next = await CK.followBalls(first.state, get, NOW + 20e3);
+  assert.deepEqual(next.balls.map(x => x.seq), [3, 4]);
+  assert.deepEqual([next.state.page, next.state.seq], [3, 4]);
+  assert.deepEqual((await CK.followBalls(next.state, get, NOW + DAY)).balls, []);   // too long ago: old news
+  assert.equal((await CK.followBalls(undefined, async () => CK.parseBalls({}), NOW)).state, null);
+});
+
+test("wickets announced ball by ball are not announced again from the score", () => {
+  const before = match({ scores: ["10/0 (1 ov)", ""] }), after = match({ scores: ["10/1 (1.1 ov)", ""] });
+  assert.equal(CK.diffEvents([before], [after], S, NOW, NOW - 20e3).length, 1);
+  assert.equal(CK.diffEvents([before], [after], S, NOW, NOW - 20e3, new Set([before.id])).length, 0);
 });
