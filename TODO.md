@@ -27,7 +27,6 @@ Backlog of planned work that is not yet built: new widgets and individual featur
 |---|---------|----------|--------|------------------|
 | 1 | App icon | High | Planned | `icon.ico` holds only a 16×16 image. Make a multi-size icon set for the app, tray and installer. Waiting for the logo from the project owner. |
 | 3 | Installer details | High | Planned | Add publisher and description in `tauri.conf.json`, and build the release installer from the tagged commit. |
-| 4 | Version in the app | High | Planned | Show the version number in the manager footer with a link to GitHub releases, so bug reports can name a version. |
 | 5 | README for users | High | Planned | Add screenshots, a download link and install steps (including the Windows warning for unsigned apps, if shipping unsigned). |
 | 6 | Test on other machines | High | Planned | Install on a clean PC or VM without dev tools; also cover Windows 10, 125–150% scaling, two monitors and a desktop with no battery. |
 | 7 | Small-screen layout | Medium | Planned | Check that the manager window (720 tall) and the taller widgets fit on short screens. |

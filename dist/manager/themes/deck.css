@@ -1,0 +1,60 @@
+.app.t-deck {
+  --bg: #d9d8d3; --surface: #ebeae6; --raised: #cfcec8; --line: #bcbbb5; --text: #17181a; --muted: #55564f; --accent: #ff5a1f; --on-accent: #170700; --error: #9c2a14;
+  --screen: #23252a; --hi: rgb(255 255 255 / .8);
+  font-family: "Space Grotesk", "Segoe UI", sans-serif; display: flex; flex-direction: column;
+
+  .mono { font-family: "Cascadia Mono", Consolas, monospace; text-transform: uppercase; letter-spacing: .09em; font-size: 10.5px; }
+  .head { display: flex; gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--line); align-items: stretch; flex: none; }
+  .brand { display: flex; align-items: center; gap: 9px; font-weight: 700; font-size: 19px; letter-spacing: -.03em; }
+  .brand i { width: 13px; height: 13px; border-radius: 50%; background: var(--accent); }
+  .lcd { flex: 1; min-width: 0; background: var(--screen); color: #ffb08f; border-radius: 8px; padding: 9px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; box-shadow: inset 0 2px 6px rgb(0 0 0 / .5); white-space: nowrap; overflow: hidden; }
+  .leds { display: flex; gap: 4px; }
+  .leds i { width: 6px; height: 12px; border-radius: 2px; background: #47383a; }
+  .leds i.on { background: var(--accent); box-shadow: 0 0 6px var(--accent); }
+  .key { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 3px 0 var(--line), inset 0 1px 0 var(--hi); padding: 8px 11px; display: flex; align-items: center; justify-content: center; gap: 7px; }
+  .key:active, .key.on { transform: translateY(2px); box-shadow: 0 1px 0 var(--line), inset 0 1px 3px rgb(0 0 0 / .2); }
+  .key.on { background: var(--accent); color: var(--on-accent); }
+  .bar2 { display: flex; gap: 10px; padding: 12px 16px 4px; align-items: center; flex-wrap: wrap; flex: none; }
+  .bar2 input { flex: 1 1 100%; min-width: 100px; border: 1px solid var(--line); border-radius: 9px; background: var(--raised); padding: 7px 10px; font: 13px "Cascadia Mono", Consolas, monospace; }
+  .keys { display: flex; gap: 8px; flex-wrap: wrap; padding-bottom: 3px; }
+  .rack { flex: 1; min-height: 0; padding: 12px 16px 20px; display: grid; gap: 14px; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: max-content; align-content: start; }
+  .mod { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 9px; box-shadow: inset 0 1px 0 var(--hi), 0 3px 10px -4px rgb(0 0 0 / .3); display: flex; flex-direction: column; gap: 9px; min-width: 0; }
+  .cap { display: flex; justify-content: space-between; align-items: center; color: var(--muted); }
+  .led { width: 8px; height: 8px; border-radius: 50%; background: var(--raised); box-shadow: inset 0 1px 2px rgb(0 0 0 / .4); }
+  .mod.on .led { background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+  .screen { height: 140px; width: 100%; border-radius: 8px; background: var(--screen) radial-gradient(rgb(255 255 255 / .09) 1px, transparent 1px) 0 0 / 10px 10px; position: relative; box-shadow: inset 0 3px 8px rgb(0 0 0 / .55); overflow: hidden; }
+  .screen .box { position: absolute; inset: 0; display: grid; place-items: center; }
+  .mod:not(.on) .box { opacity: .4; filter: grayscale(1); }
+  .mod h2 { margin: 0; font-size: 15px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ctl { display: flex; align-items: center; gap: 8px; }
+  .ctl .grow { flex: 1; }
+  .ctl .key { padding: 7px; width: 32px; height: 30px; }
+  .rock { display: flex; background: var(--raised); border-radius: 7px; padding: 3px; box-shadow: inset 0 1px 4px rgb(0 0 0 / .3); }
+  .rock span { width: 30px; text-align: center; padding: 6px 0; border-radius: 5px; color: var(--muted); }
+  .rock span:first-child { background: var(--surface); color: var(--text); box-shadow: 0 2px 3px rgb(0 0 0 / .3); }
+  .rock.on span:first-child { background: none; color: var(--muted); box-shadow: none; }
+  .rock.on span:last-child { background: var(--accent); color: var(--on-accent); box-shadow: 0 2px 3px rgb(0 0 0 / .3); }
+  .none { grid-column: 1 / -1; padding: 40px 0; text-align: center; color: var(--muted); }
+
+  .tune { position: absolute; inset: 0; background: var(--bg); z-index: 5; display: flex; flex-direction: column; padding: 14px; gap: 12px; }
+  .monitor { flex: none; height: 40%; display: flex; flex-direction: column; gap: 10px; }
+  .monitor .screen { flex: 1; min-height: 0; height: auto; border-radius: 14px; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .row .name { flex: 1; font-size: 18px; }
+  .board { flex: 1; min-height: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px 16px 20px; }
+  .panel section h2 { font-family: "Cascadia Mono", Consolas, monospace; text-transform: uppercase; letter-spacing: .09em; font-size: 10.5px; }
+  .seg { border-radius: 8px; box-shadow: inset 0 1px 4px rgb(0 0 0 / .25); }
+  .seg button { border-radius: 6px; }
+}
+@media (prefers-color-scheme: dark) {
+  .app.t-deck { --bg: #151618; --surface: #202226; --raised: #101113; --line: #33353a; --text: #e9e8e3; --muted: #8b8d88; --error: #ff9a8a; --screen: #0b0c0e; --hi: rgb(255 255 255 / .07); }
+}
+@container app (min-width: 760px) {
+  .app.t-deck {
+    .bar2 input { flex: 1 1 100px; }
+    .rack { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .tune { flex-direction: row; }
+    .monitor { height: auto; flex: 1; }
+    .board { flex: none; width: 420px; }
+  }
+}
