@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <link rel="stylesheet" href="../shared/widget.css" />
+<link rel="stylesheet" href="../shared/widget-themes.css" />
 <style>
   .label { text-align: center; }
   .card.compact .label { display: none; }
@@ -57,7 +58,7 @@
     darkQuery.addEventListener("change", () => { if (S.theme === "auto") applyAppearance(); });
 
     onSettings({});   // defaults first so something renders immediately
-    boot = WC.bootstrap({ id: "example", frame: document.getElementById("frame"), card, onSettings });
+    boot = WC.bootstrap({ id: "example", onTheme: applyAppearance, frame: document.getElementById("frame"), card, onSettings });
   </script>
 </body>
 </html>

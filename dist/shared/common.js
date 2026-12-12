@@ -8,18 +8,50 @@
     "inter-tight":   { label: "Inter Tight",   css: '"Inter Tight","Segoe UI",sans-serif' },
     "space-grotesk": { label: "Space Grotesk", css: '"Space Grotesk","Segoe UI",sans-serif' },
     "manrope":       { label: "Manrope",       css: '"Manrope","Segoe UI",sans-serif' },
-    "system":        { label: "System (Segoe UI)", css: '"Segoe UI Variable Display","Segoe UI",sans-serif' }
+    "system":        { label: "System (Segoe UI)", css: '"Segoe UI Variable Display","Segoe UI",sans-serif' },
+    "sitka":         { label: "Sitka (serif)", css: '"Sitka Text","Sitka",Georgia,serif' }
   };
 
   // Measured digit/colon cell widths (em), so big numbers never jiggle.
-  const FONT_METRICS = {"inter-tight": {"500": {"cell": 0.581, "colon": 0.28}, "700": {"cell": 0.623, "colon": 0.325}}, "space-grotesk": {"500": {"cell": 0.613, "colon": 0.296}, "700": {"cell": 0.616, "colon": 0.318}}, "manrope": {"500": {"cell": 0.595, "colon": 0.334}, "700": {"cell": 0.625, "colon": 0.363}}, "system": {"500": {"cell": 0.53, "colon": 0.27}, "700": {"cell": 0.54, "colon": 0.28}}};
+  const FONT_METRICS = {"inter-tight": {"500": {"cell": 0.581, "colon": 0.28}, "700": {"cell": 0.623, "colon": 0.325}}, "space-grotesk": {"500": {"cell": 0.613, "colon": 0.296}, "700": {"cell": 0.616, "colon": 0.318}}, "manrope": {"500": {"cell": 0.595, "colon": 0.334}, "700": {"cell": 0.625, "colon": 0.363}}, "system": {"500": {"cell": 0.53, "colon": 0.27}, "700": {"cell": 0.54, "colon": 0.28}}, "sitka": {"500": {"cell": 0.64, "colon": 0.355}, "700": {"cell": 0.645, "colon": 0.378}}};
+
+  // ---------- widget themes ----------
+  // A theme supplies the palette and default font here; shapes, borders and shadows
+  // are in widget-themes.css. Colours are [background, text, accent, text on accent].
+  // radiusK scales the Corner radius setting, so the slider still works in every theme.
+  const skin = (label, blurb, font, radiusK, light, dark) => ({ label, blurb, font, radiusK, light, dark });
+  const SKINS = {
+    classic:  skin("Classic", "The original Deskly look", "inter-tight", 1,
+      [[238, 238, 238], [17, 17, 17]], [[24, 24, 24], [245, 245, 245]]),
+    desktop:  skin("Glass", "Translucent cards, soft depth, blue accent", "manrope", 0.93,
+      [[255, 255, 255], [15, 21, 32], [47, 91, 255], [255, 255, 255]], [[22, 27, 48], [238, 241, 250], [124, 150, 255], [10, 15, 34]]),
+    showroom: skin("Showroom", "Gallery paper, serif numbers, hairlines", "sitka", 0.27,
+      [[250, 247, 241], [27, 26, 23]], [[29, 27, 24], [241, 236, 226]]),
+    deck:     skin("Deck", "Hardware unit with dark screens and orange keys", "space-grotesk", 0.57,
+      [[235, 234, 230], [23, 24, 26], [255, 90, 31], [23, 7, 0]], [[32, 34, 38], [233, 232, 227], [255, 90, 31], [23, 7, 0]]),
+    command:  skin("Command", "Flat, 1px lines, tight corners", "system", 0.37,
+      [[251, 251, 250], [22, 23, 26], [75, 69, 229], [255, 255, 255]], [[14, 15, 17], [236, 236, 238], [198, 244, 50], [21, 25, 10]]),
+    cinema:   skin("Cinema", "A rich gradient in each widget's own colour", "space-grotesk", 1.17,
+      [[255, 250, 246], [23, 18, 15]], [[30, 18, 14], [255, 255, 255], [255, 255, 255], [17, 17, 17]]),
+    poster:   skin("Poster", "Ink outlines, offset shadow, a colour band", "space-grotesk", 0.73,
+      [[255, 253, 246], [20, 18, 16]], [[33, 30, 24], [246, 234, 208]])
+  };
+  const SKIN_IDS = Object.keys(SKINS);
+
+  // the theme every widget uses unless it picks its own (set from the manager)
+  let allSkin = "classic";
+  const setAllSkin = (id) => (allSkin = SKINS[id] ? id : "classic");
+  const getAllSkin = () => allSkin;
+  const skinOf = (S) => SKINS[S.skin] ? S.skin : allSkin;
+  const fontOf = (S) => FONTS[S.font] ? S.font : SKINS[skinOf(S)].font;
 
   const APPEARANCE_DEFAULTS = {
-    theme: "light",           // light | dark | auto | custom
+    skin: "all",              // "all" (same as every widget) or a theme id from SKINS
+    theme: "light",           // colour mode: light | dark | auto | custom
     accent: "auto",           // "auto" or a hex color
     customBg: "#eeeeee",
     customText: "#111111",
-    font: "inter-tight",
+    font: "auto",             // "auto" (the theme's font) or a FONTS key
     fontWeight: 700,          // 500 | 700
     scale: 90,                // percent
     opacity: 100,             // percent
@@ -32,7 +64,8 @@
 
   // Fixes up any appearance values that are missing or out of range.
   function normalizeAppearance(S) {
-    if (!FONTS[S.font]) S.font = APPEARANCE_DEFAULTS.font;
+    if (S.skin !== "all" && !SKIN_IDS.includes(S.skin)) S.skin = "all";
+    if (S.font !== "auto" && !FONTS[S.font]) S.font = "auto";
     if (S.fontWeight !== 500 && S.fontWeight !== 700) S.fontWeight = 700;
     if (!["light", "dark", "auto", "custom"].includes(S.theme)) S.theme = "light";
     S.scale = clamp(num(S.scale, 90), 50, 200);
@@ -58,12 +91,11 @@
   function resolveTheme(S, prefersDark) {
     let t = S.theme;
     if (t === "auto") t = prefersDark ? "dark" : "light";
-    let bg, fg;
-    if (t === "dark") { bg = [24, 24, 24]; fg = [245, 245, 245]; }
-    else if (t === "custom") { bg = hexToRgb(S.customBg); fg = hexToRgb(S.customText); }
-    else { bg = [238, 238, 238]; fg = [17, 17, 17]; }
-    const accent = S.accent === "auto" ? fg : hexToRgb(S.accent);
-    const accentFg = S.accent === "auto" ? bg : readableOn(accent);
+    const look = SKINS[skinOf(S)];
+    const custom = t === "custom";
+    const [bg, fg, ownAccent, ownAccentFg] = custom ? [hexToRgb(S.customBg), hexToRgb(S.customText)] : look[t === "dark" ? "dark" : "light"];
+    const accent = S.accent === "auto" ? (ownAccent || fg) : hexToRgb(S.accent);
+    const accentFg = S.accent === "auto" ? (ownAccentFg || bg) : readableOn(accent);
     return { bg: triple(bg), fg: triple(fg), accent: triple(accent), accentFg: triple(accentFg) };
   }
 
@@ -82,7 +114,7 @@
   // Font size (rem) at which a row of `digits` digits + `colons` colons exactly
   // fills a card of cardRem width (minus its 1.6rem side padding).
   function timeSizeRem(S, cardRem, digits, colons, extraEm) {
-    const m = FONT_METRICS[S.font][S.fontWeight];
+    const m = FONT_METRICS[fontOf(S)][S.fontWeight];
     const em = digits * m.cell + colons * m.colon + (extraEm || 0);
     return Math.min((cardRem - 3.2) / em, 9);
   }
@@ -91,22 +123,27 @@
   function applyAppearance(S, prefersDark) {
     const el = document.documentElement;
     const t = resolveTheme(S, prefersDark);
-    const m = FONT_METRICS[S.font][S.fontWeight];
+    const font = fontOf(S), look = skinOf(S);
+    const m = FONT_METRICS[font][S.fontWeight];
+    el.dataset.skin = look;
+    el.dataset.mode = luminance(t.bg.split(" ").map(Number)) > 0.4 ? "light" : "dark";
+    el.toggleAttribute("data-custom", S.theme === "custom");
+    el.toggleAttribute("data-accent", S.accent !== "auto");
     el.style.fontSize = (16 * S.scale / 100) + "px";
     el.style.setProperty("--bg", t.bg);
     el.style.setProperty("--fg", t.fg);
     el.style.setProperty("--accent", t.accent);
     el.style.setProperty("--accent-fg", t.accentFg);
     el.style.setProperty("--alpha", S.opacity / 100);
-    el.style.setProperty("--radius", (S.radius / 16) + "rem");
+    el.style.setProperty("--radius", (S.radius * SKINS[look].radiusK / 16) + "rem");
     el.style.setProperty("--fw", S.fontWeight);
-    el.style.setProperty("--font", FONTS[S.font].css);
+    el.style.setProperty("--font", FONTS[font].css);
     el.style.setProperty("--cell", m.cell);
     el.style.setProperty("--colon", m.colon);
   }
 
   // ---------- DOM: the boilerplate every widget needs ----------
-  // opts: { id, frame, card, onSettings(settings, isInitial, isReset), allowClose?(),
+  // opts: { id, frame, card, onSettings(settings, isInitial, isReset), onTheme?(), allowClose?(),
   //         draggable?: false, closable?: false }
   // - sizes the OS window to fit `frame` (via resize_widget)
   // - drag to move, right-click to close (each can be turned off for docked widgets)
@@ -129,10 +166,16 @@
     }
     new ResizeObserver(scheduleResize).observe(opts.frame);
 
+    document.documentElement.dataset.widget = id;   // widget-themes.css gives some widgets their own colour
+
+    // repaint after a theme change: a widget's onSettings may see nothing new in its settings
+    const restyle = () => { if (opts.onTheme) opts.onTheme(); };
+
     listen("widget-settings", (e) => {
       const p = e.payload;
-      if (p && p.id === id) opts.onSettings(p.settings || {}, false, !!p.reset);
+      if (p && p.id === id) { opts.onSettings(p.settings || {}, false, !!p.reset); restyle(); }
     });
+    listen("widget-theme", (e) => { setAllSkin(e.payload); restyle(); });
 
     // never start a drag from something you click or type into
     if (opts.draggable !== false) {
@@ -153,7 +196,10 @@
       invoke("set_widget_active", { id, active: false });
     });
 
-    invoke("get_widget_settings", { id }).then(s => opts.onSettings(s || {}, true, false)).catch(() => {});
+    // the theme first, so the saved settings are never drawn in the wrong one
+    invoke("get_widget_theme").then(setAllSkin).catch(() => {})
+      .then(() => invoke("get_widget_settings", { id }))
+      .then(s => { opts.onSettings(s || {}, true, false); restyle(); }).catch(() => {});
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(scheduleResize);
 
     return {
@@ -172,6 +218,7 @@
   root.WidgetCommon = {
     notify,
     FONTS, FONT_METRICS, APPEARANCE_DEFAULTS,
+    SKINS, SKIN_IDS, setAllSkin, getAllSkin, skinOf, fontOf,
     clone, clamp, num, normalizeAppearance,
     hexToRgb, readableOn, resolveTheme,
     escapeHtml, digitsHtml, timeSizeRem,

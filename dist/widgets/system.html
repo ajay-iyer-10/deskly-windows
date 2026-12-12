@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <link rel="stylesheet" href="../shared/widget.css" />
+<link rel="stylesheet" href="../shared/widget-themes.css" />
 <style>
   .grid { display: grid; grid-template-columns: repeat(var(--cols, 2), minmax(0, 1fr)); gap: .55rem; }
   .stat { display: flex; flex-direction: column; gap: .4rem; padding: .75rem .85rem .7rem; border-radius: .9rem; background: rgb(var(--fg) / .06); min-width: 0; }
@@ -150,7 +151,7 @@
 
     applyAppearance();
     render();
-    boot = WC.bootstrap({ id: "system", frame: document.getElementById("frame"), card, onSettings });
+    boot = WC.bootstrap({ id: "system", onTheme: applyAppearance, frame: document.getElementById("frame"), card, onSettings });
   </script>
 </body>
 </html>

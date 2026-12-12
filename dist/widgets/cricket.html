@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <link rel="stylesheet" href="../shared/widget.css" />
+<link rel="stylesheet" href="../shared/widget-themes.css" />
 <style>
   .card { padding: 1.2rem 1.3rem 1.3rem; gap: .75rem; }
   .card.compact { padding: 1rem 1.1rem 1.1rem; gap: .55rem; }
@@ -320,7 +321,7 @@
 
     applyAppearance();
     render();
-    boot = WC.bootstrap({ id: "cricket", frame: document.getElementById("frame"), card, onSettings });
+    boot = WC.bootstrap({ id: "cricket", onTheme: applyAppearance, frame: document.getElementById("frame"), card, onSettings });
     tick();
   </script>
 </body>

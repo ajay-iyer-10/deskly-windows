@@ -16,6 +16,7 @@
   const app = document.getElementById("app");
   const darkQuery = root.matchMedia("(prefers-color-scheme: dark)");
   const THEME_KEY = "deskly.managerTheme";
+  const C = root.WidgetCommon;
 
   const themes = {};
   let view = null, activeTheme = null;
@@ -71,6 +72,10 @@
     const node = document.getElementById("p-" + id).content.firstElementChild.cloneNode(true);
     const look = MG.previewLook(S, darkQuery.matches);
     if (MG.compactLayout(S)) node.classList.add("compact");
+    node.classList.add("sk-" + look.skin);
+    if (S.theme !== "custom") node.classList.add("sk-own");     // the theme may paint its own background
+    node.style.setProperty("--h", MG.meta(id).hue);
+    node.style.setProperty("--pc", MG.meta(id).color);
     node.style.fontFamily = look.font;
     if (!node.classList.contains("pill")) node.style.setProperty("--wr", look.radius + "px");
     const vars = { wbg: look.bg, wfg: look.fg, wac: look.accent, wacfg: look.accentFg, walpha: look.alpha, wfw: look.weight };
@@ -239,8 +244,35 @@
     });
   }
 
+  // the theme of the widgets themselves (a widget can override it in Customize)
+  function widgetThemeChoices() {
+    const box = dialog.querySelector("#widgetThemes");
+    const chosen = C.getAllSkin();
+    keepFocus(box, () => {
+      box.textContent = "";
+      for (const id of C.SKIN_IDS) {
+        const t = C.SKINS[id];
+        const b = el(`<button class="theme-choice${id === chosen ? " on" : ""}" data-f="${id}" aria-pressed="${id === chosen}"><b>${esc(t.label)}</b><span>${esc(t.blurb)}</span></button>`);
+        b.addEventListener("click", () => {
+          if (id === C.getAllSkin()) return;
+          useWidgetTheme(id);
+          call("set_widget_theme", { theme: id }, "failed to change the widget theme");
+        });
+        box.append(b);
+      }
+    });
+  }
+
+  function useWidgetTheme(id) {
+    C.setAllSkin(id);
+    REGISTRY.forEach(d => repaint(d.id));
+    render();
+    if (dialog.open) widgetThemeChoices();
+  }
+
   function appSettings() {
     themeChoices();
+    widgetThemeChoices();
     refreshStartup();
     dialog.showModal();
   }
@@ -264,6 +296,7 @@
 
     // load everything first, so the theme never draws (or edits) default settings
     states = await call("get_widget_states", undefined, "failed to load widget states") || {};
+    C.setAllSkin(await call("get_widget_theme", undefined, "failed to load the widget theme"));
     await Promise.all(REGISTRY.map(async (def) => {
       const raw = await call("get_widget_settings", { id: def.id }, "failed to load settings");
       saved[def.id] = def.merge(raw || {});
@@ -285,6 +318,8 @@
       saved[def.id] = next;
       repaint(def.id);
     });
+
+    listen("widget-theme", (e) => { if (e.payload !== C.getAllSkin()) useWidgetTheme(e.payload); });
 
     // "Auto" themed previews follow Windows
     darkQuery.addEventListener("change", render);

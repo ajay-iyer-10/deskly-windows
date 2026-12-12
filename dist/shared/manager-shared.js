@@ -21,14 +21,14 @@
   }
 
   // The shared Appearance section gets its own tab, split into two groups.
-  const COLOR_KEYS = ["theme", "customBg", "accent"];
+  const COLOR_KEYS = ["skin", "theme", "customBg", "accent"];
 
   function settingsGroups(schema) {
     const widget = [], look = [];
     for (const sec of schema) {
       if (sec.title !== "Appearance") { widget.push(sec); continue; }
       const isColor = (f) => COLOR_KEYS.includes(f.key || (f.keys || [])[0]);
-      look.push({ title: "Colors", fields: sec.fields.filter(isColor) });
+      look.push({ title: "Theme & colors", fields: sec.fields.filter(isColor) });
       look.push({ title: "Shape & type", fields: sec.fields.filter(f => !isColor(f)) });
     }
     return { widget, look };
@@ -41,8 +41,9 @@
     return {
       bg: t.bg, fg: t.fg, accent: t.accent, accentFg: t.accentFg,
       alpha: S.opacity / 100,
-      radius: Math.round(S.radius * 0.7),
-      font: C.FONTS[S.font].css,
+      radius: Math.round(S.radius * C.SKINS[C.skinOf(S)].radiusK * 0.7),
+      font: C.FONTS[C.fontOf(S)].css,
+      skin: C.skinOf(S),
       weight: S.fontWeight
     };
   }

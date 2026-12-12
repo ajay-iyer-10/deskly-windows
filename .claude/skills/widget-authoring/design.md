@@ -20,6 +20,14 @@ Deskly widgets are small, calm, readable at a glance, and look like one family. 
 - `.card` width comes from `--card-w`, set to `LAYOUT_WIDTH_REM[S.layout] + "rem"`. Height is whatever the content needs, so the window grows and shrinks with the content.
 - Every widget offers 2–3 layouts (e.g. `compact` / `standard` / `full`). Smaller layouts drop secondary info rather than squeezing it.
 
+## Widget themes
+
+Every widget must look right in all the themes in `WidgetCommon.SKINS`. Palettes and default fonts are
+there; borders, shadows, tiles and labels are in `dist/shared/widget-themes.css`, which targets the
+shared class names (`.stat`, `.tile`, `.task`, `.muted`, ...). Give a new tile or label one of those
+names, or add its selector to each theme, and add the widget's `--h` / `--pc` colour there. A page
+links `widget-themes.css` after `widget.css` and passes `onTheme: applyAppearance` to `bootstrap`.
+
 ## Theme tokens (from `widget.css`, set by `WC.applyAppearance`)
 
 | Token | Use |
