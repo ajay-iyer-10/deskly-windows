@@ -26,9 +26,9 @@ test("settingsGroups keeps every field, with Appearance on its own tab", () => {
     const { widget, look } = M.settingsGroups(w.schema);
     const count = (list) => list.reduce((n, s) => n + s.fields.length, 0);
     assert.equal(count(widget) + count(look), count(w.schema), w.id);
-    assert.deepEqual(look.map(s => s.title), ["Colors", "Shape & type"], w.id);
+    assert.deepEqual(look.map(s => s.title), ["Theme & colors", "Shape & type"], w.id);
     assert.ok(widget.every(s => s.title !== "Appearance"), w.id);
-    assert.deepEqual(look[0].fields.map(f => f.key || f.keys[0]), ["theme", "customBg", "accent"], w.id);
+    assert.deepEqual(look[0].fields.map(f => f.key || f.keys[0]), ["skin", "theme", "customBg", "accent"], w.id);
   }
 });
 

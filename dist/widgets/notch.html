@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <link rel="stylesheet" href="../shared/widget.css" />
+<link rel="stylesheet" href="../shared/widget-themes.css" />
 <style>
   /* docked to the top edge: no outer padding or shadow, only the bottom corners are round */
   #frame { padding: 0; display: block; width: max-content; }
@@ -306,7 +307,7 @@
     darkQuery.addEventListener("change", () => { if (S.theme === "auto") applyAppearance(); });
 
     onSettings({});
-    boot = WC.bootstrap({ id: "notch", frame: document.getElementById("frame"), card, onSettings, draggable: false, closable: false });
+    boot = WC.bootstrap({ id: "notch", onTheme: applyAppearance, frame: document.getElementById("frame"), card, onSettings, draggable: false, closable: false });
     startBattery();
     pollMedia(); pollVolume();
     setInterval(pollMedia, 1000);

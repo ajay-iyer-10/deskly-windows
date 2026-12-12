@@ -28,13 +28,15 @@
   const appearance = {
     title: "Appearance",
     fields: [
-      { type: "seg", key: "theme", label: "Theme",
+      { type: "select", key: "skin", label: "Theme", sub: "Set the theme for all widgets in Deskly's settings",
+        options: [opt("all", "Same as all widgets")].concat(C.SKIN_IDS.map(k => opt(k, C.SKINS[k].label))) },
+      { type: "seg", key: "theme", label: "Color mode",
         options: [opt("light", "Light"), opt("dark", "Dark"), opt("auto", "Auto"), opt("custom", "Custom")] },
       { type: "colorpair", label: "Custom colors", keys: ["customBg", "customText"], names: ["Background", "Text"],
         showIf: S => S.theme === "custom" },
       { type: "color", key: "accent", label: "Accent", sub: "Highlights and active buttons", allowAuto: true },
       { type: "select", key: "font", label: "Font",
-        options: Object.keys(C.FONTS).map(k => opt(k, C.FONTS[k].label)) },
+        options: [opt("auto", "Theme default")].concat(Object.keys(C.FONTS).map(k => opt(k, C.FONTS[k].label))) },
       { type: "seg", key: "fontWeight", label: "Digit weight", options: [opt(500, "Medium"), opt(700, "Bold")] },
       { type: "range", key: "scale", label: "Size", min: 50, max: 200, step: 5, unit: "%" },
       { type: "range", key: "opacity", label: "Opacity", min: 20, max: 100, step: 5, unit: "%" },

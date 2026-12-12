@@ -18,6 +18,7 @@ shipping a full browser for every widget.
 - **Frameless widgets** with a clean, modern look
 - **One window for everything** — preview, search, add and customize every widget, in light or dark to match Windows
 - **Six manager themes** — Desktop (the default: a miniature of your screen where you drag widgets into place), Showroom, Deck, Command, Cinema and Poster. Switch under the gear button, which also shows the version and links to the releases page
+- **Seven widget themes** — Classic (the default), Glass, Showroom, Deck, Command, Cinema and Poster. Pick one for all widgets under the gear button, and give any widget its own in Customize
 - **Pin to desktop** — keep any widget behind your other windows instead of on top
 - **Highly customizable** — layouts, themes, fonts, colors, size, opacity and more, with live preview
 - **Drag anywhere** — move widgets with the mouse, right-click to close
@@ -157,9 +158,9 @@ shipping a full browser for every widget.
 - **Not included yet:** Windows' own notifications (only Deskly's), and hiding over full-screen apps
 - **Customize:** compact or standard width, each module on or off, visualizer, low-battery level, how long pop-ups stay
 
-**Every widget** shares the same appearance controls: Light / Dark / Auto (follows
-Windows) / Custom colors, accent color, 3 bundled fonts plus the system font,
-size, opacity and corner radius. Clock, Pomodoro, System and Weather also let you
+**Every widget** shares the same appearance controls: theme, color mode (Light / Dark /
+Auto, which follows Windows, / Custom colors), accent color, font (the theme's own, 3 bundled
+fonts, the system font or Sitka), size, opacity and corner radius. Clock, Pomodoro, System and Weather also let you
 choose the digit weight.
 
 ## Getting started
@@ -201,8 +202,9 @@ deskly-windows/
 │  │  ├─ settings.js          # Customize panel, generated from widget schemas
 │  │  └─ themes/              # One .js + .css per manager theme
 │  ├─ shared/
-│  │  ├─ common.js            # Fonts, themes, appearance, shared widget boot logic
+│  │  ├─ common.js            # Fonts, widget themes and palettes, appearance, shared widget boot logic
 │  │  ├─ widget.css           # Shared widget look (card, pills, buttons, big numbers)
+│  │  ├─ widget-themes.css    # Each widget theme's borders, shadows, tiles and labels
 │  │  ├─ widget-registry.js   # Every widget's name + settings schema
 │  │  ├─ manager.css          # Previews, Customize panel and settings dialog
 │  │  ├─ manager-shared.js    # Filtering, preview sizing, themes, desktop miniature
@@ -288,6 +290,7 @@ offline, ignore `cache` when deciding whether settings changed, and back off aft
 - [x] Generic widget registry
 - [x] Pin to desktop
 - [x] Redesigned manager: six themes with live previews, light and dark
+- [x] Widget themes: one for all widgets, with a per-widget choice
 - [x] System widget: CPU, RAM and temperatures
 - [x] Calendar widget with events
 - [ ] Calendar: reminders, multi-day events, import/export (.ics)

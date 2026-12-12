@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <link rel="stylesheet" href="../shared/widget.css" />
+<link rel="stylesheet" href="../shared/widget-themes.css" />
 <style>
   .head { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; }
   .count { font-size: .95rem; font-weight: 700; }
@@ -183,7 +184,7 @@
     applyAppearance();
     buildStructure();
     // right-click won't close the widget while a task is half typed
-    boot = WC.bootstrap({ id: "todo", frame: document.getElementById("frame"), card, onSettings,
+    boot = WC.bootstrap({ id: "todo", onTheme: applyAppearance, frame: document.getElementById("frame"), card, onSettings,
       allowClose: () => !(document.getElementById("draft") || {}).value });
   </script>
 </body>

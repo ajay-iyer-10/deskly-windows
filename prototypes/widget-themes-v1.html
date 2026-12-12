@@ -1,0 +1,833 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Deskly widget themes prototype v1</title>
+<!-- PROTOTYPE ONLY. No Tauri calls, fake data, nothing is saved. Open directly in a browser.
+     URL hash: #poster, #deck&dark, and so on (classic, desktop, showroom, deck, command, cinema, poster). -->
+<style>
+
+/* Base look shared by every Deskly widget: bundled fonts, theme tokens,
+   the card, big-number cells, pills and buttons. */
+
+@font-face { font-family: "Inter Tight"; font-weight: 500; src: url("../dist/fonts/inter-tight-500.woff2") format("woff2"); }
+@font-face { font-family: "Inter Tight"; font-weight: 700; src: url("../dist/fonts/inter-tight-700.woff2") format("woff2"); }
+@font-face { font-family: "Space Grotesk"; font-weight: 500; src: url("../dist/fonts/space-grotesk-500.woff2") format("woff2"); }
+@font-face { font-family: "Space Grotesk"; font-weight: 700; src: url("../dist/fonts/space-grotesk-700.woff2") format("woff2"); }
+@font-face { font-family: "Manrope"; font-weight: 500; src: url("../dist/fonts/manrope-500.woff2") format("woff2"); }
+@font-face { font-family: "Manrope"; font-weight: 700; src: url("../dist/fonts/manrope-700.woff2") format("woff2"); }
+
+:root {
+  --bg: 238 238 238;
+  --fg: 17 17 17;
+  --accent: 17 17 17;
+  --accent-fg: 238 238 238;
+  --alpha: 1;
+  --radius: 1.5rem;
+  --fw: 700;
+  --cell: .6;
+  --colon: .3;
+  --card-w: 20rem;
+  --time-size: 5rem;
+  --font: "Inter Tight", "Segoe UI", sans-serif;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  overflow: hidden;
+  -webkit-user-select: none;
+  user-select: none;
+  font-family: var(--font);
+  font-size: 14.4px; /* overwritten by the scale setting */
+}
+
+/* #frame is what gets measured to size the OS window; its padding leaves room for the shadow */
+#frame { display: inline-block; padding: 1rem 1.1rem 1.4rem; }
+
+.card {
+  box-sizing: border-box;
+  width: var(--card-w);
+  padding: 1.4rem 1.6rem 1.5rem;
+  background: rgb(var(--bg) / var(--alpha));
+  color: rgb(var(--fg));
+  border-radius: var(--radius);
+  box-shadow: 0 .35rem 1.1rem rgb(0 0 0 / .22);
+  display: flex;
+  flex-direction: column;
+  gap: .85rem;
+  cursor: grab;
+}
+.card:active { cursor: grabbing; }
+
+/* big numbers: fixed-width cells so digits never jiggle */
+.time {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  font-size: var(--time-size);
+  font-weight: var(--fw);
+  line-height: .95;
+  white-space: nowrap;
+}
+.time .d { display: inline-block; width: calc(var(--cell) * 1em); text-align: center; }
+.time .c { display: inline-block; width: calc(var(--colon) * 1em); text-align: center; position: relative; top: -.05em; }
+.time .ap { font-size: .26em; margin-left: .25em; opacity: .6; letter-spacing: .02em; }
+
+.muted { font-size: .8rem; font-weight: 500; color: rgb(var(--fg) / .55); }
+
+.pill { display: inline-flex; padding: .18rem; gap: .1rem; border-radius: 999px; background: rgb(var(--fg) / .08); }
+.pill button {
+  all: unset;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: .68rem;
+  font-weight: 700;
+  padding: .28rem .65rem;
+  border-radius: 999px;
+  color: rgb(var(--fg) / .6);
+}
+.pill button.on { background: rgb(var(--accent)); color: rgb(var(--accent-fg)); }
+
+.btn {
+  all: unset;
+  cursor: pointer;
+  box-sizing: border-box;
+  text-align: center;
+  font-family: inherit;
+  font-size: .8rem;
+  font-weight: 700;
+  padding: .6rem 1.05rem;
+  border-radius: 999px;
+  background: rgb(var(--fg) / .08);
+  color: rgb(var(--fg));
+}
+.btn:hover { background: rgb(var(--fg) / .13); }
+.btn.primary { background: rgb(var(--accent)); color: rgb(var(--accent-fg)); }
+.btn.primary:hover { filter: brightness(1.12); }
+
+/* ---------- per-widget styles ---------- */
+@keyframes pop { from { opacity: .6; transform: translateY(-.3rem); } to { opacity: 1; transform: none; } }
+.w-notch {
+
+  .card {
+    padding: .45rem .9rem;
+    gap: .55rem;
+    cursor: default;
+    box-shadow: none;
+    border-radius: 0 0 var(--radius) var(--radius);
+    animation: pop .18s ease-out;
+  }
+  .row { display: flex; align-items: center; gap: .65rem; min-width: 0; }
+  .grow { flex: 1; min-width: 0; }
+  .art { width: 2.4rem; height: 2.4rem; border-radius: .55rem; background: rgb(var(--fg) / .1) center / cover no-repeat; flex: none; }
+  .card.idle .art { width: 1.3rem; height: 1.3rem; border-radius: .3rem; }
+  .title { font-size: .82rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sub { font-size: .7rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .muted { color: rgb(var(--fg) / .55); }
+  .spacer { flex: 1; }
+  .bars { display: flex; align-items: flex-end; gap: .14rem; height: 1rem; }
+  .bars i { display: block; width: .17rem; border-radius: 1px; background: rgb(var(--accent)); height: 25%; }
+  .ctl { all: unset; cursor: pointer; width: 1.9rem; height: 1.9rem; border-radius: 50%; display: grid; place-items: center; color: rgb(var(--fg)); }
+  .ctl:hover { background: rgb(var(--fg) / .12); }
+  .ctl.main { background: rgb(var(--accent)); color: rgb(var(--accent-fg)); }
+  .ctl.main:hover { filter: brightness(1.12); }
+  .ctl svg, .ico svg { width: 1rem; height: 1rem; fill: currentColor; }
+  .ico { display: grid; place-items: center; flex: none; }
+  .track { height: .22rem; border-radius: 99px; background: rgb(var(--fg) / .12); overflow: hidden; }
+  .track i { display: block; height: 100%; width: 0; background: rgb(var(--accent)); }
+  .times { display: flex; justify-content: space-between; font-size: .62rem; }
+  .chip { display: inline-flex; align-items: center; gap: .3rem; font-size: .72rem; font-weight: 700; flex: none; }
+  .chip svg { width: .85rem; height: .85rem; fill: currentColor; }
+  .chip.low { color: #f5a524; }
+  .chip.charging { color: #3ecf6e; }
+  input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: .22rem; border-radius: 99px; background: rgb(var(--fg) / .18); outline: none; }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: .8rem; height: .8rem; border-radius: 50%; background: rgb(var(--fg)); cursor: pointer; }
+  .card.idle { padding: .3rem .8rem; min-height: 1.9rem; justify-content: center; }
+  .card.volume { padding: .5rem .9rem; }
+  .vol-fill { height: .28rem; border-radius: 99px; background: rgb(var(--fg) / .18); overflow: hidden; flex: 1; }
+  .vol-fill i { display: block; height: 100%; background: rgb(var(--fg)); width: 0; }
+}
+
+.w-clock {
+
+  .meta { display: flex; align-items: center; justify-content: space-between; gap: .75rem; min-height: 1.6rem; }
+  .card.minimal .meta { justify-content: center; }
+  .heading { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; margin-top: .35rem; }
+  .heading .city-name { font-size: 1.4rem; font-weight: 700; line-height: 1.1; }
+  .heading .tz-name { font-size: .7rem; font-weight: 500; color: rgb(var(--fg) / .5); text-align: right; }
+  .cities { display: grid; grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); gap: .55rem; }
+  .city { display: flex; flex-direction: column; gap: .85rem; padding: .7rem .75rem .65rem; border-radius: .9rem; background: rgb(var(--fg) / .06); min-width: 0; }
+  .city.hl { background: rgb(var(--accent)); color: rgb(var(--accent-fg)); }
+  .city .row { display: flex; align-items: center; justify-content: space-between; gap: .4rem; font-size: .62rem; font-weight: 500; opacity: .72; }
+  .city .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .city .off { flex-shrink: 0; }
+  .city .t { font-size: 1.45rem; font-weight: 700; line-height: 1; white-space: nowrap; }
+  .city .t .ap { font-size: .45em; margin-left: .2em; opacity: .65; }
+  .city .dn { display: flex; align-items: center; justify-content: flex-end; gap: .28rem; font-size: .6rem; font-weight: 500; opacity: .78; }
+  .city .dn svg { width: .8rem; height: .8rem; }
+}
+@keyframes pulse {
+    0%, 100% { box-shadow: 0 .35rem 1.1rem rgb(0 0 0 / .22); }
+    50% { box-shadow: 0 0 0 .3rem rgb(var(--accent) / .55), 0 .35rem 1.1rem rgb(0 0 0 / .22); }
+  }
+.w-pomodoro {
+
+  .meta { display: flex; align-items: center; justify-content: center; min-height: 1.6rem; }
+  .label { text-align: center; font-size: .8rem; font-weight: 700; letter-spacing: .02em; color: rgb(var(--fg) / .6); }
+  .progress { height: .32rem; border-radius: 999px; background: rgb(var(--fg) / .1); overflow: hidden; }
+  .progress i { display: block; height: 100%; width: 0; border-radius: 999px; background: rgb(var(--accent)); transition: width .4s linear; }
+  .controls { display: flex; gap: .5rem; }
+  .controls .primary { flex: 1; }
+  .foot { display: flex; align-items: center; justify-content: space-between; gap: .75rem; min-height: 1rem; }
+  .dots { display: flex; gap: .4rem; }
+  .dot { width: .6rem; height: .6rem; border-radius: 50%; background: rgb(var(--fg) / .15); }
+  .dot.done { background: rgb(var(--accent)); }
+  .dot.now { box-shadow: 0 0 0 .14rem rgb(var(--accent) / .4); }
+  .card.done { animation: pulse 1s ease-in-out 3; }
+}
+
+.w-system {
+
+  .grid { display: grid; grid-template-columns: repeat(var(--cols, 2), minmax(0, 1fr)); gap: .55rem; }
+  .stat { display: flex; flex-direction: column; gap: .4rem; padding: .75rem .85rem .7rem; border-radius: .9rem; background: rgb(var(--fg) / .06); min-width: 0; }
+  .stat .row { display: flex; align-items: center; justify-content: space-between; gap: .4rem; font-size: .62rem; font-weight: 500; opacity: .72; }
+  .stat .row span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .stat .row .ttl { font-weight: 700; letter-spacing: .04em; }
+  .big { display: flex; align-items: baseline; font-size: 2.5rem; font-weight: var(--fw); line-height: 1; white-space: nowrap; }
+  .big .d { display: inline-block; width: calc(var(--cell) * 1em); text-align: center; }
+  .big .unit { font-size: .42em; margin-left: .12em; opacity: .6; font-weight: 700; }
+  .card.compact .big { font-size: 1.7rem; }
+  .spark { width: 100%; height: 1.5rem; display: block; overflow: visible; }
+  .spark .sl { fill: none; stroke: currentColor; stroke-width: 1.6; vector-effect: non-scaling-stroke; stroke-linejoin: round; stroke-linecap: round; }
+  .spark .sf { fill: currentColor; opacity: .14; }
+  .sub { font-size: .62rem; font-weight: 500; opacity: .6; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .temps { display: grid; grid-template-columns: repeat(var(--tn, 2), minmax(0, 1fr)); gap: .55rem; }
+  .temp { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; padding: .6rem .85rem; border-radius: .9rem; background: rgb(var(--fg) / .06); }
+  .temp .lbl { font-size: .62rem; font-weight: 700; letter-spacing: .04em; opacity: .72; }
+  .temp .val { font-size: 1.5rem; font-weight: var(--fw); line-height: 1; white-space: nowrap; }
+  .temp .val small { font-size: .5em; font-weight: 700; opacity: .6; margin-left: .08em; }
+  .hint { font-size: .66rem; line-height: 1.35; }
+  .sev-ok { color: rgb(var(--accent)); }
+  .sev-warn { color: #f5a524; }
+  .sev-hot { color: #ef4444; }
+  .big, .temp .val { color: rgb(var(--fg)); }
+  .big.sev-warn, .temp .val.sev-warn { color: #f5a524; }
+  .big.sev-hot, .temp .val.sev-hot { color: #ef4444; }
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.w-weather {
+
+  .head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; min-height: 1.2rem; }
+  .loc { font-size: .85rem; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .head .right { display: flex; align-items: center; gap: .3rem; flex-shrink: 0; }
+  .upd { font-size: .58rem; font-weight: 500; color: rgb(var(--fg) / .5); white-space: nowrap; }
+  .upd.off { color: #f5a524; }
+  .ref { all: unset; cursor: pointer; font-size: .95rem; line-height: 1; opacity: .55; padding: 0 .15rem; }
+  .ref:hover { opacity: 1; }
+  .ref.spin { animation: spin 1s linear infinite; }
+  .now { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+  .bigtemp { display: flex; align-items: flex-start; font-size: 4rem; font-weight: var(--fw); line-height: .95; white-space: nowrap; }
+  .bigtemp .d { display: inline-block; width: calc(var(--cell) * 1em); text-align: center; }
+  .bigtemp .sign { display: inline-block; width: .45em; text-align: center; }
+  .bigtemp .unit { font-size: .36em; margin: .2em 0 0 .05em; opacity: .65; font-weight: 700; }
+  .cond { display: flex; flex-direction: column; align-items: flex-end; gap: .2rem; text-align: right; min-width: 0; }
+  .cond .wi { width: 3.6rem; height: 3.6rem; }
+  .cond .ct { font-size: .85rem; font-weight: 700; }
+  .cond .sub { font-size: .62rem; font-weight: 500; color: rgb(var(--fg) / .55); }
+  .card.compact .bigtemp { font-size: 3.2rem; }
+  .card.compact .cond .wi { width: 2.8rem; height: 2.8rem; }
+  .chips { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .45rem; }
+  .chip { display: flex; flex-direction: column; gap: .15rem; padding: .5rem .6rem; border-radius: .8rem; background: rgb(var(--fg) / .06); min-width: 0; }
+  .chip .l { font-size: .52rem; font-weight: 700; letter-spacing: .05em; opacity: .55; text-transform: uppercase; }
+  .chip .v { font-size: .95rem; font-weight: 700; line-height: 1.1; white-space: nowrap; }
+  .chip .s { font-size: .54rem; opacity: .55; white-space: nowrap; min-height: .7rem; overflow: hidden; text-overflow: ellipsis; }
+  .hourly { display: grid; grid-template-columns: repeat(var(--hn, 6), minmax(0, 1fr)); gap: .4rem; }
+  .hr { display: flex; flex-direction: column; align-items: center; gap: .3rem; padding: .55rem .15rem .45rem; border-radius: .8rem; background: rgb(var(--fg) / .06); min-width: 0; }
+  .hr.now { background: rgb(var(--accent)); color: rgb(var(--accent-fg)); }
+  .hr .t { font-size: .56rem; font-weight: 500; opacity: .75; white-space: nowrap; }
+  .hr .wi { width: 1.5rem; height: 1.5rem; }
+  .hr .v { font-size: .9rem; font-weight: 700; }
+  .hr .p { font-size: .52rem; font-weight: 700; color: #4aa3ff; min-height: .7rem; }
+  .daily { display: flex; flex-direction: column; gap: .1rem; }
+  .day { display: grid; grid-template-columns: 3.3rem 1.5rem 1.9rem 1.6rem 1fr 1.6rem; align-items: center; gap: .4rem; font-size: .72rem; padding: .2rem 0; }
+  .day .n { font-weight: 700; }
+  .day .wi { width: 1.4rem; height: 1.4rem; }
+  .day .p { color: #4aa3ff; font-size: .58rem; font-weight: 700; }
+  .day .lo { opacity: .55; text-align: right; }
+  .day .hi { font-weight: 700; }
+  .bar { position: relative; height: .28rem; border-radius: 999px; background: rgb(var(--fg) / .1); }
+  .bar i { position: absolute; top: 0; bottom: 0; border-radius: 999px; background: rgb(var(--accent)); }
+  .sunline { display: flex; justify-content: space-between; font-size: .62rem; font-weight: 500; opacity: .6; }
+  .empty { display: flex; flex-direction: column; align-items: center; gap: .5rem; text-align: center; padding: .6rem 0; }
+  .empty .wi { width: 3.2rem; height: 3.2rem; }
+  .empty .t { font-size: .9rem; font-weight: 700; }
+  .empty .m { font-size: .68rem; line-height: 1.4; color: rgb(var(--fg) / .6); }
+  .btn.small { padding: .4rem .85rem; font-size: .7rem; }
+}
+
+.w-calendar {
+
+  .head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+  .mtitle { font-size: 1.15rem; font-weight: 700; line-height: 1.1; }
+  .nav { display: flex; align-items: center; gap: .3rem; }
+  .nb { all: unset; cursor: pointer; box-sizing: border-box; width: 1.6rem; height: 1.6rem; border-radius: 50%; text-align: center; line-height: 1.55rem; font-size: 1rem; font-weight: 700; background: rgb(var(--fg) / .08); }
+  .nb:hover { background: rgb(var(--fg) / .14); }
+  .chip { all: unset; cursor: pointer; box-sizing: border-box; font-family: inherit; font-size: .66rem; font-weight: 700; padding: .34rem .7rem; border-radius: 999px; background: rgb(var(--fg) / .08); color: rgb(var(--fg)); white-space: nowrap; }
+  .chip:hover { background: rgb(var(--fg) / .14); }
+  .chip.on { background: rgb(var(--accent)); color: rgb(var(--accent-fg)); }
+  .wk, .grid { display: grid; grid-template-columns: var(--cols); }
+  .wk { text-align: center; font-size: .56rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: rgb(var(--fg) / .5); }
+  .grid { gap: .12rem; }
+  .wn { display: flex; align-items: center; justify-content: center; font-size: .55rem; font-weight: 500; opacity: .4; }
+  .cell { all: unset; cursor: pointer; box-sizing: border-box; height: 2.35rem; border-radius: .7rem; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .14rem; font-size: .8rem; font-weight: 600; }
+  .cell:hover { background: rgb(var(--fg) / .08); }
+  .cell.out { opacity: .32; }
+  .cell.today { background: rgb(var(--accent)); color: rgb(var(--accent-fg)); }
+  .cell.sel { box-shadow: inset 0 0 0 .13rem rgb(var(--accent)); }
+  .cell.sel.today { box-shadow: none; }   
+  .dots { display: flex; align-items: center; justify-content: center; gap: .16rem; height: .3rem; }
+  .dot { width: .28rem; height: .28rem; border-radius: 50%; background: var(--c, rgb(var(--accent))); }
+  .cell.today .dot { box-shadow: 0 0 0 .08rem rgb(var(--accent-fg) / .55); }
+  .sep { height: 1px; background: rgb(var(--fg) / .1); margin: .15rem 0; }
+  .dayhead { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+  .dayhead .dl { font-size: .85rem; font-weight: 700; }
+  .dayhead .dl small { font-size: .68rem; font-weight: 500; color: rgb(var(--fg) / .5); margin-left: .3rem; }
+  .btn.small { padding: .4rem .85rem; font-size: .7rem; }
+  .btn.danger { color: #ef4444; }
+  .evlist { display: flex; flex-direction: column; gap: .3rem; max-height: 8.5rem; overflow-y: auto; padding-right: .15rem; }
+  .card.agenda .evlist { max-height: 22rem; }
+  .evlist::-webkit-scrollbar { width: .3rem; }
+  .evlist::-webkit-scrollbar-thumb { background: rgb(var(--fg) / .25); border-radius: 999px; }
+  .group .gl { font-size: .62rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: rgb(var(--fg) / .5); margin: .35rem 0 .25rem; }
+  .group:first-child .gl { margin-top: 0; }
+  .ev { all: unset; cursor: pointer; box-sizing: border-box; display: flex; align-items: center; gap: .55rem; width: 100%; padding: .5rem .65rem; margin-bottom: .3rem; border-radius: .8rem; background: rgb(var(--fg) / .06); }
+  .ev:hover { background: rgb(var(--fg) / .1); }
+  .ev .bar { width: .22rem; align-self: stretch; min-height: 1.1rem; border-radius: 999px; background: var(--c, rgb(var(--accent))); }
+  .ev .tm { font-size: .62rem; font-weight: 700; opacity: .6; min-width: 3.5rem; white-space: nowrap; }
+  .ev .tt { font-size: .8rem; font-weight: 600; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ev .rp { font-size: .7rem; opacity: .5; }
+  .none { font-size: .75rem; color: rgb(var(--fg) / .5); padding: .3rem 0 .1rem; }
+  .form { display: flex; flex-direction: column; gap: .5rem; }
+  .frow { display: flex; align-items: center; gap: .4rem; }
+  .inp { all: unset; box-sizing: border-box; width: 100%; min-width: 0; padding: .52rem .75rem; border-radius: .75rem; background: rgb(var(--fg) / .08); color: rgb(var(--fg)); font-family: inherit; font-size: .8rem; font-weight: 500; cursor: text; -webkit-user-select: text; user-select: text; caret-color: rgb(var(--fg)); }
+  .inp::placeholder { color: rgb(var(--fg) / .4); }
+  .inp:focus { box-shadow: inset 0 0 0 .12rem rgb(var(--accent) / .7); }
+  .inp.tin { width: 4.6rem; text-align: center; }
+  .dlabel { font-size: .8rem; font-weight: 700; flex: 1; }
+  .tiny { font-size: .62rem; }
+  .cdot { all: unset; cursor: pointer; box-sizing: border-box; width: 1.1rem; height: 1.1rem; border-radius: 50%; background: var(--c, rgb(var(--accent))); }
+  .cdot.on { box-shadow: 0 0 0 .14rem rgb(var(--bg)), 0 0 0 .27rem rgb(var(--fg) / .6); }
+  .frow.colors { gap: .55rem; padding: .15rem .25rem; }
+  .err { font-size: .68rem; color: #ef4444; min-height: .9rem; }
+  .actions { justify-content: flex-end; }
+}
+
+.w-sticky-notes {
+
+  .card.tinted { background-image: linear-gradient(var(--tint), var(--tint)); }
+  .bar { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+  .tabs { display: flex; align-items: center; flex-wrap: wrap; gap: .3rem; min-width: 0; }
+  .chip { all: unset; cursor: pointer; box-sizing: border-box; display: inline-flex; align-items: center; gap: .3rem; font-family: inherit; font-size: .66rem; font-weight: 700; padding: .34rem .62rem; border-radius: 999px; background: rgb(var(--fg) / .08); color: rgb(var(--fg)); white-space: nowrap; }
+  .chip:hover { background: rgb(var(--fg) / .14); }
+  .chip.on { background: rgb(var(--accent)); color: rgb(var(--accent-fg)); }
+  .chip i { width: .4rem; height: .4rem; border-radius: 50%; background: var(--c); }
+  .chip.add { padding-left: .7rem; padding-right: .7rem; }
+  .note {
+    all: unset;
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    height: calc(var(--rows) * 1.45em + 1.1rem);
+    padding: .55rem .7rem;
+    border-radius: .9rem;
+    background: rgb(var(--fg) / .07);
+    color: rgb(var(--fg));
+    font-family: inherit;
+    font-size: calc(.9rem * var(--ts));
+    font-weight: 500;
+    line-height: 1.45;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    overflow-y: auto;
+    cursor: text;
+    -webkit-user-select: text;
+    user-select: text;
+    caret-color: rgb(var(--fg));
+  }
+  .note::placeholder { color: rgb(var(--fg) / .4); }
+  .note:focus { box-shadow: inset 0 0 0 .12rem rgb(var(--accent) / .7); }
+  .note::-webkit-scrollbar { width: .3rem; }
+  .note::-webkit-scrollbar-thumb { background: rgb(var(--fg) / .25); border-radius: 999px; }
+  .foot { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+  .colors { display: flex; align-items: center; gap: .55rem; padding-left: .15rem; }
+  .cdot { all: unset; cursor: pointer; box-sizing: border-box; width: 1.05rem; height: 1.05rem; border-radius: 50%; background: var(--c); }
+  .cdot.none { background: transparent; box-shadow: inset 0 0 0 .13rem rgb(var(--fg) / .3); }
+  .cdot.on { box-shadow: 0 0 0 .14rem rgb(var(--bg)), 0 0 0 .27rem rgb(var(--fg) / .6); }
+  .cdot.none.on { box-shadow: inset 0 0 0 .13rem rgb(var(--fg) / .3), 0 0 0 .14rem rgb(var(--bg)), 0 0 0 .27rem rgb(var(--fg) / .6); }
+  .btn.small { padding: .4rem .85rem; font-size: .7rem; }
+  .btn.danger { color: #ef4444; }
+}
+
+.w-todo {
+
+  .head { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; }
+  .count { font-size: .95rem; font-weight: 700; }
+  .btn.small { padding: .4rem .85rem; font-size: .7rem; }
+  .track { height: .3rem; border-radius: 999px; background: rgb(var(--fg) / .08); overflow: hidden; }
+  .track i { display: block; height: 100%; width: var(--p, 0%); background: rgb(var(--accent)); border-radius: 999px; }
+  .list { display: flex; flex-direction: column; gap: .25rem; max-height: calc(var(--rows) * 2.35rem); overflow-y: auto; margin: 0 -.2rem; padding: 0 .2rem; }
+  .list::-webkit-scrollbar { width: .3rem; }
+  .list::-webkit-scrollbar-thumb { background: rgb(var(--fg) / .25); border-radius: 999px; }
+  .empty { text-align: center; padding: .9rem 0; font-size: .8rem; }
+  .task { display: flex; align-items: center; gap: .55rem; min-height: 2.1rem; padding: .2rem .45rem; border-radius: .9rem; background: rgb(var(--fg) / .06); }
+  .task:hover { background: rgb(var(--fg) / .1); }
+  .tick { all: unset; cursor: pointer; box-sizing: border-box; flex: none; width: 1.15rem; height: 1.15rem; border-radius: 50%; box-shadow: inset 0 0 0 .13rem rgb(var(--fg) / .35); display: grid; place-items: center; color: rgb(var(--accent-fg)); font-size: .7rem; font-weight: 700; line-height: 1; }
+  .task.done .tick { background: rgb(var(--accent)); box-shadow: none; }
+  .text { flex: 1; min-width: 0; font-size: .85rem; font-weight: 500; overflow-wrap: anywhere; }
+  .task.done .text { text-decoration: line-through; color: rgb(var(--fg) / .5); }
+  .acts { display: flex; align-items: center; gap: .1rem; flex: none; opacity: 0; }
+  .task:hover .acts, .task:focus-within .acts { opacity: 1; }
+  .ico { all: unset; cursor: pointer; box-sizing: border-box; width: 1.35rem; height: 1.35rem; display: grid; place-items: center; border-radius: 50%; font-size: .66rem; color: rgb(var(--fg) / .7); }
+  .ico:hover { background: rgb(var(--fg) / .14); color: rgb(var(--fg)); }
+  .ico.del:hover { color: #ef4444; }
+  .ico[disabled] { visibility: hidden; }
+  .add { display: flex; gap: .4rem; }
+  .add input { all: unset; box-sizing: border-box; flex: 1; min-width: 0; padding: .5rem .8rem; border-radius: .9rem; background: rgb(var(--fg) / .07); color: rgb(var(--fg)); font-family: inherit; font-size: .85rem; font-weight: 500; cursor: text; -webkit-user-select: text; user-select: text; caret-color: rgb(var(--fg)); }
+  .add input::placeholder { color: rgb(var(--fg) / .4); }
+  .add input:focus { box-shadow: inset 0 0 0 .12rem rgb(var(--accent) / .7); }
+  .add .btn[disabled] { opacity: .4; cursor: default; }
+  .hint { font-size: .7rem; text-align: center; }
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.w-f1 {
+
+  .head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; min-height: 1.2rem; }
+  .round { font-size: .62rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: rgb(var(--fg) / .55); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .head .right { display: flex; align-items: center; gap: .3rem; flex-shrink: 0; }
+  .upd { font-size: .58rem; font-weight: 500; color: rgb(var(--fg) / .5); white-space: nowrap; }
+  .upd.off { color: #f5a524; }
+  .ref { all: unset; cursor: pointer; font-size: .95rem; line-height: 1; opacity: .55; padding: 0 .15rem; }
+  .ref:hover { opacity: 1; }
+  .ref.spin { animation: spin 1s linear infinite; }
+  .race { display: flex; flex-direction: column; gap: .15rem; min-width: 0; }
+  .race .n { font-size: 1.15rem; font-weight: 700; line-height: 1.15; }
+  .race .s { font-size: .64rem; font-weight: 500; color: rgb(var(--fg) / .55); }
+  .card.compact .race .n { font-size: 1rem; }
+  .tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .45rem; }
+  .tile { display: flex; flex-direction: column; align-items: center; gap: .1rem; padding: .6rem .3rem .5rem; border-radius: .9rem; background: rgb(var(--fg) / .07); min-width: 0; }
+  .tile .v { display: flex; font-size: 2.3rem; font-weight: var(--fw); line-height: 1; white-space: nowrap; }
+  .tile .v .d { display: inline-block; width: calc(var(--cell) * 1em); text-align: center; }
+  .tile .l { font-size: .52rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; opacity: .55; }
+  .card.compact .tile .v { font-size: 1.9rem; }
+  .until { font-size: .62rem; font-weight: 500; color: rgb(var(--fg) / .55); text-align: center; margin-top: -.2rem; }
+  .live { padding: .9rem .5rem; border-radius: .9rem; background: rgb(var(--accent)); color: rgb(var(--accent-fg)); text-align: center; font-size: .95rem; font-weight: 700; }
+  .sess { display: flex; flex-direction: column; gap: .1rem; }
+  .row { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: .6rem; font-size: .72rem; padding: .28rem .5rem; border-radius: .6rem; }
+  .row .a { font-weight: 700; }
+  .row .b { color: rgb(var(--fg) / .6); white-space: nowrap; }
+  .row .c { font-weight: 700; min-width: 3rem; text-align: right; white-space: nowrap; }
+  .row.past { opacity: .4; }
+  .row.next { background: rgb(var(--accent)); color: rgb(var(--accent-fg)); }
+  .row.next .b { color: inherit; opacity: .8; }
+  .then { display: flex; flex-direction: column; gap: .1rem; }
+  .then .t { font-size: .52rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; opacity: .55; margin-bottom: .15rem; }
+  .then .row { grid-template-columns: 1.6rem 1fr auto; padding: .2rem .5rem; }
+  .then .row .a { font-weight: 500; }
+  .empty { display: flex; flex-direction: column; align-items: center; gap: .5rem; text-align: center; padding: .6rem 0; }
+  .empty .t { font-size: .9rem; font-weight: 700; }
+  .empty .m { font-size: .68rem; line-height: 1.4; color: rgb(var(--fg) / .6); }
+  .btn.small { padding: .4rem .85rem; font-size: .7rem; }
+}
+
+
+.w-football {
+.head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+  .head .t { font-size: .62rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: rgb(var(--fg) / .55); }
+  .head .r { display: flex; align-items: center; gap: .4rem; font-size: .58rem; font-weight: 500; color: rgb(var(--fg) / .5); }
+  .head .ref { cursor: pointer; font-size: .95rem; opacity: .55; }
+  .sec { font-size: .52rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; opacity: .55; margin-bottom: .15rem;
+         display: flex; justify-content: space-between; }
+
+  /* results scroll: ~3.5 rows visible so the cut-off row hints at more */
+  .list { display: flex; flex-direction: column; gap: .1rem; }
+  .scroll { max-height: 9.6rem; overflow-y: auto; margin-right: -.5rem; padding-right: .35rem; scrollbar-width: thin; scrollbar-color: rgb(var(--fg) / .25) transparent; }
+  .card.compact .scroll { max-height: 7rem; }
+
+  .m { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: .5rem; padding: .38rem .5rem; border-radius: .7rem; font-size: .74rem; }
+  .m:hover { background: rgb(var(--fg) / .05); }
+  .m .tm { display: flex; align-items: center; gap: .4rem; min-width: 0; font-weight: 500; }
+  .m .tm.home { justify-content: flex-end; text-align: right; }
+  .m .tm span.n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .m .tm.win span.n { font-weight: 700; }
+  .m .tm.fav span.n::after { content: " ★"; font-size: .6rem; opacity: .7; }
+  .crest { flex: none; width: 1.15rem; height: 1.15rem; border-radius: 50%; display: grid; place-items: center; font-size: .45rem; font-weight: 700; color: #fff; }
+  .card.compact .crest { display: none; }
+  .m .sc { min-width: 3.1rem; text-align: center; font-weight: 700; font-size: .82rem; font-variant-numeric: tabular-nums; }
+  .m .sc small { display: block; font-size: .5rem; font-weight: 700; letter-spacing: .04em; opacity: .55; text-transform: uppercase; }
+  .m.live { background: rgb(var(--accent)); color: rgb(var(--accent-fg)); }
+  .m.live .sc small { color: rgb(var(--live)); opacity: 1; }
+  .m.live .sc small::before { content: "● "; animation: blink 1.2s infinite; }
+  
+  .comp { grid-column: 1 / -1; font-size: .5rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; opacity: .45; margin: -.1rem 0 -.15rem; }
+  .card.compact .comp { display: none; }
+
+  .up .m { grid-template-columns: 3.4rem 1fr auto; }
+  .up .m .when { font-size: .64rem; font-weight: 700; opacity: .6; line-height: 1.15; }
+  .up .m .when b { display: block; font-size: .74rem; opacity: 1; }
+  .up .m .vs { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .up .m .cp { font-size: .5rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; opacity: .45; text-align: right; }
+  .card.compact .up .m .cp { display: none; }
+  .card.compact .up .m { grid-template-columns: 3.2rem 1fr; }
+
+  .empty { display: flex; flex-direction: column; align-items: center; gap: .5rem; text-align: center; padding: .6rem 0; }
+  .empty .t { font-size: .9rem; font-weight: 700; }
+  .empty .m2 { font-size: .68rem; line-height: 1.4; color: rgb(var(--fg) / .6); }
+  .foot { font-size: .55rem; opacity: .45; text-align: center; }
+
+  
+}
+
+.w-cricket {
+.head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+  .head .t { font-size: .62rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: rgb(var(--fg) / .55); }
+  .head .r { display: flex; align-items: center; gap: .4rem; font-size: .58rem; font-weight: 500; color: rgb(var(--fg) / .5); }
+  .head .ref { cursor: pointer; font-size: .95rem; opacity: .55; }
+  .sec { font-size: .52rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; opacity: .55; margin-bottom: .25rem;
+         display: flex; justify-content: space-between; }
+
+  /* a match is two team lines with their scores, then one line saying where it stands */
+  .list { display: flex; flex-direction: column; gap: .2rem; }
+  .scroll { max-height: 13rem; overflow-y: auto; margin-right: -.5rem; padding-right: .35rem; scrollbar-width: thin; scrollbar-color: rgb(var(--fg) / .25) transparent; }
+  .card.compact .scroll { max-height: 10rem; }
+  .m { flex: none; display: flex; flex-direction: column; gap: .14rem; padding: .45rem .55rem; border-radius: .75rem; }
+  .m:hover { background: rgb(var(--fg) / .05); }
+  .comp { display: flex; justify-content: space-between; gap: .5rem; font-size: .5rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; opacity: .45; }
+  .comp span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tm { display: flex; align-items: center; gap: .4rem; font-size: .76rem; font-weight: 500; }
+  .tm .n { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tm.fav .n::after { content: " ★"; font-size: .6rem; opacity: .7; }
+  .tm.win { font-weight: 700; }
+  .tm .sc { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .tm .sc i { font-style: normal; font-weight: 500; font-size: .58rem; opacity: .6; margin-right: .3rem; }
+  .crest { flex: none; width: 1.15rem; height: 1.15rem; border-radius: 50%; display: grid; place-items: center; font-size: .42rem; font-weight: 700; color: #fff; }
+  .card.compact .crest { display: none; }
+  .st { font-size: .6rem; font-weight: 500; opacity: .65; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .m.live { background: rgb(var(--accent)); color: rgb(var(--accent-fg)); }
+  .m.live .comp { opacity: .65; }
+  .m.live .comp .dot { color: rgb(var(--live)); opacity: 1; }
+  .m.live .comp .dot::before { content: "● "; animation: blink 1.2s infinite; }
+  .m.live .st { opacity: .85; }
+  
+  .card.compact .comp .cn { display: none; }
+
+  .up .row { display: grid; grid-template-columns: 3.6rem 1fr auto; align-items: center; gap: .5rem; padding: .38rem .5rem; font-size: .74rem; }
+  .up .when { font-size: .64rem; font-weight: 700; opacity: .6; line-height: 1.15; }
+  .up .when b { display: block; font-size: .74rem; opacity: 1; }
+  .up .vs { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .up .cp { font-size: .5rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; opacity: .45; text-align: right; max-width: 6rem; }
+  .card.compact .up .row { grid-template-columns: 3.4rem 1fr; }
+  .card.compact .up .cp { display: none; }
+
+  .empty { display: flex; flex-direction: column; align-items: center; gap: .5rem; text-align: center; padding: .6rem 0; }
+  .empty .t { font-size: .9rem; font-weight: 700; }
+  .empty .m2 { font-size: .68rem; line-height: 1.4; color: rgb(var(--fg) / .6); }
+  .foot { font-size: .55rem; opacity: .45; text-align: center; }
+
+  
+}
+
+
+@keyframes blink { 50% { opacity: .25; } }
+
+/* ================= theme engine: every theme only sets these hooks ================= */
+.widget {
+  --bg: 238 238 238; --fg: 17 17 17; --accent: 17 17 17; --accent-fg: 238 238 238; --alpha: 1;
+  --radius: 1.5rem; --font: "Inter Tight", "Segoe UI", sans-serif;
+  --card-bg: rgb(var(--bg) / var(--alpha)); --card-border: 0 solid transparent; --card-shadow: 0 .35rem 1.1rem rgb(0 0 0 / .22);
+  font-family: var(--font);
+}
+.widget[data-mode="dark"] { --bg: 24 24 24; --fg: 245 245 245; --accent: 245 245 245; --accent-fg: 24 24 24; }
+.widget .card { background: var(--card-bg); border: var(--card-border); box-shadow: var(--card-shadow); }
+.widget.w-notch .card { border-top-width: 0; border-radius: 0 0 var(--radius) var(--radius); box-shadow: none; }
+
+/* ---------- Glass (manager: Desktop) ---------- */
+.widget[data-theme="desktop"] {
+  --bg: 255 255 255; --fg: 15 21 32; --accent: 47 91 255; --accent-fg: 255 255 255; --font: "Manrope", "Segoe UI", sans-serif; --radius: 1.4rem;
+  --card-bg: linear-gradient(160deg, rgb(var(--bg) / .86), rgb(var(--bg) / .62));
+  --card-border: 1px solid rgb(var(--bg) / .7); --card-shadow: 0 .9rem 1.8rem -.6rem rgb(10 15 40 / .5);
+}
+.widget[data-theme="desktop"][data-mode="dark"] { --bg: 22 27 48; --fg: 238 241 250; --accent: 124 150 255; --accent-fg: 10 15 34; --card-border: 1px solid rgb(200 215 255 / .16); }
+
+/* ---------- Showroom: gallery paper, serif, hairlines instead of boxes ---------- */
+.widget[data-theme="showroom"] {
+  --bg: 250 247 241; --fg: 27 26 23; --accent: 27 26 23; --accent-fg: 250 247 241; --radius: .4rem; --font: "Sitka Text", "Sitka", Georgia, serif;
+  --card-border: 1px solid rgb(var(--fg) / .14); --card-shadow: 0 .8rem 1.6rem -.8rem rgb(40 30 10 / .4);
+}
+.widget[data-theme="showroom"][data-mode="dark"] { --bg: 29 27 24; --fg: 241 236 226; --accent: 241 236 226; --accent-fg: 20 19 17; }
+.widget[data-theme="showroom"] :is(.time, .big, .bigtemp, .tile .v, .temp .val, .city .t, .mtitle, .count, .race .n, .city-name) { font-family: "Sitka Display", "Sitka", Georgia, serif; font-weight: 400; }
+.widget[data-theme="showroom"] :is(.stat, .temp, .tile, .city:not(.hl), .hr:not(.now), .w-weather .chip, .ev, .task) { background: transparent; border-radius: 0; border-top: 1px solid rgb(var(--fg) / .2); }
+.widget[data-theme="showroom"] :is(.city.hl, .hr.now, .row.next, .m.live, .cell.today, .btn, .pill, .pill button) { border-radius: .25rem; }
+
+/* ---------- Deck: hardware unit, dark LCD screens, orange keys ---------- */
+.widget[data-theme="deck"] {
+  --bg: 235 234 230; --fg: 23 24 26; --accent: 255 90 31; --accent-fg: 23 7 0; --radius: .85rem; --font: "Space Grotesk", "Segoe UI", sans-serif;
+  --screen: #23252a; --key: rgb(188 187 181);
+  --card-border: 1px solid var(--key); --card-shadow: inset 0 1px 0 rgb(255 255 255 / .8), 0 .25rem 0 var(--key), 0 .7rem 1.3rem -.4rem rgb(0 0 0 / .45);
+}
+.widget[data-theme="deck"][data-mode="dark"] { --bg: 32 34 38; --fg: 233 232 227; --screen: #0b0c0e; --key: rgb(8 9 10); --card-shadow: inset 0 1px 0 rgb(255 255 255 / .08), 0 .25rem 0 var(--key), 0 .7rem 1.3rem -.4rem rgb(0 0 0 / .6); }
+.widget[data-theme="deck"] :is(.w-clock .time, .w-pomodoro .time, .now, .stat, .temp, .tile, .note),
+.widget[data-theme="deck"]:is(.w-clock, .w-pomodoro) .time,
+.widget[data-theme="deck"]:is(.w-weather) .now,
+.widget[data-theme="deck"]:is(.w-sticky-notes) .note {
+  --fg: 255 176 143; color: rgb(var(--fg)); border-radius: .5rem; box-shadow: inset 0 .18rem .45rem rgb(0 0 0 / .55);
+  background: var(--screen) radial-gradient(rgb(255 255 255 / .08) 1px, transparent 1px) 0 0 / 10px 10px;
+}
+.widget[data-theme="deck"]:is(.w-clock, .w-pomodoro) .time { padding: .6rem 0; }
+.widget[data-theme="deck"]:is(.w-weather) .now { padding: .5rem .8rem; }
+.widget[data-theme="deck"]:is(.w-weather) .cond :is(.sub, .ct) { color: rgb(var(--fg)); }
+.widget[data-theme="deck"] :is(.btn, .pill button.on, .nb, .w-calendar .chip, .w-sticky-notes .chip) { border-radius: .45rem; box-shadow: 0 .18rem 0 var(--key); }
+.widget[data-theme="deck"] .pill { border-radius: .55rem; box-shadow: inset 0 1px 4px rgb(0 0 0 / .25); }
+.widget[data-theme="deck"] :is(.muted, .ttl, .lbl, .l, .wk, .gl, .round, .label, .sec, .head .t, .until, .upd) { font-family: "Cascadia Mono", Consolas, monospace; text-transform: uppercase; letter-spacing: .06em; }
+.widget[data-theme="deck"] :is(.city:not(.hl), .hr:not(.now), .w-weather .chip, .ev, .task) { background: rgb(var(--fg) / .08); border-radius: .4rem; }
+
+/* ---------- Command: flat, 1px lines, tight corners, mono labels ---------- */
+.widget[data-theme="command"] {
+  --bg: 251 251 250; --fg: 22 23 26; --accent: 75 69 229; --accent-fg: 255 255 255; --radius: .55rem; --font: "Segoe UI Variable Display", "Segoe UI", sans-serif;
+  --card-border: 1px solid rgb(var(--fg) / .16); --card-shadow: 0 .5rem 1.2rem -.5rem rgb(0 0 0 / .35);
+}
+.widget[data-theme="command"][data-mode="dark"] { --bg: 14 15 17; --fg: 236 236 238; --accent: 198 244 50; --accent-fg: 21 25 10; }
+.widget[data-theme="command"] :is(.stat, .temp, .tile, .city:not(.hl), .hr:not(.now), .w-weather .chip, .ev, .task, .note) { background: transparent; border: 1px solid rgb(var(--fg) / .14); border-radius: .35rem; }
+.widget[data-theme="command"] :is(.city.hl, .hr.now, .row.next, .m.live, .cell, .btn, .pill, .pill button, .nb, .w-calendar .chip, .w-sticky-notes .chip, .add input) { border-radius: .35rem; }
+.widget[data-theme="command"] :is(.muted, .ttl, .lbl, .l, .wk, .gl, .round, .label, .sec, .head .t, .until, .upd, .tm, .row .c) { font-family: "Cascadia Mono", Consolas, monospace; }
+
+/* ---------- Cinema: a rich gradient in each widget's own colour ---------- */
+.widget[data-theme="cinema"] {
+  --bg: 30 18 14; --fg: 255 255 255; --accent: 255 255 255; --accent-fg: 17 17 17; --radius: 1.75rem; --font: "Space Grotesk", "Segoe UI", sans-serif;
+  --card-bg: radial-gradient(90% 70% at 30% 0%, hsl(var(--h) 62% 40% / var(--alpha)), transparent 70%), linear-gradient(165deg, hsl(var(--h) 55% 22% / var(--alpha)), hsl(var(--h) 45% 8% / var(--alpha)));
+  --card-shadow: 0 1rem 2rem -.7rem hsl(var(--h) 60% 8% / .8);
+}
+.widget[data-theme="cinema"][data-mode="light"] {
+  --bg: 255 250 246; --fg: 23 18 15; --accent: 23 18 15; --accent-fg: 255 255 255;
+  --card-bg: radial-gradient(90% 70% at 30% 0%, hsl(var(--h) 90% 96% / var(--alpha)), transparent 70%), linear-gradient(165deg, hsl(var(--h) 75% 90% / var(--alpha)), hsl(var(--h) 60% 78% / var(--alpha)));
+}
+.widget[data-theme="cinema"] .btn, .widget[data-theme="cinema"] .pill { border-radius: 99px; }
+
+/* ---------- Poster: ink outlines, offset shadow, a colour band per widget ---------- */
+.widget[data-theme="poster"] {
+  --bg: 255 253 246; --fg: 20 18 16; --accent: 20 18 16; --accent-fg: 255 244 220; --radius: 1.1rem; --font: "Space Grotesk", "Segoe UI", sans-serif;
+  --card-border: 3px solid rgb(var(--fg)); --card-shadow: .4rem .4rem 0 rgb(var(--fg));
+  --card-bg: linear-gradient(var(--pc) 0 .95rem, rgb(var(--fg)) .95rem calc(.95rem + 3px), rgb(var(--bg) / var(--alpha)) 0);
+}
+.widget[data-theme="poster"][data-mode="dark"] { --bg: 33 30 24; --fg: 246 234 208; --accent: 246 234 208; --accent-fg: 21 19 15; }
+.widget[data-theme="poster"].w-notch { --card-bg: rgb(var(--bg)); --card-border: 3px solid var(--pc); }
+.widget[data-theme="poster"] :is(.stat, .temp, .tile, .city:not(.hl), .hr:not(.now), .w-weather .chip, .ev, .task, .note) { background: rgb(var(--bg) / .6); border: 2px solid rgb(var(--fg)); border-radius: .6rem; }
+.widget[data-theme="poster"] :is(.btn, .nb, .pill, .w-calendar .chip, .w-sticky-notes .chip) { box-shadow: inset 0 0 0 2px rgb(var(--fg)); }
+.widget[data-theme="poster"] :is(.city.hl, .hr.now, .row.next, .cell.today, .m.live, .btn.primary, .pill button.on, .chip.on) { background: var(--pc); color: #141210; }
+.widget[data-theme="poster"] :is(.mtitle, .count, .race .n, .city-name, .loc, .head .t) { text-transform: uppercase; letter-spacing: -.01em; }
+
+
+/* fixes */
+.widget[data-theme="showroom"] { font-variant-numeric: lining-nums; }
+.widget[data-theme="deck"]:is(.w-clock, .w-pomodoro) .time { font-size: calc(var(--time-size) * .91); }
+.widget:not([data-theme="classic"]) .m.live :is(.sc small, .comp .dot, .comp .dot::before) { color: inherit; }
+.widget[data-theme="command"].w-todo .list { max-height: calc(var(--rows) * 2.5rem); }
+.widget[data-theme="poster"]:not(.w-notch) .card { padding-top: 1.85rem; }
+.widget[data-theme="poster"].w-todo .list { max-height: calc(var(--rows) * 2.6rem); }
+.notch-head { text-align: center; margin: 14px 0 10px; font-size: 1.05rem; }
+
+/* ---------- this prototype page (not part of the widgets) ---------- */
+html { font-size: 14.4px; }
+html, body { overflow: auto; -webkit-user-select: auto; user-select: auto; }
+body { margin: 0; min-height: 100vh; padding: 0 20px 40px; color: #16202e; font-family: "Segoe UI", sans-serif;
+  background: radial-gradient(120% 80% at 10% 0%, #ffd9b8 0, transparent 55%), radial-gradient(100% 90% at 95% 10%, #b9c9ff 0, transparent 60%), linear-gradient(180deg, #d5d2e6, #a9bbd6) fixed; }
+body.dark { color: #eef1fa; background: radial-gradient(120% 80% at 10% 0%, #4a2a55 0, transparent 55%), radial-gradient(100% 90% at 95% 10%, #15376b 0, transparent 60%), linear-gradient(180deg, #0d1022, #1b2340) fixed; }
+.review { position: sticky; top: 0; z-index: 10; margin: 0 -20px; padding: 10px 20px; background: #1d2028; color: #dfe2ea; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; font-size: 13px; }
+.review button { font: inherit; border: 0; border-radius: 7px; padding: 6px 12px; background: #363b47; color: #eee; cursor: pointer; }
+.review button.on { background: #fff; color: #111; }
+.review i { width: 18px; }
+#about { text-align: center; max-width: 46rem; margin: 16px auto 4px; line-height: 1.5; }
+.gallery { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 34px; }
+figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+figure h2 { margin: 18px 0 0; font-size: 1.05rem; }
+figure select { font: inherit; font-size: 12px; border-radius: 6px; padding: 3px 6px; }
+.widget .card { animation: none; text-align: left; cursor: default; }
+.screen { width: 28rem; height: 15rem; background: rgb(0 0 0 / .28); border-radius: 0 0 14px 14px; display: flex; justify-content: center; align-items: flex-start; }
+
+</style>
+</head>
+<body>
+<div class="review"></div>
+<p id="about"></p>
+<h2 class="notch-head">Notch (flush against the top of the screen)</h2>
+<div class="gallery">
+<figure><div class="screen"><div class="widget w-notch" style=' --fw: 700; --cell: 0.623; --colon: 0.325; --card-w: 12rem;'><div class="card idle" style=""><div class="row"><div class="art" data-art="" style="background-image:url(data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2264%22%20height%3D%2264%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20stop-color%3D%22%234da3ff%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23b18cff%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20fill%3D%22url%28%23g%29%22%2F%3E%3C%2Fsvg%3E)"></div><div class="bars" id="bars"><i style="height: 40.7584%;"></i><i style="height: 38.7416%;"></i><i style="height: 79.3275%;"></i><i style="height: 93.0906%;"></i></div><span class="spacer"></span><span class="chip " data-battery="">82%</span></div></div></div></div></figure>
+<figure><div class="screen"><div class="widget w-notch" style=' --fw: 700; --cell: 0.623; --colon: 0.325; --card-w: 24rem;'><div class="card expanded" style=""><div class="row"><div class="art" data-art="" style="background-image:url(data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2264%22%20height%3D%2264%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20stop-color%3D%22%234da3ff%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23b18cff%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20fill%3D%22url%28%23g%29%22%2F%3E%3C%2Fsvg%3E)"></div><div class="grow"><div class="title">Paper Skylines</div><div class="sub muted">The Northern Line</div></div><button class="ctl" data-act="previous"><svg viewBox="0 0 24 24"><path d="M18 6l-9 6 9 6zM6 6h2v12H6z"></path></svg></button><button class="ctl main" data-act="play_pause"><svg viewBox="0 0 24 24"><path d="M6 5h4v14H6zM14 5h4v14h-4z"></path></svg></button><button class="ctl" data-act="next"><svg viewBox="0 0 24 24"><path d="M6 6l9 6-9 6zM16 6h2v12h-2z"></path></svg></button></div><div class="track"><i id="prog" style="width: 39.8585%;"></i></div><div class="times muted"><span id="t-pos">1:24</span><span id="t-dur">3:32</span></div><div class="row"><span class="chip " data-battery="">82%</span><span class="ico" id="vol-ico" data-act="mute" style="cursor:pointer"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9zM15 8v8a5 5 0 000-8z"></path></svg></span><input type="range" id="vol-range" min="0" max="100" step="1" value="62"></div></div></div></div></figure>
+<figure><div class="screen"><div class="widget w-notch" style=' --fw: 700; --cell: 0.623; --colon: 0.325; --card-w: 24rem;'><div class="card notification" style=""><div class="row"><span class="ico"><svg viewBox="0 0 24 24"><path d="M12 22a2 2 0 002-2h-4a2 2 0 002 2zm6-6V11a6 6 0 00-5-5.9V4a1 1 0 00-2 0v1.1A6 6 0 006 11v5l-2 2v1h16v-1z"></path></svg></span><div class="grow"><div class="title">Focus complete</div><div class="sub muted">Time for a break.</div></div><span class="sub muted">Pomodoro</span></div></div></div></div></figure>
+</div>
+<div class="gallery cards">
+<figure><h2>Clock</h2><div class="widget w-clock" style=' --fw: 700; --cell: 0.623; --colon: 0.325; --card-w: 32rem; --time-size: 6.563354603463993rem;'><div class="card dashboard"><div class="time" id="time"><span class="d">1</span><span class="d">1</span><span class="c">:</span><span class="d">3</span><span class="d">6</span><span class="c">:</span><span class="d">0</span><span class="d">6</span></div><div class="meta"><span class="muted" id="date">Thursday, Dec 3 2026</span><div class="pill" id="pill"><button data-h12="false" class="on">24h</button><button data-h12="true">12h</button></div></div><div class="heading"><span class="city-name" id="cityName">Mumbai</span><span class="tz-name" id="tzName">India Standard Time</span></div><div class="cities" id="cities" style="--n: 4; display: grid;"><div class="city hl"><div class="row"><span class="nm">Mumbai</span><span class="off">UTC+5:30</span></div><div class="t">11:36</div><div class="dn"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5" fill="#f5b301"></circle><path d="M12 1v3M12 20v3M1 12h3M20 12h3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1" stroke="#f5b301" stroke-width="2" stroke-linecap="round" fill="none"></path></svg><span>Day</span></div></div><div class="city"><div class="row"><span class="nm">London</span><span class="off">UTC+0</span></div><div class="t">06:06</div><div class="dn"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5" fill="#f5b301"></circle><path d="M12 1v3M12 20v3M1 12h3M20 12h3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1" stroke="#f5b301" stroke-width="2" stroke-linecap="round" fill="none"></path></svg><span>Day</span></div></div><div class="city"><div class="row"><span class="nm">New York</span><span class="off">UTC-5</span></div><div class="t">01:06</div><div class="dn"><svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="#9aa5ff"></path></svg><span>Night</span></div></div><div class="city"><div class="row"><span class="nm">Tokyo</span><span class="off">UTC+9</span></div><div class="t">15:06</div><div class="dn"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5" fill="#f5b301"></circle><path d="M12 1v3M12 20v3M1 12h3M20 12h3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1" stroke="#f5b301" stroke-width="2" stroke-linecap="round" fill="none"></path></svg><span>Day</span></div></div></div></div></div></figure>
+<figure><h2>Pomodoro</h2><div class="widget w-pomodoro" style=' --fw: 700; --cell: 0.623; --colon: 0.325; --card-w: 20rem; --time-size: 5.963791267305644rem;'><div class="card standard"><div class="meta"><div class="pill" id="modes"><button data-mode="focus" class="on">Focus</button><button data-mode="short">Short</button><button data-mode="long">Long</button></div></div><div class="time" id="time"><span class="d">1</span><span class="d">8</span><span class="c">:</span><span class="d">2</span><span class="d">5</span></div><div class="progress"><i id="bar" style="width: 26.3333%;"></i></div><div class="controls"><button class="btn primary" id="toggleBtn">Resume</button><button class="btn" id="resetBtn">Reset</button><button class="btn" id="skipBtn">Skip</button></div><div class="foot"><div class="dots" id="dots"><span class="dot done"></span><span class="dot now"></span><span class="dot"></span><span class="dot"></span></div><span class="muted" id="status">3 sessions today</span></div></div></div></figure>
+<figure><h2>System</h2><div class="widget w-system" style=' --fw: 700; --cell: 0.623; --colon: 0.325; --card-w: 22rem;'><div class="card standard"><div class="grid" style="--cols:2"><div class="stat"><div class="row"><span class="ttl">CPU</span><span>16 cores</span></div><div class="big sev-ok"><span class="d">2</span><span class="d">9</span><span class="unit">%</span></div><svg class="spark sev-ok" viewBox="0 0 100 24" preserveAspectRatio="none"><path class="sf" d="M43.6,15.4 L46.2,14.5 L48.7,15.1 L51.3,16.4 L53.8,14.9 L56.4,16.3 L59,13.9 L61.5,14.9 L64.1,15.5 L66.7,14.2 L69.2,15.9 L71.8,14.3 L74.4,16.3 L76.9,16.1 L79.5,13.9 L82.1,15.1 L84.6,15.3 L87.2,16.5 L89.7,16.2 L92.3,15 L94.9,16.3 L97.4,16.6 L100,16.4 L100,24 L43.6,24 Z"></path><path class="sl" d="M43.6,15.4 L46.2,14.5 L48.7,15.1 L51.3,16.4 L53.8,14.9 L56.4,16.3 L59,13.9 L61.5,14.9 L64.1,15.5 L66.7,14.2 L69.2,15.9 L71.8,14.3 L74.4,16.3 L76.9,16.1 L79.5,13.9 L82.1,15.1 L84.6,15.3 L87.2,16.5 L89.7,16.2 L92.3,15 L94.9,16.3 L97.4,16.6 L100,16.4"></path></svg><div class="sub">AMD Ryzen 7 5800H</div></div><div class="stat"><div class="row"><span class="ttl">RAM</span><span>9.8 / 16.0 GB</span></div><div class="big sev-ok"><span class="d">6</span><span class="d">1</span><span class="unit">%</span></div><svg class="spark sev-ok" viewBox="0 0 100 24" preserveAspectRatio="none"><path class="sf" d="M43.6,9.7 L46.2,9.7 L48.7,9.7 L51.3,9.7 L53.8,9.7 L56.4,9.7 L59,9.7 L61.5,9.7 L64.1,9.7 L66.7,9.7 L69.2,9.7 L71.8,9.7 L74.4,9.7 L76.9,9.7 L79.5,9.7 L82.1,9.7 L84.6,9.7 L87.2,9.7 L89.7,9.7 L92.3,9.7 L94.9,9.7 L97.4,9.7 L100,9.7 L100,24 L43.6,24 Z"></path><path class="sl" d="M43.6,9.7 L46.2,9.7 L48.7,9.7 L51.3,9.7 L53.8,9.7 L56.4,9.7 L59,9.7 L61.5,9.7 L64.1,9.7 L66.7,9.7 L69.2,9.7 L71.8,9.7 L74.4,9.7 L76.9,9.7 L79.5,9.7 L82.1,9.7 L84.6,9.7 L87.2,9.7 L89.7,9.7 L92.3,9.7 L94.9,9.7 L97.4,9.7 L100,9.7"></path></svg><div class="sub">6.2 GB free</div></div></div><div class="temps" style="--tn:2"><div class="temp"><span class="lbl">CPU TEMP</span><span class="val sev-ok">52<small>°C</small></span></div><div class="temp"><span class="lbl">GPU TEMP</span><span class="val sev-ok">48<small>°C</small></span></div></div></div></div></figure>
+<figure><h2>Weather</h2><div class="widget w-weather" style=' --fw: 700; --cell: 0.623; --colon: 0.325; --card-w: 26rem;'><div class="card full"><div class="head"><span class="loc" title="Mumbai, Maharashtra, India">Mumbai</span><span class="right"><span class="upd">Updated 11:36 · Open-Meteo</span><button class="ref" data-refresh="" title="Refresh">↻</button></span></div><div class="now"><div class="bigtemp"><span class="d">2</span><span class="d">8</span><span class="unit">°C</span></div><div class="cond"><svg class="wi" viewBox="0 0 48 48" aria-hidden="true"><g transform="translate(24 24) scale(1.3)"><circle r="7" fill="#f5b301"></circle><path d="M11.0 0.0L15.0 0.0M7.8 7.8L10.6 10.6M0.0 11.0L0.0 15.0M-7.8 7.8L-10.6 10.6M-11.0 0.0L-15.0 0.0M-7.8 -7.8L-10.6 -10.6M-0.0 -11.0L-0.0 -15.0M7.8 -7.8L10.6 -10.6" stroke="#f5b301" stroke-width="2.6" stroke-linecap="round" fill="none"></path></g></svg><span class="ct">Mainly clear</span><span class="sub">Feels 31° · H 31° L 22°</span></div></div><div class="chips"><div class="chip"><span class="l">Humidity</span><span class="v">64%</span><span class="s"></span></div><div class="chip"><span class="l">Wind</span><span class="v">14</span><span class="s">km/h W</span></div><div class="chip"><span class="l">Rain</span><span class="v">10%</span><span class="s">chance</span></div><div class="chip"><span class="l">UV</span><span class="v">7</span><span class="s">High</span></div></div><div class="hourly" style="--hn:7"><div class="hr now"><span class="t">Now</span><svg class="wi" viewBox="0 0 48 48" aria-hidden="true"><g transform="translate(24 24) scale(1.3)"><circle r="7" fill="#f5b301"></circle><path d="M11.0 0.0L15.0 0.0M7.8 7.8L10.6 10.6M0.0 11.0L0.0 15.0M-7.8 7.8L-10.6 10.6M-11.0 0.0L-15.0 0.0M-7.8 -7.8L-10.6 -10.6M-0.0 -11.0L-0.0 -15.0M7.8 -7.8L10.6 -10.6" stroke="#f5b301" stroke-width="2.6" stroke-linecap="round" fill="none"></path></g></svg><span class="v">28°</span><span class="p"></span></div><div class="hr"><span class="t">12:00</span><svg class="wi" viewBox="0 0 48 48" aria-hidden="true"><g transform="translate(17 17) scale(1)"><circle r="7" fill="#f5b301"></circle><path d="M11.0 0.0L15.0 0.0M7.8 7.8L10.6 10.6M0.0 11.0L0.0 15.0M-7.8 7.8L-10.6 10.6M-11.0 0.0L-15.0 0.0M-7.8 -7.8L-10.6 -10.6M-0.0 -11.0L-0.0 -15.0M7.8 -7.8L10.6 -10.6" stroke="#f5b301" stroke-width="2.6" stroke-linecap="round" fill="none"></path></g><g transform="translate(5 12) scale(0.95)" fill="#8e99a8"><circle cx="12" cy="22" r="8"></circle><circle cx="22" cy="15" r="10"></circle><circle cx="32" cy="22" r="8"></circle><rect x="12" y="22" width="20" height="8"></rect></g></svg><span class="v">29°</span><span class="p"></span></div><div class="hr"><span class="t">13:00</span><svg class="wi" viewBox="0 0 48 48" aria-hidden="true"><g transform="translate(17 17) scale(1)"><circle r="7" fill="#f5b301"></circle><path d="M11.0 0.0L15.0 0.0M7.8 7.8L10.6 10.6M0.0 11.0L0.0 15.0M-7.8 7.8L-10.6 10.6M-11.0 0.0L-15.0 0.0M-7.8 -7.8L-10.6 -10.6M-0.0 -11.0L-0.0 -15.0M7.8 -7.8L10.6 -10.6" stroke="#f5b301" stroke-width="2.6" stroke-linecap="round" fill="none"></path></g><g transform="translate(5 12) scale(0.95)" fill="#8e99a8"><circle cx="12" cy="22" r="8"></circle><circle cx="22" cy="15" r="10"></circle><circle cx="32" cy="22" r="8"></circle><rect x="12" y="22" width="20" height="8"></rect></g></svg><span class="v">30°</span><span class="p"></span></div><div class="hr"><span class="t">14:00</span><svg class="wi" viewBox="0 0 48 48" aria-hidden="true"><g transform="translate(1 6) scale(1.1)" fill="#8e99a8"><circle cx="12" cy="22" r="8"></circle><circle cx="22" cy="15" r="10"></circle><circle cx="32" cy="22" r="8"></circle><rect x="12" y="22" width="20" height="8"></rect></g></svg><span class="v">30°</span><span class="p">25%</span></div><div class="hr"><span class="t">15:00</span><svg class="wi" viewBox="0 0 48 48" aria-hidden="true"><g transform="translate(3 1) scale(0.95)" fill="#8e99a8"><circle cx="12" cy="22" r="8"></circle><circle cx="22" cy="15" r="10"></circle><circle cx="32" cy="22" r="8"></circle><rect x="12" y="22" width="20" height="8"></rect></g><path d="M14 36l-2.5 7M23 36l-2.5 7M32 36l-2.5 7" stroke="#4aa3ff" stroke-width="3" stroke-linecap="round" fill="none"></path></svg><span class="v">29°</span><span class="p">60%</span></div><div class="hr"><span class="t">16:00</span><svg class="wi" viewBox="0 0 48 48" aria-hidden="true"><g transform="translate(3 1) scale(0.95)" fill="#8e99a8"><circle cx="12" cy="22" r="8"></circle><circle cx="22" cy="15" r="10"></circle><circle cx="32" cy="22" r="8"></circle><rect x="12" y="22" width="20" height="8"></rect></g><path d="M14 36l-2.5 7M23 36l-2.5 7M32 36l-2.5 7" stroke="#4aa3ff" stroke-width="3" stroke-linecap="round" fill="none"></path></svg><span class="v">28°</span><span class="p">45%</span></div><div class="hr"><span class="t">17:00</span><svg class="wi" viewBox="0 0 48 48" aria-hidden="true"><g transform="translate(17 17) scale(1)"><circle r="7" fill="#f5b301"></circle><path d="M11.0 0.0L15.0 0.0M7.8 7.8L10.6 10.6M0.0 11.0L0.0 15.0M-7.8 7.8L-10.6 10.6M-11.0 0.0L-15.0 0.0M-7.8 -7.8L-10.6 -10.6M-0.0 -11.0L-0.0 -15.0M7.8 -7.8L10.6 -10.6" stroke="#f5b301" stroke-width="2.6" stroke-linecap="round" fill="none"></path></g><g transform="translate(5 12) scale(0.95)" fill="#8e99a8"><circle cx="12" cy="22" r="8"></circle><circle cx="22" cy="15" r="10"></circle><circle cx="32" cy="22" r="8"></circle><rect x="12" y="22" width="20" height="8"></rect></g></svg><span class="v">27°</span><span class="p"></span></div></div><div class="daily"><div class="day"><span class="n">Today</span><svg class="wi" viewBox="0 0 48 48" aria-hidden="true"><g transform="translate(24 24) scale(1.3)"><circle r="7" fill="#f5b301"></circle><path d="M11.0 0.0L15.0 0.0M7.8 7.8L10.6 10.6M0.0 11.0L0.0 15.0M-7.8 7.8L-10.6 10.6M-11.0 0.0L-15.0 0.0M-7.8 -7.8L-10.6 -10.6M-0.0 -11.0L-0.0 -15.0M7.8 -7.8L10.6 -10.6" stroke="#f5b301" stroke-width="2.6" stroke-linecap="round" fill="none"></path></g></svg><span class="p"></span><span class="lo">22°</span><span class="bar"><i style="left:8.3%;width:75.0%"></i></span><span class="hi">31°</span></div><div class="day"><span class="n">Tomorrow</span><svg class="wi" viewBox="0 0 48 48" aria-hidden="true"><g transform="translate(17 17) scale(1)"><circle r="7" fill="#f5b301"></circle><path d="M11.0 0.0L15.0 0.0M7.8 7.8L10.6 10.6M0.0 11.0L0.0 15.0M-7.8 7.8L-10.6 10.6M-11.0 0.0L-15.0 0.0M-7.8 -7.8L-10.6 -10.6M-0.0 -11.0L-0.0 -15.0M7.8 -7.8L10.6 -10.6" stroke="#f5b301" stroke-width="2.6" stroke-linecap="round" fill="none"></path></g><g transform="translate(5 12) scale(0.95)" fill="#8e99a8"><circle cx="12" cy="22" r="8"></circle><circle cx="22" cy="15" r="10"></circle><circle cx="32" cy="22" r="8"></circle><rect x="12" y="22" width="20" height="8"></rect></g></svg><span class="p">20%</span><span class="lo">23°</span><span class="bar"><i style="left:16.7%;width:75.0%"></i></span><span class="hi">32°</span></div><div class="day"><span class="n">Sat</span><svg class="wi" viewBox="0 0 48 48" aria-hidden="true"><g transform="translate(3 1) scale(0.95)" fill="#8e99a8"><circle cx="12" cy="22" r="8"></circle><circle cx="22" cy="15" r="10"></circle><circle cx="32" cy="22" r="8"></circle><rect x="12" y="22" width="20" height="8"></rect></g><path d="M14 36l-2.5 7M23 36l-2.5 7M32 36l-2.5 7" stroke="#4aa3ff" stroke-width="3" stroke-linecap="round" fill="none"></path></svg><span class="p">70%</span><span class="lo">22°</span><span class="bar"><i style="left:8.3%;width:58.3%"></i></span><span class="hi">29°</span></div><div class="day"><span class="n">Sun</span><svg class="wi" viewBox="0 0 48 48" aria-hidden="true"><g transform="translate(3 1) scale(0.95)" fill="#8e99a8"><circle cx="12" cy="22" r="8"></circle><circle cx="22" cy="15" r="10"></circle><circle cx="32" cy="22" r="8"></circle><rect x="12" y="22" width="20" height="8"></rect></g><path d="M14 36l-2.5 7M23 36l-2.5 7M32 36l-2.5 7" stroke="#4aa3ff" stroke-width="3" stroke-linecap="round" fill="none"></path></svg><span class="p">55%</span><span class="lo">21°</span><span class="bar"><i style="left:0.0%;width:58.3%"></i></span><span class="hi">28°</span></div><div class="day"><span class="n">Mon</span><svg class="wi" viewBox="0 0 48 48" aria-hidden="true"><g transform="translate(24 24) scale(1.3)"><circle r="7" fill="#f5b301"></circle><path d="M11.0 0.0L15.0 0.0M7.8 7.8L10.6 10.6M0.0 11.0L0.0 15.0M-7.8 7.8L-10.6 10.6M-11.0 0.0L-15.0 0.0M-7.8 -7.8L-10.6 -10.6M-0.0 -11.0L-0.0 -15.0M7.8 -7.8L10.6 -10.6" stroke="#f5b301" stroke-width="2.6" stroke-linecap="round" fill="none"></path></g></svg><span class="p"></span><span class="lo">23°</span><span class="bar"><i style="left:16.7%;width:83.3%"></i></span><span class="hi">33°</span></div></div><div class="sunline"><span>Sunrise 06:55</span><span>Sunset 18:01</span></div></div></div></figure>
+<figure><h2>Calendar</h2><div class="widget w-calendar" style=' --fw: 700; --cell: 0.623; --colon: 0.325; --card-w: 22rem;'><div class="card month"><div class="head"><span class="mtitle">December 2026</span><span class="nav"><button class="nb" data-nav="prev" title="Previous month">‹</button><button class="nb" data-nav="next" title="Next month">›</button></span></div><div class="wk" style="--cols:repeat(7, minmax(0, 1fr))"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div><div class="grid" style="--cols:repeat(7, minmax(0, 1fr))"><button class="cell out" data-date="2026-11-30"><span>30</span><span class="dots"></span></button><button class="cell" data-date="2026-12-01"><span>1</span><span class="dots"></span></button><button class="cell" data-date="2026-12-02"><span>2</span><span class="dots"></span></button><button class="cell today sel" data-date="2026-12-03"><span>3</span><span class="dots"><i class="dot" style="--c:#4aa3ff"></i><i class="dot" style="--c:#34c759"></i></span></button><button class="cell" data-date="2026-12-04"><span>4</span><span class="dots"></span></button><button class="cell" data-date="2026-12-05"><span>5</span><span class="dots"><i class="dot" style="--c:#f5a524"></i></span></button><button class="cell" data-date="2026-12-06"><span>6</span><span class="dots"></span></button><button class="cell" data-date="2026-12-07"><span>7</span><span class="dots"></span></button><button class="cell" data-date="2026-12-08"><span>8</span><span class="dots"><i class="dot" style="--c:#ef4444"></i></span></button><button class="cell" data-date="2026-12-09"><span>9</span><span class="dots"></span></button><button class="cell" data-date="2026-12-10"><span>10</span><span class="dots"><i class="dot" style="--c:#4aa3ff"></i></span></button><button class="cell" data-date="2026-12-11"><span>11</span><span class="dots"></span></button><button class="cell" data-date="2026-12-12"><span>12</span><span class="dots"><i class="dot" style="--c:#af52de"></i></span></button><button class="cell" data-date="2026-12-13"><span>13</span><span class="dots"></span></button><button class="cell" data-date="2026-12-14"><span>14</span><span class="dots"></span></button><button class="cell" data-date="2026-12-15"><span>15</span><span class="dots"></span></button><button class="cell" data-date="2026-12-16"><span>16</span><span class="dots"></span></button><button class="cell" data-date="2026-12-17"><span>17</span><span class="dots"><i class="dot" style="--c:#4aa3ff"></i></span></button><button class="cell" data-date="2026-12-18"><span>18</span><span class="dots"></span></button><button class="cell" data-date="2026-12-19"><span>19</span><span class="dots"></span></button><button class="cell" data-date="2026-12-20"><span>20</span><span class="dots"></span></button><button class="cell" data-date="2026-12-21"><span>21</span><span class="dots"></span></button><button class="cell" data-date="2026-12-22"><span>22</span><span class="dots"></span></button><button class="cell" data-date="2026-12-23"><span>23</span><span class="dots"></span></button><button class="cell" data-date="2026-12-24"><span>24</span><span class="dots"><i class="dot" style="--c:#4aa3ff"></i></span></button><button class="cell" data-date="2026-12-25"><span>25</span><span class="dots"></span></button><button class="cell" data-date="2026-12-26"><span>26</span><span class="dots"></span></button><button class="cell" data-date="2026-12-27"><span>27</span><span class="dots"></span></button><button class="cell" data-date="2026-12-28"><span>28</span><span class="dots"></span></button><button class="cell" data-date="2026-12-29"><span>29</span><span class="dots"></span></button><button class="cell" data-date="2026-12-30"><span>30</span><span class="dots"></span></button><button class="cell" data-date="2026-12-31"><span>31</span><span class="dots"><i class="dot" style="--c:#4aa3ff"></i></span></button><button class="cell out" data-date="2027-01-01"><span>1</span><span class="dots"></span></button><button class="cell out" data-date="2027-01-02"><span>2</span><span class="dots"></span></button><button class="cell out" data-date="2027-01-03"><span>3</span><span class="dots"></span></button><button class="cell out" data-date="2027-01-04"><span>4</span><span class="dots"></span></button><button class="cell out" data-date="2027-01-05"><span>5</span><span class="dots"><i class="dot" style="--c:#f5a524"></i></span></button><button class="cell out" data-date="2027-01-06"><span>6</span><span class="dots"></span></button><button class="cell out" data-date="2027-01-07"><span>7</span><span class="dots"><i class="dot" style="--c:#4aa3ff"></i></span></button><button class="cell out" data-date="2027-01-08"><span>8</span><span class="dots"></span></button><button class="cell out" data-date="2027-01-09"><span>9</span><span class="dots"></span></button><button class="cell out" data-date="2027-01-10"><span>10</span><span class="dots"></span></button></div><div class="sep"></div><div class="dayhead"><span class="dl">Today<small>Thu, Dec 3</small></span><button class="btn small primary" data-add="">+ Add</button></div><div class="evlist"><button class="ev" data-edit="a" style="--c:#4aa3ff" title="Design review"><span class="bar"></span><span class="tm">11:00</span><span class="tt">Design review</span><span class="rp" title="Repeats weekly">↻</span></button><button class="ev" data-edit="b" style="--c:#34c759" title="Lunch with Sam"><span class="bar"></span><span class="tm">13:30</span><span class="tt">Lunch with Sam</span></button></div></div></div></figure>
+<figure><h2>Sticky Notes</h2><div class="widget w-sticky-notes" style=' --fw: 700; --cell: 0.623; --colon: 0.325; --card-w: 19rem; --rows: 8; --ts: 1;'><div class="card standard tinted" style="--tint: color-mix(in srgb, #f5a524 26%, transparent);"><div class="bar"><div class="tabs"><button class="chip on" data-note="n1" title="Groceries"><i style="--c:#f5a524"></i>1</button><button class="chip" data-note="n2" title="Ideas"><i style="--c:#4aa3ff"></i>2</button><button class="chip" data-note="n3" title="Reading list">3</button><button class="chip add" data-add="" title="New note">+</button></div></div><textarea class="note" id="note" placeholder="Write something…" maxlength="5000" spellcheck="false">Groceries
+- Oat milk
+- Coffee beans
+- Limes
+
+Call the plumber before Friday.</textarea><div class="foot"><div class="colors"><button class="cdot none" data-color="" title="No color"></button><button class="cdot on" data-color="#f5a524" style="--c:#f5a524" title="Color"></button><button class="cdot" data-color="#ef4444" style="--c:#ef4444" title="Color"></button><button class="cdot" data-color="#34c759" style="--c:#34c759" title="Color"></button><button class="cdot" data-color="#4aa3ff" style="--c:#4aa3ff" title="Color"></button><button class="cdot" data-color="#af52de" style="--c:#af52de" title="Color"></button><button class="cdot" data-color="#14b8a6" style="--c:#14b8a6" title="Color"></button></div><button class="btn small danger" data-delete="">Delete</button></div></div></div></figure>
+<figure><h2>To-Do</h2><div class="widget w-todo" style=' --fw: 700; --cell: 0.623; --colon: 0.325; --card-w: 19rem; --rows: 6;'><div class="card standard"><div class="head"><div class="count" id="count">2 of 5 done</div><button class="btn small" id="clearDone" data-clear="">Clear done</button></div><div class="track"><i id="bar" style="--p: 40%;"></i></div><div class="list" id="list"><div class="task done" data-id="1"><button class="tick" data-tick="" title="Mark as not done">✓</button><div class="text">Send invoice</div><div class="acts"><button class="ico" data-up="" title="Move up" disabled="">▲</button><button class="ico" data-down="" title="Move down">▼</button><button class="ico del" data-del="" title="Delete">✕</button></div></div><div class="task done" data-id="2"><button class="tick" data-tick="" title="Mark as not done">✓</button><div class="text">Reply to Priya</div><div class="acts"><button class="ico" data-up="" title="Move up">▲</button><button class="ico" data-down="" title="Move down">▼</button><button class="ico del" data-del="" title="Delete">✕</button></div></div><div class="task" data-id="3"><button class="tick" data-tick="" title="Mark as done"></button><div class="text">Book tickets</div><div class="acts"><button class="ico" data-up="" title="Move up">▲</button><button class="ico" data-down="" title="Move down">▼</button><button class="ico del" data-del="" title="Delete">✕</button></div></div><div class="task" data-id="4"><button class="tick" data-tick="" title="Mark as done"></button><div class="text">Water the plants</div><div class="acts"><button class="ico" data-up="" title="Move up">▲</button><button class="ico" data-down="" title="Move down">▼</button><button class="ico del" data-del="" title="Delete">✕</button></div></div><div class="task" data-id="5"><button class="tick" data-tick="" title="Mark as done"></button><div class="text">Plan the weekend</div><div class="acts"><button class="ico" data-up="" title="Move up">▲</button><button class="ico" data-down="" title="Move down" disabled="">▼</button><button class="ico del" data-del="" title="Delete">✕</button></div></div></div><form class="add" id="addForm"><input id="draft" placeholder="Add a task…" maxlength="140" autocomplete="off" spellcheck="false" value=""><button class="btn primary small" id="addBtn" type="submit">Add</button></form><div class="muted hint" id="hint" hidden="">The list is full. Finish or delete a task to add more.</div></div></div></figure>
+<figure><h2>F1 Next Race</h2><div class="widget w-f1" style=' --fw: 700; --cell: 0.623; --colon: 0.325; --card-w: 20rem;'><div class="card standard"><div class="head"><span class="round">Round 24 · 2026</span><span class="right"><span class="upd">Updated 11:36 · Jolpica</span><button class="ref" data-refresh="" title="Refresh">↻</button></span></div><div class="race"><span class="n">Abu Dhabi Grand Prix</span><span class="s">Yas Marina Circuit · Abu Dhabi, UAE</span></div><div class="tiles"><div class="tile"><span class="v"><span class="d">0</span><span class="d">4</span></span><span class="l">Days</span></div><div class="tile"><span class="v"><span class="d">0</span><span class="d">5</span></span><span class="l">Hours</span></div><div class="tile"><span class="v"><span class="d">5</span><span class="d">3</span></span><span class="l">Min</span></div></div><div class="until">until race</div><div class="sess"><div class="row next"><span class="a">Practice 1</span><span class="b">Sat 5 Dec</span><span class="c">14:30</span></div><div class="row"><span class="a">Practice 2</span><span class="b">Sat 5 Dec</span><span class="c">18:30</span></div><div class="row"><span class="a">Practice 3</span><span class="b">Sun 6 Dec</span><span class="c">14:30</span></div><div class="row"><span class="a">Qualifying</span><span class="b">Sun 6 Dec</span><span class="c">18:30</span></div><div class="row"><span class="a">Race</span><span class="b">Mon 7 Dec</span><span class="c">17:30</span></div></div></div></div></figure>
+<figure><h2>Football Scores</h2><div class="widget w-football" style=' --fw: 700; --card-w: 23rem; --live: 229 57 53;'><div class="card full" id="football-card"></div></div></figure>
+<figure><h2>Cricket Scores</h2><div class="widget w-cricket" style=' --fw: 700; --card-w: 23rem; --live: 229 57 53;'><div class="card full" id="cricket-card"></div></div></figure>
+</div>
+<script>
+(() => {
+
+  const C = { ARS: "#d4252b", TOT: "#1b2b5b", BAR: "#a50044", RMA: "#8a8f99", IND: "#1565c0", NEP: "#c62828", MCI: "#6cabdd", LIV: "#b5121b",
+              BRA: "#2e9e45", ARG: "#5aa6d8", FRA: "#1d3a8a", ENG: "#c8102e", MUN: "#c8102e", CHE: "#1c3f94", ATM: "#c8312e", SEV: "#b01a2b" };
+  const results = [
+    { live: true, min: "67'", h: ["Arsenal", "ARS"], a: ["Spurs", "TOT"], hs: 2, as: 1, comp: "Premier League", fav: "h" },
+    { h: ["Barcelona", "BAR"], a: ["Real Madrid", "RMA"], hs: 3, as: 2, comp: "La Liga", fav: "h", day: "Yesterday" },
+    { h: ["India", "IND"], a: ["Nepal", "NEP"], hs: 2, as: 0, comp: "International friendly", fav: "h", day: "Tue" },
+    { h: ["Man City", "MCI"], a: ["Liverpool", "LIV"], hs: 1, as: 1, comp: "Premier League", day: "Tue" },
+    { h: ["Brazil", "BRA"], a: ["Argentina", "ARG"], hs: 0, as: 1, comp: "World Cup qualifier", day: "Mon" },
+    { h: ["France", "FRA"], a: ["England", "ENG"], hs: 2, as: 2, comp: "Nations League", day: "Sun" },
+    { h: ["Chelsea", "CHE"], a: ["Man Utd", "MUN"], hs: 1, as: 0, comp: "Premier League", day: "Sat" }
+  ];
+  const upcoming = [
+    { day: "Today", time: "20:15", h: "Arsenal", a: "Chelsea", comp: "Premier League" },
+    { day: "Sat", time: "18:30", h: "Barcelona", a: "Sevilla", comp: "La Liga" },
+    { day: "Sun", time: "16:00", h: "India", a: "Bhutan", comp: "Friendly" }
+  ];
+  const crest = (t) => '<span class="crest" style="background:' + C[t[1]] + '">' + t[1] + "</span>";
+
+  function match(r, compact) {
+    const hw = !r.live && r.hs > r.as, aw = !r.live && r.as > r.hs;
+    const name = (t, cls) => '<span class="tm ' + cls + '">' + (cls.includes("home") ? '<span class="n">' + (compact ? t[1] : t[0]) + "</span>" + crest(t) : crest(t) + '<span class="n">' + (compact ? t[1] : t[0]) + "</span>") + "</span>";
+    return '<div class="m' + (r.live ? " live" : "") + '"><div class="comp">' + r.comp + "</div>" +
+      name(r.h, "home" + (hw ? " win" : "") + (r.fav === "h" ? " fav" : "")) +
+      '<span class="sc">' + r.hs + "–" + r.as + "<small>" + (r.live ? r.min : r.day) + "</small></span>" +
+      name(r.a, (aw ? "win" : "") + (r.fav === "a" ? " fav" : "")) + "</div>";
+  }
+
+  function build(el, compact) {
+    el.innerHTML =
+      '<div class="head"><span class="t">Football</span><span class="r">' + (compact ? "" : "Updated 20:02") + '<span class="ref">↻</span></span></div>' +
+      '<div><div class="sec"><span>Results</span><span>★ your teams first</span></div><div class="list scroll">' + results.map(r => match(r, compact)).join("") + "</div></div>" +
+      '<div class="up"><div class="sec"><span>Next up</span></div><div class="list">' + upcoming.map(u =>
+        '<div class="m"><span class="when"><b>' + u.time + "</b>" + u.day + '</span><span class="vs">' + (compact ? u.h.slice(0, 3).toUpperCase() + " v " + u.a.slice(0, 3).toUpperCase() : u.h + " v " + u.a) + '</span><span class="cp">' + u.comp + "</span></div>").join("") + "</div></div>" +
+      '<div class="foot">Data from ESPN' + (compact ? "" : " · Updated 20:02") + "</div>";
+  }
+
+build(document.getElementById("football-card"), false);
+})();
+
+(() => {
+
+  const COL = { IND: "#1565c0", SL: "#1a3c8f", AUS: "#c49a00", NZ: "#222", MI: "#004b8d", CSK: "#d9a400", SA: "#0a7d4f", ENG: "#c8102e", MR: "#d51515", PS: "#ef660b" };
+  // team: [name, code, score, overs, favourite, winner]
+  const results = [
+    { live: true, comp: "Sri Lanka tour of India · 2nd T20I", tag: "Live", st: "India need 27 runs from 22 balls",
+      t: [["Sri Lanka", "SL", "168/7", "20"], ["India", "IND", "142/4", "16.2", true]] },
+    { live: true, comp: "New Zealand tour of Australia · 1st Test", tag: "Day 4", st: "Australia trail by 14 runs",
+      t: [["Australia", "AUS", "379 & 87/2", ""], ["New Zealand", "NZ", "480", ""]] },
+    { comp: "India Women in South Africa · Only Test", tag: "Yesterday", st: "India Women won by an innings and 31 runs",
+      t: [["India Women", "IND", "512/8d", "", true, true], ["South Africa Women", "SA", "228 & 253", ""]] },
+    { comp: "Sri Lanka tour of India · 1st T20I", tag: "Sun", st: "India won by 5 wkts (7b rem)",
+      t: [["Sri Lanka", "SL", "151/9", "20"], ["India", "IND", "152/5", "18.5", true, true]] },
+    { comp: "Big Bash League · 1st Match", tag: "Sat", st: "Perth Scorchers won by 12 runs",
+      t: [["Melbourne Renegades", "MR", "164/8", "20"], ["Perth Scorchers", "PS", "176/6", "20", false, true]] }
+  ];
+  const upcoming = [
+    { day: "Today", time: "19:00", vs: "India v Sri Lanka", short: "IND v SL", comp: "3rd T20I", fav: true },
+    { day: "Sat", time: "09:30", vs: "India Women v England Women", short: "IND-W v ENG-W", comp: "1st ODI", fav: true },
+    { day: "Sun", time: "13:45", vs: "Sydney Sixers v Sydney Thunder", short: "SS v ST", comp: "Big Bash League" }
+  ];
+
+  function team(t, compact) {
+    return '<div class="tm' + (t[4] ? " fav" : "") + (t[5] ? " win" : "") + '">' +
+      '<span class="crest" style="background:' + (COL[t[1]] || "#666") + '">' + t[1] + "</span>" +
+      '<span class="n">' + (compact ? t[1] : t[0]) + "</span>" +
+      '<span class="sc">' + (t[3] && !compact ? "<i>" + t[3] + " ov</i>" : "") + t[2] + "</span></div>";
+  }
+  const match = (m, compact) =>
+    '<div class="m' + (m.live ? " live" : "") + '"><div class="comp"><span class="cn">' + m.comp + "</span>" +
+    '<span class="' + (m.live ? "dot" : "") + '">' + m.tag + "</span></div>" +
+    m.t.map(t => team(t, compact)).join("") + '<div class="st">' + m.st + "</div></div>";
+
+  function build(el, compact) {
+    el.innerHTML =
+      '<div class="head"><span class="t">Cricket</span><span class="r">' + (compact ? "" : "Updated 20:02") + '<span class="ref">↻</span></span></div>' +
+      '<div><div class="sec"><span>Results</span><span>★ your teams first</span></div><div class="list scroll">' + results.map(m => match(m, compact)).join("") + "</div></div>" +
+      '<div class="up"><div class="sec"><span>Next up</span></div>' + upcoming.map(u =>
+        '<div class="row"><span class="when"><b>' + u.time + "</b>" + u.day + '</span><span class="vs">' + (compact ? u.short : u.vs) + (u.fav ? " ★" : "") + '</span><span class="cp">' + u.comp + "</span></div>").join("") + "</div>" +
+      '<div class="foot">Data from ESPN</div>';
+  }
+
+build(document.getElementById("cricket-card"), false);
+})();
+
+
+const THEMES = {
+  classic:  ["Classic", "Today's look, unchanged. It stays the default."],
+  desktop:  ["Glass", "Pairs with the Desktop manager theme: translucent cards, soft depth, blue accent, Manrope."],
+  showroom: ["Showroom", "Gallery paper, serif numbers and headings, hairlines instead of filled boxes."],
+  deck:     ["Deck", "A hardware unit: dark screens for readouts, orange keys, mono labels."],
+  command:  ["Command", "Flat and sharp: 1px lines, tight corners, mono labels, indigo (light) or lime (dark)."],
+  cinema:   ["Cinema", "A deep gradient in each widget's own colour, large rounded corners."],
+  poster:   ["Poster", "Thick ink outlines, offset shadow, a colour band per widget, uppercase headings."]
+};
+const HUES = { notch: [220, "#8fb3ff"], clock: [28, "#ff9f68"], pomodoro: [8, "#ff6b6b"], system: [205, "#6ec6ff"], weather: [214, "#8fb3ff"],
+  calendar: [150, "#58d6a4"], "sticky-notes": [46, "#ffa9c6"], todo: [265, "#c3a6ff"], f1: [355, "#ff7a59"], football: [128, "#7ee081"], cricket: [95, "#ffcf24"] };
+
+const hash = location.hash.slice(1).split("&");
+let theme = hash.find(h => THEMES[h]) || "classic";
+let dark = hash.includes("dark");
+const widgets = [...document.querySelectorAll(".widget")];
+const own = new Map(); // per-widget override
+
+function apply() {
+  document.body.classList.toggle("dark", dark);
+  widgets.forEach(w => {
+    const id = [...w.classList].find(c => c.startsWith("w-")).slice(2);
+    w.dataset.theme = own.get(id) || theme;
+    w.dataset.mode = (dark || id === "notch") ? "dark" : "light"; // the notch is dark by default
+    w.style.setProperty("--h", HUES[id][0]);
+    w.style.setProperty("--pc", HUES[id][1]);
+  });
+  document.querySelectorAll("[data-t]").forEach(b => b.classList.toggle("on", b.dataset.t === theme));
+  document.querySelectorAll("[data-d]").forEach(b => b.classList.toggle("on", (b.dataset.d === "dark") === dark));
+  document.getElementById("about").innerHTML = "<b>" + THEMES[theme][0] + ".</b> " + THEMES[theme][1];
+  document.querySelectorAll("figure select").forEach(s => s.options[0].textContent = "Same as all (" + THEMES[theme][0] + ")");
+}
+
+const bar = document.querySelector(".review");
+const button = (label, attr, val, fn) => {
+  const b = document.createElement("button");
+  b.textContent = label; b.dataset[attr] = val; b.onclick = () => { fn(); apply(); };
+  bar.appendChild(b);
+};
+for (const k in THEMES) button(THEMES[k][0], "t", k, () => theme = k);
+bar.appendChild(document.createElement("i"));
+button("Light", "d", "light", () => dark = false);
+button("Dark", "d", "dark", () => dark = true);
+
+document.querySelectorAll(".gallery.cards figure").forEach(fig => {
+  const w = fig.querySelector(".widget");
+  const id = [...w.classList].find(c => c.startsWith("w-")).slice(2);
+  const sel = document.createElement("select");
+  sel.setAttribute("aria-label", "Theme for this widget");
+  sel.add(new Option("Same as all", ""));
+  for (const k in THEMES) sel.add(new Option(THEMES[k][0], k));
+  sel.onchange = () => { sel.value ? own.set(id, sel.value) : own.delete(id); apply(); };
+  fig.querySelector("h2").after(sel);
+});
+apply();
+
+</script>
+</body>
+</html>

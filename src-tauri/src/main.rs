@@ -164,6 +164,9 @@ struct AppState {
     widgets: HashMap<String, WidgetState>,
     // Auto-start was switched on by default once; after that the user decides.
     autostart_initialized: bool,
+    // The theme every widget uses unless it picks its own. Owned by the frontend.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    widget_theme: Option<String>,
 
     // Legacy v1 fields (clock only). Read once, moved into widgets["clock"],
     // then never written back.
@@ -532,6 +535,17 @@ async fn get_widget_settings(app: tauri::AppHandle, id: String) -> Result<Value,
     Ok(read_widget(&app, def.id).settings.unwrap_or_else(|| json!({})))
 }
 
+#[tauri::command]
+async fn get_widget_theme(app: tauri::AppHandle) -> Option<String> {
+    update_state(&app, |s| s.widget_theme.clone())
+}
+
+#[tauri::command]
+async fn set_widget_theme(app: tauri::AppHandle, theme: String) {
+    update_state(&app, |s| s.widget_theme = Some(theme.clone()));
+    let _ = app.emit("widget-theme", theme);
+}
+
 // Merge a partial change into the saved settings, then tell every window.
 #[tauri::command]
 async fn patch_widget_settings(app: tauri::AppHandle, id: String, patch: Value) -> Result<Value, String> {
@@ -856,6 +870,8 @@ fn main() {
             move_widget,
             open_releases_page,
             get_widget_settings,
+            get_widget_theme,
+            set_widget_theme,
             patch_widget_settings,
             reset_widget_settings,
             resize_widget,

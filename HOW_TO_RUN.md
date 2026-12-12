@@ -47,7 +47,10 @@ the Deskly window opens. Click a widget's icon in the bar at the bottom to place
 - **Add** a widget by clicking its icon in the bar at the bottom, or use **All widgets** to browse
   previews and search.
 - **Customize** — click a widget in the miniature or its icon (see below).
-- **Themes** — the gear button offers six looks for this window: Desktop, Showroom, Deck, Command,
+- **Widget theme** — the gear button also sets the look of the widgets themselves: Classic (the
+  default), Glass, Showroom, Deck, Command, Cinema or Poster. A widget can use a different one:
+  open it and choose **Theme** on its Appearance tab.
+- **Manager theme** — the gear button offers six looks for this window: Desktop, Showroom, Deck, Command,
   Cinema and Poster. Your choice is remembered; light or dark follows Windows.
 - **Version** — shown under the gear button, with a link to the releases on GitHub. Include it in bug reports.
 - **Reset position** (the target button) — brings a lost widget to the middle of the screen.
@@ -75,8 +78,10 @@ Settings are split into a **Widget** tab and an **Appearance** tab, and
 **Reset to defaults** at the bottom puts everything back. The previews are samples: they
 show your colors, font and shape, not your real data.
 
-Every widget has the same **Appearance** tab: theme (Light / Dark / Auto /
-Custom colors), accent color, font, size, opacity and corner radius. Clock, Pomodoro,
+Every widget has the same **Appearance** tab: theme ("Same as all widgets" unless you pick
+one), color mode (Light / Dark / Auto / Custom colors), accent color, font, size, opacity and
+corner radius. "Theme default" as the font, and "Auto" as the accent, follow the theme.
+Showroom always draws its large numbers in its own serif at regular weight. Clock, Pomodoro,
 System and Weather also have a digit weight setting.
 
 **Clock**
