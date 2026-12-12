@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Deskly manager prototype v1</title>
+<!--
+  PROTOTYPE ONLY. Nothing here talks to Tauri; all data is fake and nothing is saved.
+  Open this file directly in a browser. The bar at the top is for reviewing, not part of the app.
+  Optional URL hash for jumping to a state: #wide, #light, #settings=clock (combine with &).
+-->
+<style>
+  @font-face { font-family: "Inter Tight"; font-weight: 500; src: url("../dist/fonts/inter-tight-500.woff2") format("woff2"); }
+  @font-face { font-family: "Inter Tight"; font-weight: 700; src: url("../dist/fonts/inter-tight-700.woff2") format("woff2"); }
+  @font-face { font-family: "Space Grotesk"; font-weight: 700; src: url("../dist/fonts/space-grotesk-700.woff2") format("woff2"); }
+  @font-face { font-family: "Manrope"; font-weight: 700; src: url("../dist/fonts/manrope-700.woff2") format("woff2"); }
+
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; min-height: 100%; }
+  body { background: #2b2e36; color: #eee; font-family: "Segoe UI", sans-serif; display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 14px 12px 24px; }
+
+  /* ---------- review bar (not part of the app) ---------- */
+  .review { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; font-size: 12px; color: #aab; }
+  .review button { background: #3a3e48; color: #eee; border: 0; border-radius: 6px; padding: 5px 10px; font: inherit; cursor: pointer; }
+  .review button.on { background: #eee; color: #222; }
+
+  /* ---------- app window ---------- */
+  .window { width: 440px; max-width: 100%; height: 720px; border-radius: 10px; overflow: hidden; box-shadow: 0 24px 60px rgb(0 0 0 / .45); display: flex; flex-direction: column; }
+  .window.wide { width: 960px; }
+  .titlebar { background: #202020; color: #ddd; font-size: 12px; padding: 8px 12px; display: flex; justify-content: space-between; flex: none; }
+
+  .app {
+    --bg: #101113; --surface: #181a1d; --raised: #212428; --line: #2b2f34;
+    --text: #f1f3f4; --muted: #949ba3; --accent: #00e58c; --on-accent: #04140d;
+    --desk-a: #26323f; --desk-b: #3a2f45;
+    container-type: inline-size; flex: 1; min-height: 0; background: var(--bg); color: var(--text);
+    font-family: "Inter Tight", "Segoe UI", sans-serif; display: flex;
+  }
+  .app.light {
+    --bg: #f4f5f7; --surface: #ffffff; --raised: #eceef1; --line: #dfe2e6;
+    --text: #15181b; --muted: #656d76; --accent: #08855a; --on-accent: #ffffff;
+    --desk-a: #cfdcea; --desk-b: #e4d6ea;
+  }
+  .app button, .app input, .app select { font: inherit; color: inherit; }
+  .app button { cursor: pointer; border: 1px solid var(--line); background: var(--raised); border-radius: 9px; padding: 7px 12px; font-size: 13px; font-weight: 700; }
+  .app button:hover { border-color: var(--muted); }
+  .app button.primary { background: var(--accent); color: var(--on-accent); border-color: transparent; }
+  .app :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .pane { display: flex; flex-direction: column; min-width: 0; min-height: 0; flex: 1; }
+  .scroll { flex: 1; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+  header { padding: 18px 18px 12px; flex: none; }
+  h1 { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -.01em; }
+  .sub { color: var(--muted); font-size: 12px; margin: 3px 0 0; }
+
+  /* ---------- gallery ---------- */
+  .tools { display: flex; gap: 8px; margin-top: 14px; }
+  .tools input { flex: 1; min-width: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 9px; padding: 8px 11px; font-size: 13px; }
+  .seg { display: inline-flex; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 3px; gap: 2px; flex: none; }
+  .app .seg button { background: transparent; border: 0; border-radius: 7px; padding: 5px 10px; font-size: 12px; color: var(--muted); }
+  .app .seg button.on { background: var(--accent); color: var(--on-accent); }
+
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 4px 18px 18px; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; transition: border-color .15s; }
+  .card:hover { border-color: var(--muted); }
+  .card.selected { border-color: var(--accent); }
+  .app .desk { height: 112px; border: 0; border-radius: 0; padding: 0; display: grid; place-items: center; background: linear-gradient(135deg, var(--desk-a), var(--desk-b)); position: relative; }
+  .desk .w { transition: opacity .2s, filter .2s; }
+  .card:not(.active) .desk .w { opacity: .55; filter: saturate(.4); }
+  .badge { position: absolute; top: 8px; left: 8px; font-size: 10px; font-weight: 700; padding: 3px 7px; border-radius: 99px; background: var(--accent); color: var(--on-accent); }
+  .card:not(.active) .badge { display: none; }
+  .meta { padding: 10px 11px 11px; display: flex; flex-direction: column; gap: 4px; flex: 1; }
+  .name { font-size: 13.5px; font-weight: 700; }
+  .desc { font-size: 11.5px; color: var(--muted); line-height: 1.35; flex: 1; }
+  .row { display: flex; align-items: center; gap: 6px; margin-top: 6px; }
+  .row .grow { flex: 1; }
+  .app .icon { width: 30px; height: 30px; padding: 0; display: grid; place-items: center; flex: none; }
+  .icon svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .app .icon.on { color: var(--accent); border-color: var(--accent); }
+  .empty { grid-column: 1 / -1; text-align: center; color: var(--muted); font-size: 13px; padding: 40px 0; }
+  footer { flex: none; border-top: 1px solid var(--line); padding: 9px 18px; font-size: 11.5px; color: var(--muted); }
+
+  /* ---------- mini widget previews ---------- */
+  .w {
+    --wbg: rgb(18 20 24 / .92); --wfg: 255 255 255; --wac: var(--accent);
+    background: var(--wbg); color: rgb(var(--wfg)); border: 1px solid rgb(var(--wfg) / .1); border-radius: 12px;
+    padding: 9px 12px; width: 140px; font-size: 9px; line-height: 1.35; box-shadow: 0 6px 18px rgb(0 0 0 / .25); text-align: left;
+  }
+  .w b { display: block; font-weight: 700; }
+  .w .big { font-size: 24px; line-height: 1.05; font-variant-numeric: tabular-nums; }
+  .w .dim { color: rgb(var(--wfg) / .6); }
+  .w .ac { color: var(--wac); }
+  .w.center { text-align: center; }
+  .w .bar { height: 4px; border-radius: 9px; background: rgb(var(--wfg) / .14); margin: 3px 0 6px; overflow: hidden; }
+  .w .bar i { display: block; height: 100%; background: var(--wac); }
+  .w .split { display: flex; justify-content: space-between; gap: 6px; }
+  .w .cal { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; font-size: 7.5px; row-gap: 1px; margin-top: 3px; }
+  .w .cal em { font-style: normal; border-radius: 4px; }
+  .w .cal em.today { background: var(--wac); color: #06150e; font-weight: 700; }
+  .w.note { background: #ffe27a; --wfg: 50 40 5; }
+  .w.pill { border-radius: 99px; width: 150px; padding: 7px 12px; background: #000; --wfg: 255 255 255; }
+  .w .eq { display: flex; gap: 2px; align-items: flex-end; height: 11px; }
+  .w .eq i { width: 3px; background: var(--wac); border-radius: 2px; }
+
+  /* ---------- customize ---------- */
+  #settingsPane { display: none; }
+  .app.editing #listPane { display: none; }
+  .app.editing #settingsPane { display: flex; }
+  .shead { display: flex; align-items: center; gap: 10px; padding: 12px 14px; }
+  .shead .t { flex: 1; min-width: 0; }
+  .shead h1 { font-size: 17px; }
+  .stage { flex: none; height: 190px; margin: 0 14px; border-radius: 14px; display: grid; place-items: center; background: linear-gradient(135deg, var(--desk-a), var(--desk-b)); position: relative; overflow: hidden; }
+  .stage .w { transform-origin: center; transition: border-radius .15s, opacity .15s, transform .15s; }
+  .stage .label { position: absolute; left: 10px; bottom: 8px; font-size: 10.5px; color: var(--muted); }
+  .tabs { padding: 10px 14px 8px; flex: none; }
+  .tabs .seg { display: flex; }
+  .app .tabs .seg button { flex: 1; padding: 7px; }
+  .fields { padding: 2px 14px 18px; }
+  .group { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 2px 14px; margin-bottom: 10px; }
+  .group h2 { margin: 11px 0 2px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .field { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; padding: 7px 0; font-size: 13px; }
+  .field + .field { border-top: 1px solid var(--line); }
+  .field small { display: block; color: var(--muted); font-size: 11px; margin-top: 1px; }
+  .field select { background: var(--raised); border: 1px solid var(--line); border-radius: 8px; padding: 6px 9px; font-size: 12.5px; }
+  .field input[type=range] { width: 130px; accent-color: var(--accent); }
+  .field output { width: 40px; text-align: right; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+  .range { display: flex; align-items: center; gap: 8px; }
+  .switch { appearance: none; margin: 0; width: 36px; height: 21px; border-radius: 99px; background: var(--line); position: relative; cursor: pointer; flex: none; transition: background .15s; }
+  .switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 15px; height: 15px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgb(0 0 0 / .35); transition: transform .15s; }
+  .switch:checked { background: var(--accent); }
+  .switch:checked::after { transform: translateX(15px); }
+  .swatches { display: flex; gap: 6px; }
+  .app .swatches button { width: 22px; height: 22px; padding: 0; border-radius: 50%; border: 2px solid transparent; }
+  .app .swatches button.on { border-color: var(--text); }
+
+  /* ---------- wide window: gallery and customize side by side ---------- */
+  .placeholder { display: none; }
+  @container (min-width: 760px) {
+    .app #listPane, .app.editing #listPane { display: flex; flex: 1; }
+    .app #settingsPane { display: flex; flex: none; width: 400px; border-left: 1px solid var(--line); }
+    .grid { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
+    #back { display: none !important; }
+    .app:not(.editing) #settingsPane > :not(.placeholder) { display: none; }
+    .app:not(.editing) .placeholder { display: grid; place-items: center; flex: 1; color: var(--muted); font-size: 13px; padding: 30px; text-align: center; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+
+<div class="review">
+  <span>Prototype v1 · review controls:</span>
+  <button data-size="narrow" class="on">Default window (440×720)</button>
+  <button data-size="wide">Resized wide</button>
+  <button data-mode="dark" class="on">Dark</button>
+  <button data-mode="light">Light</button>
+</div>
+
+<div class="window" id="window">
+  <div class="titlebar"><span>Deskly</span><span>—&nbsp;&nbsp;▢&nbsp;&nbsp;✕</span></div>
+  <div class="app" id="app">
+
+    <div class="pane" id="listPane">
+      <header>
+        <h1>Deskly</h1>
+        <p class="sub" id="count"></p>
+        <div class="tools">
+          <input type="search" id="search" placeholder="Search widgets" aria-label="Search widgets" />
+          <div class="seg" id="filter">
+            <button data-filter="all" class="on">All</button>
+            <button data-filter="active">On desktop</button>
+          </div>
+        </div>
+      </header>
+      <div class="scroll"><div class="grid" id="grid"></div></div>
+      <footer>Closing this window keeps your widgets running. Reopen it from the tray icon.</footer>
+    </div>
+
+    <div class="pane" id="settingsPane">
+      <div class="placeholder">Pick a widget to customize it.</div>
+      <div class="shead">
+        <button class="icon" id="back" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+        <div class="t"><h1 id="sTitle"></h1><p class="sub" id="sSub"></p></div>
+        <button id="sToggle"></button>
+      </div>
+      <div class="stage"><div id="sPreview"></div><span class="label">Preview · changes apply live</span></div>
+      <div class="tabs"><div class="seg" id="tabs">
+        <button data-tab="widget" class="on">Widget</button>
+        <button data-tab="look">Appearance</button>
+      </div></div>
+      <div class="scroll"><div class="fields" id="fields"></div></div>
+    </div>
+
+  </div>
+</div>
+
+<!-- mini previews, one per widget -->
+<template id="p-clock"><div class="w center"><b class="big">10:42</b><span class="dim">Wednesday, Dec 2</span></div></template>
+<template id="p-pomodoro"><div class="w center"><span class="ac"><b>FOCUS</b></span><b class="big">18:25</b><div class="bar"><i style="width:26%"></i></div><span class="dim">Session 2 of 4</span></div></template>
+<template id="p-system"><div class="w"><div class="split"><b>CPU</b><span class="dim">34% · 52°</span></div><div class="bar"><i style="width:34%"></i></div><div class="split"><b>RAM</b><span class="dim">9.8 / 16 GB</span></div><div class="bar"><i style="width:61%"></i></div></div></template>
+<template id="p-weather"><div class="w"><span class="dim">Thane</span><div class="split"><b class="big">28°</b><b class="big ac">☀</b></div><span class="dim">Clear · H 31° L 22°</span></div></template>
+<template id="p-calendar"><div class="w"><b>December</b><div class="cal"><em></em><em>1</em><em class="today">2</em><em>3</em><em>4</em><em>5</em><em>6</em><em>7</em><em>8</em><em>9</em><em>10</em><em>11</em><em>12</em><em>13</em><em>14</em><em>15</em><em>16</em><em>17</em><em>18</em><em>19</em><em>20</em><em>21</em><em>22</em><em>23</em><em>24</em><em>25</em><em>26</em><em>27</em></div></div></template>
+<template id="p-sticky-notes"><div class="w note"><b>Groceries</b>Oat milk, coffee beans,<br />limes. Call the plumber<br />before Friday.</div></template>
+<template id="p-todo"><div class="w"><b>To-Do</b><div class="bar"><i style="width:33%"></i></div><div class="dim"><span class="ac">☑</span> <s>Send invoice</s></div><div>☐ Book tickets</div><div>☐ Water plants</div></div></template>
+<template id="p-f1"><div class="w"><span class="ac"><b>NEXT RACE</b></span><b>Abu Dhabi Grand Prix</b><span class="dim">Yas Marina</span><b class="big">4d 06h</b></div></template>
+<template id="p-notch"><div class="w pill split"><span><b>Now playing</b></span><span class="eq"><i style="height:5px"></i><i style="height:11px"></i><i style="height:7px"></i><i style="height:9px"></i></span></div></template>
+
+<script>
+  // ---- fake data: names and descriptions match widget-registry.js ----
+  const seg = (label, options, sub) => ({ type: "seg", label, options, sub });
+  const toggle = (label, on, sub) => ({ type: "toggle", label, on, sub });
+  const range = (label, value, min, max, unit) => ({ type: "range", label, value, min, max, unit });
+  const select = (label, options) => ({ type: "select", label, options });
+
+  const WIDGETS = [
+    { id: "clock", name: "Clock", desc: "Time, date and world cities", active: true, pinned: true, groups: [
+      ["Layout", [seg("Style", ["Minimal", "Standard", "Dashboard"], "Dashboard adds a world cities row")]],
+      ["Time & date", [seg("Hour format", ["24h", "12h"]), toggle("Show seconds", false),
+        select("Date format", ["Monday, Mar 24 2025", "Mon, 24 Mar", "24/03/2025", "Hidden"])]]] },
+    { id: "pomodoro", name: "Pomodoro", desc: "Focus timer with breaks and sessions", active: false, pinned: false, groups: [
+      ["Timer", [range("Focus length", 25, 1, 90, " min"), range("Short break", 5, 1, 30, " min")]],
+      ["Behavior", [toggle("Auto-start breaks", true), toggle("Chime when a session ends", true)]]] },
+    { id: "system", name: "System", desc: "CPU and RAM usage with temperatures", active: true, pinned: false, groups: [
+      ["Layout", [seg("Style", ["Standard", "Compact"]), toggle("Usage history graphs", true)]],
+      ["Sensors", [range("Refresh every", 2, 1, 10, " s"), toggle("Show temperatures", true)]]] },
+    { id: "weather", name: "Weather", desc: "Current conditions, hourly and 5-day forecast", active: true, pinned: false, groups: [
+      ["Layout", [seg("Style", ["Compact", "Standard", "Full"], "Full adds the 5-day forecast")]],
+      ["Units & time", [seg("Temperature", ["°C", "°F"]), seg("Wind speed", ["km/h", "mph"])]]] },
+    { id: "calendar", name: "Calendar", desc: "Month view with events you can add on the widget", active: false, pinned: false, groups: [
+      ["Layout", [seg("Style", ["Month", "Agenda"])]],
+      ["Display", [seg("Week starts on", ["Monday", "Sunday"]), toggle("Week numbers", false), toggle("Event dots on days", true)]]] },
+    { id: "sticky-notes", name: "Sticky Notes", desc: "Quick notes that save as you type", active: false, pinned: false, groups: [
+      ["Layout", [seg("Style", ["Compact", "Standard"])]],
+      ["Text", [range("Text size", 100, 80, 160, "%"), range("Visible lines", 8, 4, 20, "")]]] },
+    { id: "todo", name: "To-Do", desc: "Checklist with tasks you add, tick off and reorder", active: false, pinned: false, groups: [
+      ["Layout", [seg("Style", ["Compact", "Standard"]), range("Visible tasks", 6, 3, 12, "")]],
+      ["Completed tasks", [toggle("Hide completed tasks", false)]]] },
+    { id: "f1", name: "F1 Next Race", desc: "Next Formula 1 race with a live countdown and session times", active: false, pinned: false, groups: [
+      ["Layout", [seg("Style", ["Compact", "Standard", "Full"])]],
+      ["Countdown", [seg("Count down to", ["The race", "Next session"]), seg("Time format", ["24h", "12h"])]]] },
+    { id: "notch", name: "Notch", desc: "Top-of-screen pill: music, battery, volume and notifications", active: true, pinned: false, groups: [
+      ["What it shows", [toggle("Music", true), toggle("Battery", true), toggle("Volume", true), toggle("Deskly notifications", true)]],
+      ["Pop-ups", [range("Stay on screen for", 3, 1, 10, " s")]]] }
+  ];
+
+  const ACCENTS = ["#00e58c", "#4da3ff", "#b18cff", "#ff7a66", "#ffc14d"];
+  const THEMES = { Dark: ["rgb(18 20 24 / .92)", "255 255 255"], Light: ["rgb(250 250 252 / .95)", "20 24 28"] };
+  const FONTS = { "Inter Tight": '"Inter Tight", sans-serif', "Space Grotesk": '"Space Grotesk", sans-serif', "Manrope": '"Manrope", sans-serif' };
+  const freshLook = () => ({ theme: "Dark", accent: null, font: "Inter Tight", size: 100, opacity: 100, radius: 12 });
+  for (const w of WIDGETS) w.look = freshLook();
+  const defaults = structuredClone(WIDGETS);
+
+  const $ = (id) => document.getElementById(id);
+  const app = $("app");
+  let filter = "all", query = "", selected = null, tab = "widget";
+
+  function el(tag, props, ...children) {
+    const node = Object.assign(document.createElement(tag), props || {});
+    node.append(...children.filter(Boolean));
+    return node;
+  }
+  function button(text, className, onclick) {
+    return el("button", { type: "button", textContent: text, className: className || "", onclick });
+  }
+  function iconButton(path, label, className, onclick) {
+    const ns = "http://www.w3.org/2000/svg"; // security-scan:ignore (XML namespace, not a request)
+    const svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    const p = document.createElementNS(ns, "path");
+    p.setAttribute("d", path);
+    svg.append(p);
+    const b = el("button", { type: "button", className: "icon " + className, title: label, onclick }, svg);
+    b.setAttribute("aria-label", label);
+    return b;
+  }
+  const SLIDERS = "M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4";
+  const PIN = "M9 4h6l-1 6 3 3H7l3-3zM12 13v7";
+
+  function preview(w) {
+    const node = $("p-" + w.id).content.firstElementChild.cloneNode(true);
+    const look = w.look;
+    if (w.id !== "sticky-notes" && w.id !== "notch") {
+      node.style.setProperty("--wbg", THEMES[look.theme][0]);
+      node.style.setProperty("--wfg", THEMES[look.theme][1]);
+      node.style.borderRadius = look.radius + "px";
+    }
+    node.style.setProperty("--wac", look.accent || "#00e58c");
+    node.style.fontFamily = FONTS[look.font];
+    node.style.opacity = look.opacity < 100 ? look.opacity / 100 : "";
+    return node;
+  }
+
+  function renderGrid() {
+    const on = WIDGETS.filter(w => w.active).length;
+    $("count").textContent = on + " of " + WIDGETS.length + " widgets on your desktop";
+    const shown = WIDGETS.filter(w => (filter === "all" || w.active) && (w.name + " " + w.desc).toLowerCase().includes(query));
+    $("grid").replaceChildren(...shown.map(w => {
+      const desk = el("button", { type: "button", className: "desk", title: "Customize " + w.name, onclick: () => open(w) },
+        preview(w), el("span", { className: "badge", textContent: "On desktop" }));
+      const actions = el("div", { className: "row" },
+        button(w.active ? "Remove" : "Add", w.active ? "" : "primary", () => { w.active = !w.active; render(); }),
+        el("span", { className: "grow" }),
+        iconButton(PIN, w.pinned ? "Unpin from desktop" : "Pin to desktop (stays behind other windows)", w.pinned ? "on" : "",
+          () => { w.pinned = !w.pinned; render(); }),
+        iconButton(SLIDERS, "Customize " + w.name, "", () => open(w)));
+      return el("div", { className: "card" + (w.active ? " active" : "") + (selected === w ? " selected" : "") }, desk,
+        el("div", { className: "meta" },
+          el("div", { className: "name", textContent: w.name }),
+          el("div", { className: "desc", textContent: w.desc }),
+          actions));
+    }));
+    if (!shown.length) $("grid").append(el("div", { className: "empty", textContent: query ? "No widgets match that search." : "Nothing on your desktop yet." }));
+  }
+
+  // ---- customize ----
+  function renderPreview() {
+    const node = preview(selected);
+    node.style.transform = "scale(" + (1.25 * selected.look.size / 100) + ")";
+    $("sPreview").replaceChildren(node);
+  }
+
+  function row(label, control, sub) {
+    const text = el("div", { textContent: label }, sub ? el("small", { textContent: sub }) : null);
+    return el("div", { className: "field" }, text, control);
+  }
+  function segControl(options, current, pick) {
+    const box = el("div", { className: "seg" });
+    for (const o of options) {
+      box.append(button(o, o === current ? "on" : "", () => { pick(o); [...box.children].forEach(b => b.classList.toggle("on", b.textContent === o)); }));
+    }
+    return box;
+  }
+  function rangeControl(value, min, max, unit, change) {
+    const out = el("output", { value: value + unit });
+    const input = el("input", { type: "range", min, max });
+    input.value = value;
+    input.oninput = () => { out.value = input.value + unit; change(Number(input.value)); };
+    return el("div", { className: "range" }, input, out);
+  }
+  function selectControl(options, current, change) {
+    const s = el("select", {}, ...options.map(o => el("option", { textContent: o })));
+    s.value = current;
+    s.onchange = () => change(s.value);
+    return s;
+  }
+  function fieldRow(f) {
+    if (f.type === "seg") return row(f.label, segControl(f.options, f.value || f.options[0], v => { f.value = v; }), f.sub);
+    if (f.type === "range") return row(f.label, rangeControl(f.value, f.min, f.max, f.unit, v => { f.value = v; }), f.sub);
+    if (f.type === "select") return row(f.label, selectControl(f.options, f.value || f.options[0], v => { f.value = v; }), f.sub);
+    const box = el("input", { type: "checkbox", className: "switch", checked: f.on, onchange: () => { f.on = box.checked; } });
+    box.setAttribute("aria-label", f.label);
+    return row(f.label, box, f.sub);
+  }
+  function group(title, rows) {
+    return el("div", { className: "group" }, el("h2", { textContent: title }), ...rows);
+  }
+
+  function lookGroups(look) {
+    const set = (key) => (v) => { look[key] = v; renderPreview(); renderGrid(); };
+    const swatches = el("div", { className: "swatches" });
+    for (const c of ACCENTS) {
+      const b = button("", (look.accent || ACCENTS[0]) === c ? "on" : "", () => {
+        set("accent")(c);
+        [...swatches.children].forEach(x => x.classList.toggle("on", x === b));
+      });
+      b.style.background = c;
+      b.setAttribute("aria-label", "Accent " + c);
+      swatches.append(b);
+    }
+    return [
+      group("Colors", [
+        row("Theme", segControl(["Dark", "Light"], look.theme, set("theme"))),
+        row("Accent", swatches, "Highlights and active buttons")]),
+      group("Shape & type", [
+        row("Font", selectControl(Object.keys(FONTS), look.font, set("font"))),
+        row("Size", rangeControl(look.size, 50, 150, "%", set("size"))),
+        row("Opacity", rangeControl(look.opacity, 20, 100, "%", set("opacity"))),
+        row("Corner radius", rangeControl(look.radius, 0, 40, "px", set("radius")))])
+    ];
+  }
+
+  function renderSettings() {
+    app.classList.toggle("editing", !!selected);
+    if (!selected) return;
+    const w = selected;
+    $("sTitle").textContent = w.name;
+    $("sSub").textContent = w.active ? "On your desktop" : "Not on your desktop yet";
+    $("sToggle").textContent = w.active ? "Remove" : "Add";
+    $("sToggle").className = w.active ? "" : "primary";
+    renderPreview();
+    [...$("tabs").children].forEach(b => b.classList.toggle("on", b.dataset.tab === tab));
+    const groups = tab === "look" ? lookGroups(w.look) : w.groups.map(([title, fields]) => group(title, fields.map(fieldRow)));
+    const reset = button("Reset to defaults", "", () => {
+      const d = structuredClone(defaults.find(x => x.id === w.id));
+      w.groups = d.groups; w.look = d.look;
+      render();
+    });
+    $("fields").replaceChildren(...groups, reset);
+  }
+
+  function open(w) { selected = w; tab = "widget"; render(); }
+  function render() { renderGrid(); renderSettings(); }
+
+  $("back").onclick = () => { selected = null; render(); };
+  $("sToggle").onclick = () => { selected.active = !selected.active; render(); };
+  $("search").oninput = (e) => { query = e.target.value.trim().toLowerCase(); renderGrid(); };
+  $("filter").onclick = (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    filter = b.dataset.filter;
+    [...$("filter").children].forEach(x => x.classList.toggle("on", x === b));
+    renderGrid();
+  };
+  $("tabs").onclick = (e) => {
+    const b = e.target.closest("button");
+    if (b) { tab = b.dataset.tab; renderSettings(); }
+  };
+
+  // ---- review bar ----
+  function review(attr, value) {
+    for (const b of document.querySelectorAll("[data-" + attr + "]")) b.classList.toggle("on", b.dataset[attr] === value);
+    if (attr === "size") $("window").classList.toggle("wide", value === "wide");
+    else app.classList.toggle("light", value === "light");
+  }
+  for (const b of document.querySelectorAll(".review button")) {
+    b.onclick = () => review(b.dataset.size ? "size" : "mode", b.dataset.size || b.dataset.mode);
+  }
+
+  const hash = location.hash.slice(1).split("&");
+  if (hash.includes("wide")) review("size", "wide");
+  if (hash.includes("light")) review("mode", "light");
+  selected = WIDGETS.find(w => hash.includes("settings=" + w.id)) || null;
+  render();
+</script>
+</body>
+</html>

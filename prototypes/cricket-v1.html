@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8" />
+<title>Cricket Scores prototype v1</title>
+<!-- Reference only: fake data, no Tauri calls. Never loaded by the app. -->
+<style>
+  @font-face { font-family: "Inter Tight"; font-weight: 500; src: url("../dist/fonts/inter-tight-500.woff2") format("woff2"); }
+  @font-face { font-family: "Inter Tight"; font-weight: 700; src: url("../dist/fonts/inter-tight-700.woff2") format("woff2"); }
+
+  :root { --bg: 238 238 238; --fg: 17 17 17; --accent: 17 17 17; --accent-fg: 238 238 238; --live: 229 57 53; }
+  body.dark { --bg: 28 28 30; --fg: 240 240 240; --accent: 240 240 240; --accent-fg: 28 28 30; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 2rem; font-family: "Inter Tight", "Segoe UI", sans-serif; font-size: 14.4px;
+         background: #8a9bb0; min-height: 100vh; transition: background .2s; }
+  body.dark { background: #2a2f38; }
+  h2 { color: #fff; font-size: .8rem; letter-spacing: .06em; text-transform: uppercase; margin: 0 0 .6rem; opacity: .8; }
+  .bar { display: flex; gap: 1rem; align-items: center; margin-bottom: 1.6rem; color: #fff; font-size: .8rem; }
+  .bar button { all: unset; cursor: pointer; padding: .4rem .9rem; border-radius: 999px; background: rgb(255 255 255 / .2); font-weight: 700; }
+  .stage { display: flex; gap: 2.5rem; flex-wrap: wrap; align-items: flex-start; }
+  .col { display: flex; flex-direction: column; }
+
+  /* ---- card (same tokens as dist/shared/widget.css) ---- */
+  .card { width: 23rem; padding: 1.2rem 1.3rem 1.3rem; background: rgb(var(--bg)); color: rgb(var(--fg)); border-radius: 1.5rem;
+          box-shadow: 0 .35rem 1.1rem rgb(0 0 0 / .22); display: flex; flex-direction: column; gap: .75rem; user-select: none; }
+  .card.compact { width: 17rem; padding: 1rem 1.1rem 1.1rem; gap: .55rem; }
+
+  .head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+  .head .t { font-size: .62rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: rgb(var(--fg) / .55); }
+  .head .r { display: flex; align-items: center; gap: .4rem; font-size: .58rem; font-weight: 500; color: rgb(var(--fg) / .5); }
+  .head .ref { cursor: pointer; font-size: .95rem; opacity: .55; }
+  .sec { font-size: .52rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; opacity: .55; margin-bottom: .25rem;
+         display: flex; justify-content: space-between; }
+
+  /* a match is two team lines with their scores, then one line saying where it stands */
+  .list { display: flex; flex-direction: column; gap: .2rem; }
+  .scroll { max-height: 13rem; overflow-y: auto; margin-right: -.5rem; padding-right: .35rem; scrollbar-width: thin; scrollbar-color: rgb(var(--fg) / .25) transparent; }
+  .card.compact .scroll { max-height: 10rem; }
+  .m { flex: none; display: flex; flex-direction: column; gap: .14rem; padding: .45rem .55rem; border-radius: .75rem; }
+  .m:hover { background: rgb(var(--fg) / .05); }
+  .comp { display: flex; justify-content: space-between; gap: .5rem; font-size: .5rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; opacity: .45; }
+  .comp span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tm { display: flex; align-items: center; gap: .4rem; font-size: .76rem; font-weight: 500; }
+  .tm .n { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tm.fav .n::after { content: " ★"; font-size: .6rem; opacity: .7; }
+  .tm.win { font-weight: 700; }
+  .tm .sc { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .tm .sc i { font-style: normal; font-weight: 500; font-size: .58rem; opacity: .6; margin-right: .3rem; }
+  .crest { flex: none; width: 1.15rem; height: 1.15rem; border-radius: 50%; display: grid; place-items: center; font-size: .42rem; font-weight: 700; color: #fff; }
+  .card.compact .crest { display: none; }
+  .st { font-size: .6rem; font-weight: 500; opacity: .65; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .m.live { background: rgb(var(--accent)); color: rgb(var(--accent-fg)); }
+  .m.live .comp { opacity: .65; }
+  .m.live .comp .dot { color: rgb(var(--live)); opacity: 1; }
+  .m.live .comp .dot::before { content: "● "; animation: blink 1.2s infinite; }
+  .m.live .st { opacity: .85; }
+  @keyframes blink { 50% { opacity: .25; } }
+  .card.compact .comp .cn { display: none; }
+
+  .up .row { display: grid; grid-template-columns: 3.6rem 1fr auto; align-items: center; gap: .5rem; padding: .38rem .5rem; font-size: .74rem; }
+  .up .when { font-size: .64rem; font-weight: 700; opacity: .6; line-height: 1.15; }
+  .up .when b { display: block; font-size: .74rem; opacity: 1; }
+  .up .vs { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .up .cp { font-size: .5rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; opacity: .45; text-align: right; max-width: 6rem; }
+  .card.compact .up .row { grid-template-columns: 3.4rem 1fr; }
+  .card.compact .up .cp { display: none; }
+
+  .empty { display: flex; flex-direction: column; align-items: center; gap: .5rem; text-align: center; padding: .6rem 0; }
+  .empty .t { font-size: .9rem; font-weight: 700; }
+  .empty .m2 { font-size: .68rem; line-height: 1.4; color: rgb(var(--fg) / .6); }
+  .foot { font-size: .55rem; opacity: .45; text-align: center; }
+
+  /* ---- notch notification mock ---- */
+  .notch { background: #000; color: #fff; border-radius: 0 0 1.4rem 1.4rem; padding: .55rem 1.1rem .7rem; display: flex; align-items: center; gap: .8rem;
+           width: 21rem; font-size: .78rem; box-shadow: 0 .35rem 1.1rem rgb(0 0 0 / .3); margin-bottom: .6rem; }
+  .notch > span { width: 1.2rem; flex: none; }
+  .notch .tx { flex: 1; min-width: 0; text-align: center; }
+  .notch .tx b { display: block; font-size: .82rem; }
+  .notch .tx span { font-size: .62rem; opacity: .65; }
+
+  /* ---- settings mock ---- */
+  .panel { width: 21rem; background: rgb(var(--bg)); color: rgb(var(--fg)); border-radius: 1.2rem; padding: 1rem 1.1rem; font-size: .72rem; display: flex; flex-direction: column; gap: .7rem; }
+  .panel label { font-weight: 700; font-size: .58rem; letter-spacing: .05em; text-transform: uppercase; opacity: .55; display: block; margin-bottom: .25rem; }
+  .chips { display: flex; flex-wrap: wrap; gap: .3rem; }
+  .chip { padding: .22rem .6rem; border-radius: 999px; background: rgb(var(--fg) / .08); font-weight: 700; font-size: .64rem; }
+  .chip.on { background: rgb(var(--accent)); color: rgb(var(--accent-fg)); }
+  .disc { padding: .55rem .65rem; border-radius: .6rem; background: rgb(245 165 36 / .15); font-size: .62rem; line-height: 1.45; }
+  .key { margin-top: .4rem; padding: .45rem .6rem; border-radius: .6rem; background: rgb(var(--fg) / .08); font-size: .64rem; opacity: .7; }
+</style>
+</head>
+<body>
+  <div class="bar">
+    <span>Cricket Scores · prototype v1: same behaviour as Football Scores (fake data)</span>
+    <button id="theme">Toggle dark</button>
+  </div>
+
+  <div class="stage">
+    <div class="col"><h2>Full layout</h2><div class="card" id="full"></div></div>
+    <div class="col"><h2>Compact layout</h2><div class="card compact" id="compact"></div>
+      <h2 style="margin-top:1.6rem">Before any favourites are added</h2>
+      <div class="card compact"><div class="head"><span class="t">Cricket</span></div><div class="empty"><div class="t">Add your favourite teams</div><div class="m2">Choose the teams and series you follow and their scores will show here. Open Deskly, choose Cricket Scores, then Customize.</div></div><div class="foot">Data from ESPN</div></div>
+    </div>
+    <div class="col">
+      <h2>Notch alerts</h2>
+      <div class="notch"><span>🏏</span><div class="tx"><b>Wicket · India 142/4 (16.2 ov)</b><span>Cricket · India v Sri Lanka · 2nd T20I</span></div><span></span></div>
+      <div class="notch"><span>🏏</span><div class="tx"><b>India won by 6 wkts (8b rem)</b><span>Cricket · India v Sri Lanka · 2nd T20I</span></div><span></span></div>
+      <h2 style="margin-top:1rem">Customize (sketch)</h2>
+      <div class="panel">
+        <div><label>Layout</label><div class="chips"><span class="chip on">Full</span><span class="chip">Compact</span></div></div>
+        <div><label>Favourite teams · 3 of 8</label><div class="chips"><span class="chip on">India ✕</span><span class="chip on">India Women ✕</span><span class="chip on">Mumbai Indians ✕</span></div>
+          <div class="key">Search a team, e.g. Australia or Chennai</div></div>
+        <div><label>Favourite series · 1 of 8</label><div class="chips"><span class="chip on">Big Bash League ✕</span></div>
+          <div class="key">Pick from the series being played now</div></div>
+        <div><label>Match formats</label><div class="chips"><span class="chip on">Test</span><span class="chip on">One-day</span><span class="chip on">T20</span></div></div>
+        <div><label>Notch alerts</label><div class="chips"><span class="chip on">Wickets</span><span class="chip">Match start</span><span class="chip on">Innings break</span><span class="chip on">Result</span></div></div>
+        <div class="disc">Scores come from ESPN's public feed: no account or key, but it isn't an official service and can change or stop working.</div>
+      </div>
+    </div>
+  </div>
+
+<script>
+  const COL = { IND: "#1565c0", SL: "#1a3c8f", AUS: "#c49a00", NZ: "#222", MI: "#004b8d", CSK: "#d9a400", SA: "#0a7d4f", ENG: "#c8102e", MR: "#d51515", PS: "#ef660b" };
+  // team: [name, code, score, overs, favourite, winner]
+  const results = [
+    { live: true, comp: "Sri Lanka tour of India · 2nd T20I", tag: "Live", st: "India need 27 runs from 22 balls",
+      t: [["Sri Lanka", "SL", "168/7", "20"], ["India", "IND", "142/4", "16.2", true]] },
+    { live: true, comp: "New Zealand tour of Australia · 1st Test", tag: "Day 4", st: "Australia trail by 14 runs",
+      t: [["Australia", "AUS", "379 & 87/2", ""], ["New Zealand", "NZ", "480", ""]] },
+    { comp: "India Women in South Africa · Only Test", tag: "Yesterday", st: "India Women won by an innings and 31 runs",
+      t: [["India Women", "IND", "512/8d", "", true, true], ["South Africa Women", "SA", "228 & 253", ""]] },
+    { comp: "Sri Lanka tour of India · 1st T20I", tag: "Sun", st: "India won by 5 wkts (7b rem)",
+      t: [["Sri Lanka", "SL", "151/9", "20"], ["India", "IND", "152/5", "18.5", true, true]] },
+    { comp: "Big Bash League · 1st Match", tag: "Sat", st: "Perth Scorchers won by 12 runs",
+      t: [["Melbourne Renegades", "MR", "164/8", "20"], ["Perth Scorchers", "PS", "176/6", "20", false, true]] }
+  ];
+  const upcoming = [
+    { day: "Today", time: "19:00", vs: "India v Sri Lanka", short: "IND v SL", comp: "3rd T20I", fav: true },
+    { day: "Sat", time: "09:30", vs: "India Women v England Women", short: "IND-W v ENG-W", comp: "1st ODI", fav: true },
+    { day: "Sun", time: "13:45", vs: "Sydney Sixers v Sydney Thunder", short: "SS v ST", comp: "Big Bash League" }
+  ];
+
+  function team(t, compact) {
+    return '<div class="tm' + (t[4] ? " fav" : "") + (t[5] ? " win" : "") + '">' +
+      '<span class="crest" style="background:' + (COL[t[1]] || "#666") + '">' + t[1] + "</span>" +
+      '<span class="n">' + (compact ? t[1] : t[0]) + "</span>" +
+      '<span class="sc">' + (t[3] && !compact ? "<i>" + t[3] + " ov</i>" : "") + t[2] + "</span></div>";
+  }
+  const match = (m, compact) =>
+    '<div class="m' + (m.live ? " live" : "") + '"><div class="comp"><span class="cn">' + m.comp + "</span>" +
+    '<span class="' + (m.live ? "dot" : "") + '">' + m.tag + "</span></div>" +
+    m.t.map(t => team(t, compact)).join("") + '<div class="st">' + m.st + "</div></div>";
+
+  function build(el, compact) {
+    el.innerHTML =
+      '<div class="head"><span class="t">Cricket</span><span class="r">' + (compact ? "" : "Updated 20:02") + '<span class="ref">↻</span></span></div>' +
+      '<div><div class="sec"><span>Results</span><span>★ your teams first</span></div><div class="list scroll">' + results.map(m => match(m, compact)).join("") + "</div></div>" +
+      '<div class="up"><div class="sec"><span>Next up</span></div>' + upcoming.map(u =>
+        '<div class="row"><span class="when"><b>' + u.time + "</b>" + u.day + '</span><span class="vs">' + (compact ? u.short : u.vs) + (u.fav ? " ★" : "") + '</span><span class="cp">' + u.comp + "</span></div>").join("") + "</div>" +
+      '<div class="foot">Data from ESPN</div>';
+  }
+  build(document.getElementById("full"), false);
+  build(document.getElementById("compact"), true);
+  document.getElementById("theme").onclick = () => document.body.classList.toggle("dark");
+</script>
+</body>
+</html>

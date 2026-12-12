@@ -12,8 +12,10 @@
         "label": "main",
         "title": "Deskly",
         "url": "index.html",
-        "width": 440,
+        "visible": false,
+        "width": 1060,
         "height": 720,
+        "center": true,
         "resizable": true,
         "decorations": true,
         "transparent": false,
@@ -28,10 +30,15 @@
   },
   "bundle": {
     "active": true,
-    "targets": "all",
+    "targets": ["nsis"],
     "icon": [
       "icons/icon.ico",
       "icons/icon.png"
-    ]
+    ],
+    "windows": {
+      "nsis": {
+        "installerHooks": "windows/installer-hooks.nsh"
+      }
+    }
   }
 }
