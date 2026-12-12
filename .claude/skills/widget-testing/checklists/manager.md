@@ -20,16 +20,17 @@ Setup: `npm run dev`. The window opens at 1060×720 (smaller if the screen is).
 13. At the minimum width (400px) nothing is clipped or overlapping.
 14. Switch Windows between light and dark: the window follows.
 15. **Start with Windows** in the settings dialog (greyed out under `npm run dev`).
+16. The settings dialog shows the version, and **Releases on GitHub** opens the releases page in the browser.
 
 ## Widget placement
 Setup: quit Deskly, back up and remove `%APPDATA%\com.deskly.app\widgets_state.json`; set display scaling to 150% (restore both afterwards).
-16. Add every widget: each opens fully on screen, above the taskbar. Overlap is expected on small screens.
-17. Switch a widget to a larger layout without having dragged it: it stays on screen.
-18. Drag a widget, quit and relaunch: it returns where you left it, even if partly off the edge. An undragged widget is placed on screen again.
-19. Drag a widget mostly off screen, then click **Reset position** (target icon) in the manager: it appears centred, and stays there after a relaunch.
-20. Reset a pinned widget: it is unpinned and on top. Removed widgets and the Notch have no reset button.
+17. Add every widget: each opens fully on screen, above the taskbar. Overlap is expected on small screens.
+18. Switch a widget to a larger layout without having dragged it: it stays on screen.
+19. Drag a widget, quit and relaunch: it returns where you left it, even if partly off the edge. An undragged widget is placed on screen again.
+20. Drag a widget mostly off screen, then click **Reset position** (target icon) in the manager: it appears centred, and stays there after a relaunch.
+21. Reset a pinned widget: it is unpinned and on top. Removed widgets and the Notch have no reset button.
 
 ## Installer
 Setup: `npm run build`, then run the setup `.exe` from `src-tauri/target/release/bundle/nsis/`. Check the registry with `reg query HKCU\Software\Microsoft\Windows\CurrentVersion\Run /v Deskly`.
-21. After the first launch the `Deskly` value exists and points at the installed program.
-22. Switch Deskly off in Task Manager's Startup apps, then uninstall: the `Deskly` value is gone from `Run` and from `Explorer\StartupApproved\Run`.
+22. After the first launch the `Deskly` value exists and points at the installed program.
+23. Switch Deskly off in Task Manager's Startup apps, then uninstall: the `Deskly` value is gone from `Run` and from `Explorer\StartupApproved\Run`.

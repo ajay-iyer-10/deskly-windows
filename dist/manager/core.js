@@ -244,6 +244,7 @@
     refreshStartup();
     dialog.showModal();
   }
+  dialog.querySelector("#releases").addEventListener("click", () => call("open_releases_page", undefined, "failed to open the releases page"));
   dialog.querySelector("#closeSettings").addEventListener("click", () => dialog.close());
   dialog.addEventListener("click", (e) => { if (e.target === dialog) dialog.close(); });   // click outside
 

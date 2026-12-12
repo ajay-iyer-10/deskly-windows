@@ -49,6 +49,7 @@ the Deskly window opens. Click a widget's icon in the bar at the bottom to place
 - **Customize** — click a widget in the miniature or its icon (see below).
 - **Themes** — the gear button offers six looks for this window: Desktop, Showroom, Deck, Command,
   Cinema and Poster. Your choice is remembered; light or dark follows Windows.
+- **Version** — shown under the gear button, with a link to the releases on GitHub. Include it in bug reports.
 - **Reset position** (the target button) — brings a lost widget to the middle of the screen.
 - **Pin to desktop** (the pin button) — keeps the widget behind your other windows instead of on
   top of them. Handy for things you glance at but don't want covering your work.

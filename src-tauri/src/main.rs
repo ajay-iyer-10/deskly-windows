@@ -3,6 +3,7 @@
 mod audio;
 mod autostart;
 mod instance;
+mod links;
 mod media;
 mod placement;
 mod sampler;
@@ -757,6 +758,11 @@ async fn set_autostart(enabled: bool) -> Result<AutostartInfo, String> {
     Ok(autostart_info())
 }
 
+#[tauri::command]
+async fn open_releases_page() -> Result<(), String> {
+    blocking(links::open_releases).await
+}
+
 // The manager opens wide; shrink and re-centre it on screens too small for that.
 fn fit_manager(app: &tauri::AppHandle) {
     let Some(win) = app.get_webview_window("main") else { return };
@@ -848,6 +854,7 @@ fn main() {
             reset_widget_position,
             get_widget_layout,
             move_widget,
+            open_releases_page,
             get_widget_settings,
             patch_widget_settings,
             reset_widget_settings,

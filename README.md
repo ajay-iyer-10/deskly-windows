@@ -17,7 +17,7 @@ shipping a full browser for every widget.
 - **Free and open source** — MIT licensed, no ads, no accounts, no analytics or tracking
 - **Frameless widgets** with a clean, modern look
 - **One window for everything** — preview, search, add and customize every widget, in light or dark to match Windows
-- **Six manager themes** — Desktop (the default: a miniature of your screen where you drag widgets into place), Showroom, Deck, Command, Cinema and Poster. Switch under the gear button
+- **Six manager themes** — Desktop (the default: a miniature of your screen where you drag widgets into place), Showroom, Deck, Command, Cinema and Poster. Switch under the gear button, which also shows the version and links to the releases page
 - **Pin to desktop** — keep any widget behind your other windows instead of on top
 - **Highly customizable** — layouts, themes, fonts, colors, size, opacity and more, with live preview
 - **Drag anywhere** — move widgets with the mouse, right-click to close
