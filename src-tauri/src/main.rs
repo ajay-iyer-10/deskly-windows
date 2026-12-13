@@ -7,6 +7,7 @@ mod links;
 mod logging;
 mod media;
 mod placement;
+mod power;
 mod sampler;
 mod temps;
 
@@ -692,7 +693,7 @@ async fn get_system_stats(
 }
 
 // ---------------------------------------------------------------------------
-// Notch: now-playing, media keys and system volume
+// Notch: now-playing, media keys, system volume and whether there is a battery
 // ---------------------------------------------------------------------------
 // The Windows media/audio APIs block, so they run on the blocking pool and the
 // commands stay `async`.
@@ -712,6 +713,11 @@ async fn get_media_info(have_art: Option<String>) -> Result<Option<media::MediaI
 #[tauri::command]
 async fn media_control(action: String) -> Result<(), String> {
     blocking(move || media::control(&action)).await
+}
+
+#[tauri::command]
+async fn has_battery() -> bool {
+    power::has_battery()
 }
 
 #[tauri::command]
@@ -886,6 +892,7 @@ fn main() {
             reset_widget_settings,
             resize_widget,
             get_system_stats,
+            has_battery,
             get_media_info,
             media_control,
             get_volume,

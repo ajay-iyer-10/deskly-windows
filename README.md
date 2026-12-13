@@ -229,7 +229,7 @@ code and [build it yourself](#build-from-source).
 - **Hover to expand:** now-playing with previous / play-pause / next and a progress bar, battery with time remaining, and a volume slider (click the speaker to mute)
 - **Pops up by itself** when the track changes, when the volume changes (Windows' own volume pop-up still appears too), and when another Deskly widget sends a notification (Pomodoro does when a session ends)
 - **Music** comes from Windows' media controls, so it works with Spotify, browsers, VLC and anything else that shows up in the Windows media overlay
-- **Battery:** desktop PCs report a full, charging battery, so switch it off in Customize if that applies to you
+- **Battery:** hidden automatically on PCs without one
 - **Not included yet:** Windows' own notifications (only Deskly's), and hiding over full-screen apps
 - **Customize:** compact or standard width, each module on or off, visualizer, low-battery level, how long pop-ups stay
 

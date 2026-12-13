@@ -84,8 +84,7 @@ Then, on any few widgets:
 
 ## 5. No battery
 
-- [ ] Notch: a desktop shows a full, charging battery. This is a known issue; check that
-      switching Battery off in the Notch's Customize panel removes it
+- [ ] Notch: a desktop or VM shows no battery, in the idle pill and when expanded
 
 ## 6. Restart and offline
 
