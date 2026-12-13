@@ -104,3 +104,11 @@ for (const w of registry) {
     }
   });
 }
+
+// the release workflow only compares the tag with tauri.conf.json
+test("the app has the same version everywhere", () => {
+  const file = (p) => require("node:fs").readFileSync(require("node:path").join(__dirname, "..", p), "utf8");
+  const version = JSON.parse(file("src-tauri/tauri.conf.json")).version;
+  assert.equal(JSON.parse(file("package.json")).version, version, "package.json");
+  assert.equal(/^version = "([^"]+)"/m.exec(file("src-tauri/Cargo.toml"))[1], version, "src-tauri/Cargo.toml");
+});

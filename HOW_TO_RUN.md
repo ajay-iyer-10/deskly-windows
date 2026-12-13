@@ -228,6 +228,20 @@ app itself is `src-tauri/target/release/deskly.exe`.
 Earlier builds also produced an `.msi`. If you installed that one, switch **Start
 with Windows** off before uninstalling it, as it leaves the startup entry behind.
 
+## 7. Publish a release
+
+A GitHub Actions workflow ([release.yml](.github/workflows/release.yml)) builds the installer:
+
+1. Set the new version in `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml` and
+   `package.json` (run `cargo check` and `npm install --package-lock-only` so the lockfiles
+   follow), and merge it through `develop` into `main`.
+2. Tag that commit and push the tag, for example `git tag v0.2.0` then `git push origin v0.2.0`.
+3. The workflow runs the tests, builds the installer and attaches it to a **draft** release.
+4. Download the installer from the draft and run the
+   [release test checklist](docs/release-test-checklist.md). If it passes, publish the release.
+
+The workflow fails if the tag doesn't match the version.
+
 ## Troubleshooting
 
 | Problem | Fix |
