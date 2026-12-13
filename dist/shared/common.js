@@ -119,6 +119,25 @@
     return Math.min((cardRem - 3.2) / em, 9);
   }
 
+  // ---------- short screens ----------
+  // A widget taller than the screen can't be scrolled or dragged to reach the rest,
+  // so it is drawn smaller than its Size setting until it fits. Everything in a
+  // widget is sized in rem, so shrinking the base font size shrinks all of it.
+  const MIN_FIT = 0.4;
+
+  // The factor to draw at, given the height measured while drawn at `current`.
+  // Small gains are ignored, so the size can't flicker between two values.
+  function screenFit(height, available, current) {
+    if (!(height > 0) || !(available > 0)) return current;
+    const next = clamp(current * available / height, MIN_FIT, 1);
+    if (height > available) return next;
+    return next === 1 || next > current * 1.05 ? next : current;
+  }
+
+  let basePx = 16;   // the font size the Size setting asks for
+  let fit = 1;
+  const applyFontSize = () => (document.documentElement.style.fontSize = (basePx * fit) + "px");
+
   // ---------- DOM: appearance ----------
   function applyAppearance(S, prefersDark) {
     const el = document.documentElement;
@@ -129,7 +148,8 @@
     el.dataset.mode = luminance(t.bg.split(" ").map(Number)) > 0.4 ? "light" : "dark";
     el.toggleAttribute("data-custom", S.theme === "custom");
     el.toggleAttribute("data-accent", S.accent !== "auto");
-    el.style.fontSize = (16 * S.scale / 100) + "px";
+    basePx = 16 * S.scale / 100;
+    applyFontSize();
     el.style.setProperty("--bg", t.bg);
     el.style.setProperty("--fg", t.fg);
     el.style.setProperty("--accent", t.accent);
@@ -161,11 +181,19 @@
       requestAnimationFrame(() => {
         queued = false;
         const r = opts.frame.getBoundingClientRect();
+        const next = screenFit(Math.ceil(r.height), window.screen.availHeight, fit);
+        if (Math.abs(next - fit) > 0.001) {
+          fit = next;
+          applyFontSize();
+          scheduleResize();   // measure again before sizing the window
+          return;
+        }
         invoke("resize_widget", { id, width: Math.ceil(r.width), height: Math.ceil(r.height) })
           .catch(e => console.error("Deskly: failed to size the widget:", e));
       });
     }
     new ResizeObserver(scheduleResize).observe(opts.frame);
+    window.addEventListener("resize", scheduleResize);   // e.g. moved to a screen with other scaling
 
     document.documentElement.dataset.widget = id;   // widget-themes.css gives some widgets their own colour
 
@@ -245,7 +273,7 @@
     SKINS, SKIN_IDS, setAllSkin, getAllSkin, skinOf, fontOf,
     clone, clamp, num, normalizeAppearance,
     hexToRgb, readableOn, resolveTheme,
-    escapeHtml, digitsHtml, timeSizeRem,
+    escapeHtml, digitsHtml, timeSizeRem, screenFit,
     applyAppearance, bootstrap,
     formatError, reportErrors
   };

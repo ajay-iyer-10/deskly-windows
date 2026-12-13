@@ -99,6 +99,7 @@ code and [build it yourself](#build-from-source).
 - **Starts with Windows** — the installed app opens quietly in the tray when you sign in; switch it off in Deskly's settings (the gear button)
 - **Error log** — problems are written to `%APPDATA%\com.deskly.app\deskly.log` on your PC, ready to attach to a bug report
 - **Remembers your setup** — active widgets, settings, pin state and positions come back on next launch
+- **Fits small screens** — a widget taller than your screen is drawn smaller than its Size setting until all of it fits
 - **Reset position** — bring a lost widget back to the middle of the screen with the target button in the manager
 - **Mostly offline** — fonts are bundled and every widget works without a network except Weather, F1 Next Race, Football Scores and Cricket Scores, which keep showing their last data when you're offline
 - **Web-tech widgets** — each widget is plain HTML, CSS and JavaScript, so
