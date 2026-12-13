@@ -27,5 +27,4 @@ Backlog of planned work that is not yet built: new widgets and individual featur
 |---|---------|----------|--------|------------------|
 | 1 | App icon | High | Planned | `icon.ico` holds only a 16×16 image. Make a multi-size icon set for the app, tray and installer. Waiting for the logo from the project owner. |
 | 6 | Test on other machines | High | In progress | Install on a clean PC or VM without dev tools; also cover Windows 10, 125–150% scaling, two monitors and a desktop with no battery. |
-| 9 | Notch without a battery | Medium | Planned | Desktop PCs show a full, charging battery until switched off. Hide it automatically if a missing battery can be detected. |
 | 10 | Automated release build | Low | Planned | GitHub Actions workflow that builds the installer for a tagged release. |
