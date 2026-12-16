@@ -9,7 +9,7 @@
     blurb: "Loud and playful, with color blocks and stickers.",
     mount(app) {
       const home = M.el(`<div class="home scroller">
-        <div class="banner"><h1>Deskly</h1><span class="n"></span></div>
+        <div class="banner"><h1><img class="logo" src="shared/logo.svg" alt="">Deskly</h1><span class="n"></span></div>
         <div class="tools"><input type="search" placeholder="Find a widget" aria-label="Search widgets"><span class="cats"></span></div>
         <div class="wall"></div></div>`);
       const edit = M.el('<div class="edit" hidden></div>');

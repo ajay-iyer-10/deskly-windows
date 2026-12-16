@@ -6,7 +6,7 @@
     name: "Command",
     blurb: "A fast, keyboard-first list.",
     mount(app) {
-      const cmd = M.el(`<div class="cmd">${M.icon("search")}<input type="search" placeholder="Search widgets" aria-label="Search widgets"><span class="tally"></span></div>`);
+      const cmd = M.el(`<div class="cmd"><img class="logo" src="shared/logo.svg" alt="">${M.icon("search")}<input type="search" placeholder="Search widgets" aria-label="Search widgets"><span class="tally"></span></div>`);
       const main = M.el('<div class="main"><div class="list scroller"></div><div class="detail"></div></div>');
       const hints = M.el('<div class="hints"><span><kbd>↑↓</kbd> choose</span><span><kbd>Enter</kbd> add or remove</span><span><kbd>Ctrl P</kbd> pin</span><span><kbd>Esc</kbd> back</span></div>');
       app.append(cmd, main, hints);

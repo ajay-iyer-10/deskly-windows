@@ -17,6 +17,11 @@ html, body { margin: 0; height: 100%; overflow: hidden; }
 body { font-family: "Inter Tight", "Segoe UI", sans-serif; user-select: none; }
 input { user-select: text; }
 
+/* the Deskly mark; each theme puts it next to its own wordmark, so it scales with the text */
+.logo { width: 1.5em; height: 1.5em; flex: none; vertical-align: middle; }
+.brand { display: flex; align-items: center; gap: 8px; }
+.cmd .logo { width: 26px; height: 26px; }
+
 .app { container: app / size; position: relative; height: 100%; overflow: hidden; background: var(--bg); color: var(--text); }
 :where(.app, .dlg) button, :where(.app) input, :where(.app) select { font: inherit; color: inherit; }
 :where(.app, .dlg) button { cursor: pointer; border: 0; background: none; padding: 0; }

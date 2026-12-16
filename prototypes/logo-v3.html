@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deskly logo concepts v3</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: "Manrope", "Segoe UI", sans-serif; background: #e9e4f5; color: #0f1520; padding: 32px; }
+  main { max-width: 1100px; margin: 0 auto; }
+  h1 { font-size: 24px; margin-bottom: 4px; }
+  .lead { color: #4f5b74; margin-bottom: 24px; }
+  section { background: #fff; border-radius: 20px; padding: 24px; margin-bottom: 20px; }
+  h2 { font-size: 18px; }
+  section > p { color: #4f5b74; font-size: 14px; margin: 2px 0 18px; }
+  .row { display: flex; flex-wrap: wrap; gap: 20px; align-items: stretch; }
+  .panel { border-radius: 14px; padding: 18px 22px; display: flex; flex-direction: column; justify-content: center; gap: 18px; }
+  .light { background: #f4f5f9; color: #0f1520; }
+  .dark { background: #16181f; color: #eef1fa; }
+  .big svg { width: 160px; height: 160px; display: block; }
+  .word { display: flex; align-items: center; gap: 12px; font-size: 40px; font-weight: 800; letter-spacing: -.03em; }
+  .word svg { width: 48px; height: 48px; }
+  .sizes { display: flex; align-items: flex-end; gap: 16px; }
+  .sizes figure { text-align: center; font-size: 11px; }
+  .sizes svg { display: block; margin: 0 auto 6px; }
+  .bar { display: flex; gap: 14px; align-items: center; justify-content: center; background: rgb(128 128 128 / .16); border-radius: 10px; padding: 8px 14px; }
+  .bar i { width: 24px; height: 24px; border-radius: 6px; background: rgb(128 128 128 / .45); }
+  .bar svg { width: 24px; height: 24px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Desk monitor in blue</h1>
+  <p class="lead">Three takes on concept F in the Tiles colours.</p>
+  <div id="list"></div>
+</main>
+<script>
+"use strict";
+const tile = (id, a, b) =>
+  `<defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs>
+   <rect x="8" y="8" width="240" height="240" rx="56" fill="url(#${id})"/>`;
+
+// each mark is a 256 x 256 drawing; `u` keeps gradient ids unique on the page
+const blue = u => tile(u, "#4a74ff", "#2340d6");
+const stand = `<rect x="80" y="196" width="96" height="20" rx="10" fill="#fff"/>`;
+const screen = `<rect x="40" y="52" width="176" height="124" rx="24" fill="#fff"/>`;
+
+const CONCEPTS = [
+  { name: "F1. Monitor in Tiles blue", why: "The same desk monitor, recoloured with the blue and amber from Tiles.",
+    draw: u => blue(u) + screen + stand +
+      `<rect x="62" y="74" width="60" height="80" rx="14" fill="#2340d6"/>
+       <rect x="134" y="74" width="60" height="34" rx="12" fill="#a9bbff"/>
+       <rect x="134" y="120" width="60" height="34" rx="12" fill="#ffc247"/>` },
+  { name: "F2. Monitor + Tiles", why: "The exact Tiles layout (tall card, square, amber circle) shown on the screen.",
+    draw: u => blue(u) + screen + stand +
+      `<rect x="68" y="72" width="54" height="84" rx="18" fill="#2340d6"/>
+       <rect x="136" y="72" width="40" height="38" rx="13" fill="#a9bbff"/>
+       <circle cx="157" cy="137" r="20" fill="#ffc247"/>` },
+  { name: "F3. Simplified monitor", why: "Fewer, bigger shapes, so it holds up better at 16px.",
+    draw: u => blue(u) +
+      `<rect x="36" y="44" width="184" height="140" rx="30" fill="#fff"/>
+       <rect x="60" y="68" width="62" height="92" rx="18" fill="#2f5bff"/>
+       <circle cx="166" cy="114" r="32" fill="#ffc247"/>
+       <rect x="76" y="198" width="104" height="24" rx="12" fill="#fff"/>` }
+];
+
+const svg = (c, u, size) =>
+  `<svg viewBox="0 0 256 256" width="${size}" height="${size}" role="img" aria-label="${c.name}">${c.draw(u)}</svg>`;
+
+document.getElementById("list").innerHTML = CONCEPTS.map((c, i) => {
+  const panel = tone => `
+    <div class="panel ${tone}">
+      <div class="word">${svg(c, `w${i}${tone}`, 48)}Deskly</div>
+      <div class="sizes">${[64, 32, 24, 16].map(s => `<figure>${svg(c, `s${i}${tone}${s}`, s)}${s}px</figure>`).join("")}</div>
+      <div class="bar"><i></i><i></i>${svg(c, `t${i}${tone}`, 24)}<i></i></div>
+    </div>`;
+  return `<section><h2>${c.name}</h2><p>${c.why}</p>
+    <div class="row"><div class="big">${svg(c, `b${i}`, 160)}</div>${panel("light")}${panel("dark")}</div></section>`;
+}).join("");
+</script>
+</body>
+</html>

@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deskly logo concepts v1</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: "Manrope", "Segoe UI", sans-serif; background: #e9e4f5; color: #0f1520; padding: 32px; }
+  main { max-width: 1100px; margin: 0 auto; }
+  h1 { font-size: 24px; margin-bottom: 4px; }
+  .lead { color: #4f5b74; margin-bottom: 24px; }
+  section { background: #fff; border-radius: 20px; padding: 24px; margin-bottom: 20px; }
+  h2 { font-size: 18px; }
+  section > p { color: #4f5b74; font-size: 14px; margin: 2px 0 18px; }
+  .row { display: flex; flex-wrap: wrap; gap: 20px; align-items: stretch; }
+  .panel { border-radius: 14px; padding: 18px 22px; display: flex; flex-direction: column; justify-content: center; gap: 18px; }
+  .light { background: #f4f5f9; color: #0f1520; }
+  .dark { background: #16181f; color: #eef1fa; }
+  .big svg { width: 160px; height: 160px; display: block; }
+  .word { display: flex; align-items: center; gap: 12px; font-size: 40px; font-weight: 800; letter-spacing: -.03em; }
+  .word svg { width: 48px; height: 48px; }
+  .sizes { display: flex; align-items: flex-end; gap: 16px; }
+  .sizes figure { text-align: center; font-size: 11px; }
+  .sizes svg { display: block; margin: 0 auto 6px; }
+  .bar { display: flex; gap: 14px; align-items: center; justify-content: center; background: rgb(128 128 128 / .16); border-radius: 10px; padding: 8px 14px; }
+  .bar i { width: 24px; height: 24px; border-radius: 6px; background: rgb(128 128 128 / .45); }
+  .bar svg { width: 24px; height: 24px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Deskly logo concepts</h1>
+  <p class="lead">Four directions, shown large, with the wordmark, at real icon sizes, and in a mock taskbar. Pick one (or mix them); colours and proportions can still change.</p>
+  <div id="list"></div>
+</main>
+<script>
+"use strict";
+const tile = (id, a, b) =>
+  `<defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs>
+   <rect x="8" y="8" width="240" height="240" rx="56" fill="url(#${id})"/>`;
+
+// each mark is a 256 x 256 drawing; `u` keeps gradient ids unique on the page
+const CONCEPTS = [
+  { name: "A. Tiles", why: "Three widgets arranged on a desktop. Says \"widgets\" at a glance and stays clear when tiny.",
+    draw: u => tile(u, "#4a74ff", "#2340d6") +
+      `<rect x="52" y="52" width="68" height="152" rx="22" fill="#fff"/>
+       <rect x="136" y="52" width="68" height="68" rx="22" fill="#fff" opacity=".65"/>
+       <rect x="136" y="136" width="68" height="68" rx="34" fill="#ffc247"/>` },
+  { name: "B. Monogram D", why: "A \"D\" built from widget blocks: ties the mark to the name.",
+    draw: u => tile(u, "#232838", "#0e1018") +
+      `<rect x="56" y="52" width="48" height="152" rx="16" fill="#7c96ff"/>
+       <path d="M120 52h8a76 76 0 0 1 76 76h-68a16 16 0 0 1-16-16z" fill="#fff"/>
+       <path d="M120 204h8a76 76 0 0 0 76-62h-68a16 16 0 0 0-16 16z" fill="#c6f432"/>` },
+  { name: "C. Pinned card", why: "One floating widget held by a pin, echoing pinning. The most illustrative of the four.",
+    draw: u => tile(u, "#ff8a4c", "#f0486a") +
+      `<rect x="48" y="72" width="160" height="136" rx="30" fill="#fff"/>
+       <rect x="72" y="120" width="92" height="20" rx="10" fill="#2a1a22"/>
+       <rect x="72" y="156" width="60" height="20" rx="10" fill="#2a1a22" opacity=".3"/>
+       <circle cx="188" cy="74" r="30" fill="#2a1a22" stroke="#fff" stroke-width="10"/>
+       <circle cx="188" cy="74" r="8" fill="#fff"/>` },
+  { name: "D. Clock tile", why: "Evolves the current icon (dark and green clock) into a widget shape, so it still feels familiar.",
+    draw: u => tile(u, "#23262b", "#101113") +
+      `<rect x="48" y="48" width="160" height="160" rx="52" fill="none" stroke="#14f59a" stroke-width="20"/>
+       <path d="M128 88v40h40" fill="none" stroke="#14f59a" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/>` }
+];
+
+const svg = (c, u, size) =>
+  `<svg viewBox="0 0 256 256" width="${size}" height="${size}" role="img" aria-label="${c.name}">${c.draw(u)}</svg>`;
+
+document.getElementById("list").innerHTML = CONCEPTS.map((c, i) => {
+  const panel = tone => `
+    <div class="panel ${tone}">
+      <div class="word">${svg(c, `w${i}${tone}`, 48)}Deskly</div>
+      <div class="sizes">${[64, 32, 24, 16].map(s => `<figure>${svg(c, `s${i}${tone}${s}`, s)}${s}px</figure>`).join("")}</div>
+      <div class="bar"><i></i><i></i>${svg(c, `t${i}${tone}`, 24)}<i></i></div>
+    </div>`;
+  return `<section><h2>${c.name}</h2><p>${c.why}</p>
+    <div class="row"><div class="big">${svg(c, `b${i}`, 160)}</div>${panel("light")}${panel("dark")}</div></section>`;
+}).join("");
+</script>
+</body>
+</html>
