@@ -44,7 +44,7 @@ Across all test machines, cover each of these at least once. One machine can cov
 ## 2. Manager window
 
 - [ ] It fits on the screen, with nothing cut off or unreachable
-- [ ] Each of the six manager themes opens and looks right (gear button)
+- [ ] Each of the seven manager themes opens and looks right (gear button)
 - [ ] The preview follows Windows light and dark mode
 - [ ] Closing the window hides Deskly to the tray; **Show Deskly** brings it back
 - [ ] Starting Deskly again from the Start menu shows the running window, not a second copy

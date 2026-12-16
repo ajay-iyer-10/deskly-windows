@@ -60,7 +60,7 @@
   }
 
   // ---------- the manager's own looks ----------
-  const THEMES = ["desktop", "showroom", "deck", "command", "cinema", "poster"];
+  const THEMES = ["desktop", "showroom", "deck", "command", "cinema", "poster", "vice"];
   const themeId = (saved) => THEMES.includes(saved) ? saved : THEMES[0];
 
   // How the manager presents each widget. A widget without an entry still works.

@@ -48,10 +48,10 @@ the Deskly window opens. Click a widget's icon in the bar at the bottom to place
   previews and search.
 - **Customize** — click a widget in the miniature or its icon (see below).
 - **Widget theme** — the gear button also sets the look of the widgets themselves: Classic (the
-  default), Glass, Showroom, Deck, Command, Cinema or Poster. A widget can use a different one:
+  default), Glass, Showroom, Deck, Command, Cinema, Poster or Neon Vice. A widget can use a different one:
   open it and choose **Theme** on its Appearance tab.
-- **Manager theme** — the gear button offers six looks for this window: Desktop, Showroom, Deck, Command,
-  Cinema and Poster. Your choice is remembered; light or dark follows Windows.
+- **Manager theme** — the gear button offers seven looks for this window: Desktop, Showroom, Deck, Command,
+  Cinema, Poster and Neon Vice. Your choice is remembered; light or dark follows Windows.
 - **Version** — shown under the gear button, with a link to the releases on GitHub. Include it in bug reports.
 - **Reset position** (the target button) — brings a lost widget to the middle of the screen.
 - **Pin to desktop** (the pin button) — keeps the widget behind your other windows instead of on

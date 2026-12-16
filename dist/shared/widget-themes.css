@@ -1,7 +1,7 @@
 /* The widget themes' shapes: card, borders, shadows, tiles and labels.
    Linked after widget.css. Palettes and default fonts are in common.js (SKINS),
    which sets these attributes on <html>:
-     data-skin    classic | desktop | showroom | deck | command | cinema | poster
+     data-skin    classic | desktop | showroom | deck | command | cinema | poster | vice
      data-mode    light | dark (from the background colour)
      data-custom  the user picked their own colours
      data-accent  the user picked their own accent
@@ -138,3 +138,29 @@ html[data-skin="poster"][data-widget="todo"] .list { max-height: calc(var(--rows
 /* ---------- the notch is docked to the top edge: rounded at the bottom only, no shadow ---------- */
 html[data-skin]:not([data-skin="classic"])[data-widget="notch"] .card { border-top-width: 0; border-radius: 0 0 var(--radius) var(--radius); box-shadow: none; }
 html[data-skin="poster"][data-widget="notch"] { --card-bg: rgb(var(--bg) / var(--alpha)); --card-border: 3px solid var(--pc); }
+
+/* ---------- Neon Vice ---------- */
+html[data-skin="vice"] {
+  --v-pink: #d6187a; --v-orange: #e8641c; --v-teal: #007f86;
+  --card-shadow: 0 .4rem 1rem -.2rem rgb(160 40 110 / .45);
+}
+html[data-skin="vice"][data-mode="dark"] {
+  --v-pink: #ff48a6; --v-orange: #ff9a4d; --v-teal: #2ee6d6;
+  --card-shadow: 0 0 .8rem rgb(255 72 166 / .4), 0 .4rem 1rem rgb(0 0 0 / .35);
+}
+html[data-skin="vice"] .card { position: relative; }
+/* the gradient edge, thicker along the bottom; a mask keeps it off the see-through fill */
+html[data-skin="vice"] .card::before {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 2px 2px .3rem; pointer-events: none;
+  background: linear-gradient(120deg, var(--v-pink), var(--v-orange) 55%, var(--v-teal));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor; mask-composite: exclude;
+}
+html[data-skin="vice"][data-mode="dark"] :is(.time, .big, .bigtemp, .temp .val, .count, .race .n) { text-shadow: 0 0 .6rem rgb(255 72 166 / .6); }
+html[data-skin="vice"]:not([data-custom]) :is(.ttl, .head .t, .label, .sec) { color: var(--v-teal); opacity: 1; text-transform: uppercase; letter-spacing: .08em; }
+html[data-skin="vice"]:not([data-accent], [data-custom]) :is(.btn.primary, .pill button.on, .progress i, .track i) {
+  background: linear-gradient(90deg, var(--v-pink), var(--v-orange));
+}
+/* the notch is always night, like the screen edge it sits on */
+html[data-skin="vice"][data-widget="notch"]:not([data-custom]) .card { --bg: 13 5 24; --fg: 255 240 250; --v-teal: #2ee6d6; background: rgb(var(--bg) / var(--alpha)); color: rgb(var(--fg)); }
+html[data-skin="vice"][data-widget="notch"] .card::before { padding: 0 2px 2px; border-radius: 0 0 var(--radius) var(--radius); }

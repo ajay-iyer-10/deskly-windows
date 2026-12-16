@@ -38,7 +38,7 @@ shipping a full browser for every widget.
 
 ### Widget themes
 
-The same clock in each of the seven themes:
+The same clock in seven of the eight themes (Neon Vice has no screenshot yet):
 
 <table>
   <tr>
@@ -90,8 +90,8 @@ code and [build it yourself](#build-from-source).
 - **Free and open source** — MIT licensed, no ads, no accounts, no analytics or tracking
 - **Frameless widgets** with a clean, modern look
 - **One window for everything** — preview, search, add and customize every widget, in light or dark to match Windows
-- **Six manager themes** — Desktop (the default: a miniature of your screen where you drag widgets into place), Showroom, Deck, Command, Cinema and Poster. Switch under the gear button, which also shows the version and links to the releases page
-- **Seven widget themes** — Classic (the default), Glass, Showroom, Deck, Command, Cinema and Poster. Pick one for all widgets under the gear button, and give any widget its own in Customize
+- **Seven manager themes** — Desktop (the default: a miniature of your screen where you drag widgets into place), Showroom, Deck, Command, Cinema, Poster and Neon Vice. Switch under the gear button, which also shows the version and links to the releases page
+- **Eight widget themes** — Classic (the default), Glass, Showroom, Deck, Command, Cinema, Poster and Neon Vice. Pick one for all widgets under the gear button, and give any widget its own in Customize
 - **Pin to desktop** — keep any widget behind your other windows instead of on top
 - **Highly customizable** — layouts, themes, fonts, colors, size, opacity and more, with live preview
 - **Drag anywhere** — move widgets with the mouse, right-click to close
@@ -365,7 +365,7 @@ offline, ignore `cache` when deciding whether settings changed, and back off aft
 - [x] Per-widget settings with live preview
 - [x] Generic widget registry
 - [x] Pin to desktop
-- [x] Redesigned manager: six themes with live previews, light and dark
+- [x] Redesigned manager: seven themes with live previews, light and dark
 - [x] Widget themes: one for all widgets, with a per-widget choice
 - [x] System widget: CPU, RAM and temperatures
 - [x] Calendar widget with events
