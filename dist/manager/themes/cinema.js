@@ -6,7 +6,7 @@
     name: "Cinema",
     blurb: "One widget at a time, large and centre stage.",
     mount(app) {
-      const top = M.el('<div class="top"><span class="brand">deskly</span><span class="right"><span class="tally"></span></span></div>');
+      const top = M.el('<div class="top"><span class="brand"><img class="logo" src="shared/logo.svg" alt="">deskly</span><span class="right"><span class="tally"></span></span></div>');
       const title = M.el('<div class="title"><h1></h1><p></p></div>');
       const stage = M.el('<div class="stage"></div>');
       const acts = M.el('<div class="acts"></div>');

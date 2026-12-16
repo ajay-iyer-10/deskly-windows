@@ -19,7 +19,7 @@
     name: "Deck",
     blurb: "A control panel with switches and status lights.",
     mount(app) {
-      const head = M.el('<div class="head"><span class="brand"><i></i>deskly</span><div class="lcd mono"><span class="lcd-t"></span><span class="leds"></span></div></div>');
+      const head = M.el('<div class="head"><span class="brand"><img class="logo" src="shared/logo.svg" alt="">deskly</span><div class="lcd mono"><span class="lcd-t"></span><span class="leds"></span></div></div>');
       const bar = M.el('<div class="bar2"><input type="search" placeholder="SEARCH" aria-label="Search widgets"><span class="keys"></span></div>');
       const rack = M.el('<div class="rack scroller"></div>');
       const tune = M.el('<div class="tune" hidden></div>');

@@ -11,7 +11,7 @@
     blurb: "An elegant gallery with a full-page editor.",
     mount(app) {
       const home = M.el(`<div class="home scroller">
-        <div class="mast"><span class="brand">deskly</span><div class="right"><label class="find">${M.icon("search")}<input type="search" placeholder="Search widgets" aria-label="Search widgets"></label></div></div>
+        <div class="mast"><span class="brand"><img class="logo" src="shared/logo.svg" alt="">deskly</span><div class="right"><label class="find">${M.icon("search")}<input type="search" placeholder="Search widgets" aria-label="Search widgets"></label></div></div>
         <h1 class="hero serif"></h1><div class="cats"></div><div class="wall"></div></div>`);
       const studio = M.el('<div class="studio" hidden></div>');
       app.append(home, studio);

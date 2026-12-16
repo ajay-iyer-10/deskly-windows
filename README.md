@@ -1,4 +1,4 @@
-# Deskly
+# <img src="dist/shared/logo.svg" alt="" width="40" height="40" align="top"> Deskly
 
 **Free, open source desktop widgets for Windows.**
 
