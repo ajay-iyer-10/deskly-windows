@@ -34,7 +34,9 @@
     cinema:   skin("Cinema", "A rich gradient in each widget's own colour", "space-grotesk", 1.17,
       [[255, 250, 246], [23, 18, 15]], [[30, 18, 14], [255, 255, 255], [255, 255, 255], [17, 17, 17]]),
     poster:   skin("Poster", "Ink outlines, offset shadow, a colour band", "space-grotesk", 0.73,
-      [[255, 253, 246], [20, 18, 16]], [[33, 30, 24], [246, 234, 208]])
+      [[255, 253, 246], [20, 18, 16]], [[33, 30, 24], [246, 234, 208]]),
+    vice:     skin("Neon Vice", "Sunset neon with a gradient edge and glow", "space-grotesk", 0.85,
+      [[255, 250, 245], [55, 22, 74], [214, 24, 122], [255, 255, 255]], [[34, 16, 58], [255, 240, 250], [255, 72, 166], [36, 0, 24]])
   };
   const SKIN_IDS = Object.keys(SKINS);
 
