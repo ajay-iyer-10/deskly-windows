@@ -48,10 +48,10 @@ the Deskly window opens. Click a widget's icon in the bar at the bottom to place
   previews and search.
 - **Customize** — click a widget in the miniature or its icon (see below).
 - **Widget theme** — the gear button also sets the look of the widgets themselves: Classic (the
-  default), Glass, Showroom, Deck, Command, Cinema or Poster. A widget can use a different one:
+  default), Glass, Showroom, Deck, Command, Cinema, Poster or Neon Vice. A widget can use a different one:
   open it and choose **Theme** on its Appearance tab.
-- **Manager theme** — the gear button offers six looks for this window: Desktop, Showroom, Deck, Command,
-  Cinema and Poster. Your choice is remembered; light or dark follows Windows.
+- **Manager theme** — the gear button offers seven looks for this window: Desktop, Showroom, Deck, Command,
+  Cinema, Poster and Neon Vice. Your choice is remembered; light or dark follows Windows.
 - **Version** — shown under the gear button, with a link to the releases on GitHub. Include it in bug reports.
 - **Reset position** (the target button) — brings a lost widget to the middle of the screen.
 - **Pin to desktop** (the pin button) — keeps the widget behind your other windows instead of on
@@ -228,6 +228,20 @@ app itself is `src-tauri/target/release/deskly.exe`.
 Earlier builds also produced an `.msi`. If you installed that one, switch **Start
 with Windows** off before uninstalling it, as it leaves the startup entry behind.
 
+## 7. Publish a release
+
+A GitHub Actions workflow ([release.yml](.github/workflows/release.yml)) builds the installer:
+
+1. Set the new version in `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml` and
+   `package.json` (run `cargo check` and `npm install --package-lock-only` so the lockfiles
+   follow), and merge it through `develop` into `main`.
+2. Tag that commit and push the tag, for example `git tag v0.2.0` then `git push origin v0.2.0`.
+3. The workflow runs the tests, builds the installer and attaches it to a **draft** release.
+4. Download the installer from the draft and run the
+   [release test checklist](docs/release-test-checklist.md). If it passes, publish the release.
+
+The workflow fails if the tag doesn't match the version.
+
 ## Troubleshooting
 
 | Problem | Fix |
@@ -265,3 +279,8 @@ reset Deskly to a clean state (this also deletes your calendar events, so copy i
 if you want them). Files saved by earlier Deskly versions are upgraded automatically.
 Deskly saves safely (to a temporary file first), and if the data file ever turns out to be
 unreadable it keeps a copy as `widgets_state.corrupt.json` rather than replacing it.
+
+Errors and crashes are written to `deskly.log` in the same folder (paste
+`%APPDATA%\com.deskly.app` into the File Explorer address bar). Attach it when you report a problem.
+Times are in UTC, a repeating error is written at most once an hour, and at 256 KB the file is moved
+to `deskly.log.old`. It stays on your PC.

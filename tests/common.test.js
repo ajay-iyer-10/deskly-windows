@@ -82,3 +82,16 @@ test("widget themes: every theme has both palettes and a measured font", () => {
     assert.ok(t.light.length >= 2 && t.dark.length >= 2, id);
   }
 });
+
+test("screenFit shrinks a widget taller than the screen, and grows it back", () => {
+  const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} != ${b}`);
+  near(C.screenFit(500, 720, 1), 1);             // already fits
+  near(C.screenFit(1000, 700, 1), 0.7);          // too tall
+  near(C.screenFit(700, 700, 0.7), 0.7);         // fits exactly: leave it
+  near(C.screenFit(680, 700, 0.7), 0.7);         // a small gain is ignored
+  near(C.screenFit(350, 700, 0.7), 1);           // content got shorter: full size again
+  near(C.screenFit(500, 700, 0.5), 0.7);         // partly back
+  near(C.screenFit(10000, 700, 1), 0.4);         // never unreadably small
+  near(C.screenFit(0, 700, 0.8), 0.8);           // nothing measured yet
+  near(C.screenFit(900, 0, 1), 1);               // screen size unknown
+});

@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deskly Neon Vice theme v1</title>
+<style>
+  @font-face { font-family: "SG"; font-weight: 500; src: url("../dist/fonts/space-grotesk-500.woff2") format("woff2"); }
+  @font-face { font-family: "SG"; font-weight: 700; src: url("../dist/fonts/space-grotesk-700.woff2") format("woff2"); }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  /* night is the default; .day swaps the palette */
+  body {
+    --bg: #160a2b; --card: rgb(34 16 58 / .92); --text: #fff0fa; --muted: #c3a6d8; --line: rgb(255 150 220 / .18);
+    --pink: #ff48a6; --teal: #2ee6d6; --orange: #ff9a4d; --on-pink: #240018;
+    --sky: linear-gradient(180deg, #1b0b3b 0%, #5b1a6e 45%, #d0377f 75%, #ff8a4c 100%);
+    --sun: linear-gradient(180deg, #ffe38a, #ff5fa8);
+    --glow: 0 0 18px rgb(255 72 166 / .35), 0 10px 28px rgb(0 0 0 / .4);
+    --num: 0 0 14px rgb(255 72 166 / .65);
+    font-family: "SG", "Segoe UI", sans-serif; background: var(--bg); color: var(--text); padding: 28px;
+  }
+  body.day {
+    --bg: #ffe9df; --card: rgb(255 250 245 / .95); --text: #37164a; --muted: #7a5a86; --line: rgb(120 30 110 / .14);
+    --pink: #d6187a; --teal: #007f86; --orange: #e8641c; --on-pink: #fff;
+    --sky: linear-gradient(180deg, #8fdcea 0%, #ffd3c4 55%, #ff9fb6 80%, #ffb36b 100%);
+    --sun: linear-gradient(180deg, #fff3b0, #ff8a4c);
+    --glow: 0 10px 24px rgb(160 40 110 / .18); --num: none;
+  }
+  main { max-width: 1120px; margin: 0 auto; }
+  .intro { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-bottom: 18px; }
+  .intro p { color: var(--muted); font-size: 14px; }
+  h2 { font-size: 16px; margin: 30px 0 14px; }
+  button { font: inherit; font-weight: 700; color: inherit; border: 0; background: none; cursor: pointer; }
+  .seg { display: flex; border: 1px solid var(--line); border-radius: 99px; padding: 3px; }
+  .seg button { border-radius: 99px; padding: 6px 16px; font-size: 13px; }
+  .seg button.on { background: var(--pink); color: var(--on-pink); }
+
+  /* ---------- manager ---------- */
+  .mgr { border-radius: 16px; overflow: hidden; background: var(--bg); border: 1px solid var(--line); box-shadow: 0 30px 70px rgb(0 0 0 / .35); }
+  .hero { position: relative; height: 190px; background: var(--sky); overflow: hidden; }
+  .hero > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .brand { position: absolute; left: 20px; top: 16px; display: flex; align-items: center; gap: 9px; font-size: 19px; font-weight: 700; color: #fff; text-shadow: 0 1px 10px rgb(40 0 60 / .6); }
+  .brand img { width: 30px; height: 30px; }
+  .hero h1 { position: absolute; left: 20px; bottom: 16px; color: #fff; font-size: 34px; line-height: 1; letter-spacing: -.03em; font-style: italic; text-shadow: 0 0 18px rgb(255 40 150 / .8), 0 2px 8px rgb(40 0 60 / .7); }
+  .hero h1 small { display: block; font-size: 13px; font-style: normal; letter-spacing: 0; margin-top: 6px; }
+  .count { position: absolute; right: 16px; top: 16px; border-radius: 99px; padding: 7px 14px; font-size: 12.5px; font-weight: 700; background: rgb(25 5 45 / .65); color: #fff; }
+  .body { display: grid; grid-template-columns: 1fr 290px; }
+  .left { padding: 14px 16px 18px; min-width: 0; }
+  .filters { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+  .filters button { border: 1px solid var(--line); border-radius: 99px; padding: 5px 13px; font-size: 12.5px; }
+  .filters button.on { background: linear-gradient(90deg, var(--pink), var(--orange)); color: var(--on-pink); border-color: transparent; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(178px, 1fr)); gap: 10px; }
+  .tile { text-align: left; border-radius: 14px; padding: 12px; background: var(--card); border: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13.5px; }
+  .tile.sel { border-color: var(--pink); box-shadow: 0 0 0 1px var(--pink), var(--glow); }
+  .sw { width: 34px; height: 19px; border-radius: 99px; background: var(--line); position: relative; flex: none; }
+  .sw::after { content: ""; position: absolute; width: 15px; height: 15px; left: 2px; top: 2px; border-radius: 50%; background: #fff; transition: left .15s; }
+  .tile.live .sw { background: var(--teal); }
+  .tile.live .sw::after { left: 17px; }
+  .side { border-left: 1px solid var(--line); padding: 16px; background: rgb(128 40 140 / .08); }
+  .side h3 { font-size: 16px; margin-bottom: 12px; }
+  .stage { min-height: 190px; display: grid; place-items: center; }
+  .field { display: flex; justify-content: space-between; align-items: center; font-size: 12.5px; padding: 10px 0; border-top: 1px solid var(--line); }
+  .field span { color: var(--muted); }
+  .main-btn { width: 100%; margin-top: 8px; border-radius: 99px; padding: 10px; background: linear-gradient(90deg, var(--pink), var(--orange)); color: var(--on-pink); box-shadow: var(--glow); }
+
+  /* ---------- widgets ---------- */
+  .desk { border-radius: 16px; padding: 26px; background: var(--sky); display: flex; flex-wrap: wrap; gap: 22px; align-items: flex-start; justify-content: center; }
+  .w { width: 232px; border-radius: 18px; padding: 15px 16px 17px; color: var(--text); box-shadow: var(--glow); border: 2px solid transparent; position: relative; overflow: hidden;
+       background: linear-gradient(var(--card), var(--card)) padding-box, linear-gradient(135deg, var(--pink), var(--orange) 50%, var(--teal)) border-box; font-size: 12.5px; }
+  .w::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 5px; background: linear-gradient(90deg, var(--pink), var(--orange), var(--teal)); }
+  .w h4 { font-size: 11px; text-transform: uppercase; letter-spacing: .12em; color: var(--teal); margin-bottom: 6px; }
+  .big { font-size: 46px; font-weight: 700; line-height: 1.05; letter-spacing: -.03em; text-shadow: var(--num); }
+  .dim { color: var(--muted); }
+  .r { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 2px 0; }
+  .mid { text-align: center; }
+  .bar { height: 7px; border-radius: 9px; background: var(--line); margin: 4px 0 8px; overflow: hidden; }
+  .bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--teal), var(--pink)); }
+  .key { display: inline-block; margin-top: 8px; border-radius: 99px; padding: 5px 18px; background: var(--pink); color: var(--on-pink); font-weight: 700; }
+  .cal { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; gap: 2px; font-size: 11px; }
+  .cal b { border-radius: 50%; background: var(--pink); color: var(--on-pink); }
+  .w.note { background: linear-gradient(165deg, #ffb1d4, #ffc996) padding-box, linear-gradient(135deg, #ff48a6, #2ee6d6) border-box; color: #3a0d30; transform: rotate(-1.5deg); }
+  .w.note h4 { color: #7a0f52; }
+  .w.notch { width: 290px; background: #0d0518; color: #fff0fa; border: 0; border-radius: 0 0 24px 24px; border-bottom: 2px solid var(--pink); }
+  .w.notch::after { display: none; }
+  .stage .w { width: 100%; }
+  .stage .w.notch { border-radius: 24px; }
+
+  @media (max-width: 760px) { .body { grid-template-columns: 1fr; } .side { border-left: 0; border-top: 1px solid var(--line); } }
+</style>
+</head>
+<body>
+<main>
+  <div class="intro">
+    <div><h1>Neon Vice theme</h1><p>Prototype with fake data. Click a widget to preview it, use the switches, and compare day and night.</p></div>
+    <div class="seg" id="mode"><button data-m="night" class="on">Night</button><button data-m="day">Day</button></div>
+  </div>
+
+  <div class="mgr">
+    <div class="hero">
+      <svg viewBox="0 0 1000 190" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+        <defs>
+          <mask id="stripes"><rect width="1000" height="190" fill="#fff"/>
+            <g fill="#000"><rect y="122" width="1000" height="3"/><rect y="137" width="1000" height="5"/><rect y="153" width="1000" height="7"/></g></mask>
+          <path id="palm" d="M-3 0 C0 -40 4 -70 12 -98 L18 -96 C11 -66 8 -36 7 0 Z M15 -97 C-5 -118 -30 -112 -44 -92 C-22 -102 -4 -101 15 -92 Z M15 -97 C8 -124 -14 -134 -36 -128 C-12 -124 2 -112 11 -94 Z M15 -97 C28 -122 52 -126 68 -112 C46 -114 30 -106 19 -92 Z M15 -97 C38 -106 58 -96 66 -74 C48 -90 32 -93 16 -90 Z M15 -97 C16 -118 26 -134 44 -140 C30 -126 24 -112 20 -95 Z"/>
+        </defs>
+        <circle cx="640" cy="128" r="78" style="fill:url(#sunfill)" mask="url(#stripes)"/>
+        <linearGradient id="sunfill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe38a"/><stop offset="1" stop-color="#ff4f9e"/></linearGradient>
+        <rect y="168" width="1000" height="22" fill="#240b3f"/>
+        <g fill="#240b3f">
+          <use href="#palm" transform="translate(790 172) scale(1.15)"/>
+          <use href="#palm" transform="translate(880 172) scale(.85)"/>
+          <use href="#palm" transform="translate(470 172) scale(-.75 .75)"/>
+        </g>
+      </svg>
+      <div class="brand"><img src="../dist/shared/logo.svg" alt="">deskly</div>
+      <div class="count" id="count"></div>
+      <h1><span id="headline">Your desktop, after dark</span><small>Drag, pin and switch on what you want</small></h1>
+    </div>
+    <div class="body">
+      <div class="left">
+        <div class="filters" id="filters"></div>
+        <div class="tiles" id="tiles"></div>
+      </div>
+      <aside class="side">
+        <h3 id="name"></h3>
+        <div class="stage" id="stage"></div>
+        <div class="field">Theme<span>Neon Vice</span></div>
+        <div class="field">Accent<span>Auto</span></div>
+        <div class="field">Pinned to desktop<span>No</span></div>
+        <button class="main-btn" id="toggle"></button>
+      </aside>
+    </div>
+  </div>
+
+  <h2>All widgets in the theme</h2>
+  <div class="desk" id="desk"></div>
+</main>
+<script>
+"use strict";
+const days = Array.from({ length: 31 }, (_, i) => i === 16 ? "<b>17</b>" : `<span>${i + 1}</span>`).join("");
+
+// [name, group, on, preview]
+const W = [
+  ["Clock", "Time", 1, `<div class="w mid"><h4>Thursday, 17 December</h4><div class="big">10:42</div><div class="r"><span><b>05:12</b><br><span class="dim">London</span></span><span><b>00:12</b><br><span class="dim">New York</span></span><span><b>14:12</b><br><span class="dim">Tokyo</span></span></div></div>`],
+  ["Pomodoro", "Focus", 0, `<div class="w mid"><h4>Focus · 2 of 4</h4><div class="big">18:25</div><div class="bar"><i style="width:26%"></i></div><span class="key">Pause</span></div>`],
+  ["System", "Info", 0, `<div class="w"><h4>System</h4><div class="r"><b>CPU</b><span class="dim">34% · 52°</span></div><div class="bar"><i style="width:34%"></i></div><div class="r"><b>RAM</b><span class="dim">9.8 / 16 GB</span></div><div class="bar"><i style="width:61%"></i></div><div class="r"><b>GPU</b><span class="dim">48°</span></div></div>`],
+  ["Weather", "Info", 1, `<div class="w"><h4>Your city</h4><div class="r"><span class="big">28°</span><span class="big" style="color:var(--orange)">☀</span></div><div class="dim">Clear · H 31° L 22°</div><div class="r"><span>Fri</span><span class="dim">30° / 21°</span></div><div class="r"><span>Sat</span><span class="dim">29° / 22°</span></div></div>`],
+  ["Calendar", "Time", 0, `<div class="w"><h4>December</h4><div class="cal">${days}</div><div class="r" style="margin-top:8px"><span style="color:var(--pink)">● Standup</span><span class="dim">11:00</span></div></div>`],
+  ["Sticky Notes", "Focus", 1, `<div class="w note"><h4>Beach day</h4>Sunscreen, ice, speaker.<br>Call Sam about the car<br>before Friday.</div>`],
+  ["To-Do", "Focus", 0, `<div class="w"><div class="r"><h4>To-Do</h4><span class="dim">1 / 3</span></div><div class="bar"><i style="width:33%"></i></div><div class="r dim"><s>☑ Send invoice</s></div><div class="r">☐ Book tickets</div><div class="r">☐ Water the plants</div></div>`],
+  ["F1 Next Race", "Sport", 0, `<div class="w"><h4>Next race</h4><b>Sample Grand Prix</b><div class="dim">Seaside Circuit</div><div class="big">4d 06h</div><div class="r"><span>Qualifying</span><span class="dim">Sat 19:30</span></div></div>`],
+  ["Football Scores", "Sport", 0, `<div class="w mid"><h4>Premier League · 67'</h4><div class="r"><b>ARS</b><span class="big">2–1</span><b>TOT</b></div><div class="r dim"><span>CHE v ARS</span><span>Sun 20:15</span></div></div>`],
+  ["Cricket Scores", "Sport", 0, `<div class="w"><h4>T20 · Live</h4><div class="r"><b>IND</b><span><b>168/4</b> <span class="dim">17.2 ov</span></span></div><div class="r"><b>AUS</b><span class="dim">yet to bat</span></div><div class="dim" style="margin-top:6px">CRR 9.69</div></div>`],
+  ["Notch", "Info", 0, `<div class="w notch"><div class="r"><b>10:42</b><span style="color:#2ee6d6">♪ Ocean Drive Nights</span><span>85%</span></div></div>`]
+];
+
+const $ = (id) => document.getElementById(id);
+let sel = 0, group = "All";
+
+function draw() {
+  $("filters").innerHTML = ["All", "Time", "Focus", "Info", "Sport"].map(g => `<button class="${g === group ? "on" : ""}" data-g="${g}">${g}</button>`).join("");
+  $("tiles").innerHTML = W.map((w, i) => group === "All" || w[1] === group
+    ? `<button class="tile ${w[2] ? "live" : ""} ${i === sel ? "sel" : ""}" data-i="${i}"><span>${w[0]}</span><span class="sw" data-sw="${i}"></span></button>` : "").join("");
+  $("count").textContent = W.filter(w => w[2]).length + " on your desktop";
+  $("name").textContent = W[sel][0];
+  $("stage").innerHTML = W[sel][3];
+  $("toggle").textContent = W[sel][2] ? "Remove from desktop" : "Add to desktop";
+}
+
+$("filters").onclick = (e) => { const g = e.target.dataset.g; if (g) { group = g; draw(); } };
+$("tiles").onclick = (e) => {
+  const sw = e.target.closest("[data-sw]"), tile = e.target.closest("[data-i]");
+  if (sw) W[sw.dataset.sw][2] ^= 1;
+  if (tile) { sel = +tile.dataset.i; draw(); }
+};
+$("toggle").onclick = () => { W[sel][2] ^= 1; draw(); };
+$("mode").onclick = (e) => {
+  const m = e.target.dataset.m;
+  if (!m) return;
+  document.body.classList.toggle("day", m === "day");
+  $("headline").textContent = m === "day" ? "Your desktop, in the sun" : "Your desktop, after dark";
+  for (const b of $("mode").children) b.classList.toggle("on", b === e.target);
+};
+
+$("desk").innerHTML = W.map(w => w[3]).join("");
+draw();
+if (location.hash === "#day") $("mode").children[1].click();
+</script>
+</body>
+</html>

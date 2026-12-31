@@ -313,7 +313,7 @@
       { title: "What it shows", fields: [
         { type: "toggle", key: "showMusic", label: "Music", sub: "Now playing and controls, for Spotify, browsers and other players" },
         { type: "toggle", key: "visualizer", label: "Visualizer", sub: "Moving bars in the pill while music plays", showIf: S => S.showMusic },
-        { type: "toggle", key: "showBattery", label: "Battery", sub: "Desktop PCs report a full, charging battery" },
+        { type: "toggle", key: "showBattery", label: "Battery", sub: "Hidden on PCs without a battery" },
         { type: "range", key: "lowBattery", label: "Low battery at", min: 5, max: 50, step: 5, unit: "%", showIf: S => S.showBattery },
         { type: "toggle", key: "showVolume", label: "Volume", sub: "Pops up when the volume changes" },
         { type: "toggle", key: "showNotifications", label: "Deskly notifications", sub: "Timers and reminders from your other widgets" }

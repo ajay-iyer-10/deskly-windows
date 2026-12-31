@@ -125,7 +125,7 @@
       const worker = async () => {
         while (i < tasks.length) {
           const t = tasks[i++];
-          try { await runTask(t); } catch (error) { failed.push({ task: t, error }); }
+          try { await runTask(t); } catch (error) { console.error("Deskly: cricket request failed:", error); failed.push({ task: t, error }); }
         }
       };
       await Promise.all(Array.from({ length: Math.min(3, tasks.length) }, worker));
@@ -143,6 +143,7 @@
           if (state) followed[m.id] = state; else delete followed[m.id];
           for (const n of CK.ballNotes(m, balls, S)) WC.notify(n);
         } catch (e) {
+          console.error("Deskly: cricket ball-by-ball failed:", e);
           if (followed[m.id]) followed[m.id].failed = true;
         }
       }

@@ -25,6 +25,7 @@ Run [common.md](common.md) first, but note the notch is docked: it cannot be dra
 ## Battery
 15. On a laptop: the percentage shows in the idle pill and when expanded. Charging shows a bolt and green; at or below the "Low battery at" level it is amber. Unplugging updates it without a restart. Time remaining shows when expanded.
 16. Battery off in Customize: it disappears from both.
+    On a PC without a battery, no percentage shows in either, with Battery still on.
 
 ## Notifications
 17. Pomodoro (set a 1-minute focus) finishes: the notch shows "Focus complete / Time for a break." from Pomodoro. Two finishing at once queue one after the other.

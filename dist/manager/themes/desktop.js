@@ -9,7 +9,7 @@
     mount(app) {
       app.append(...["hills", "top", "canvas", "tip", "dock", "insp", "lib"].map(k => M.el({
         hills: '<svg class="hills" viewBox="0 0 1000 300" preserveAspectRatio="none" aria-hidden="true"><path d="M0 150 C180 60 320 210 520 140 S860 60 1000 130 V300 H0Z" fill="#7f8fd0" opacity=".28"/><path d="M0 230 C220 150 420 280 640 210 S900 180 1000 220 V300 H0Z" fill="#39427e" opacity=".26"/></svg>',
-        top: '<div class="top"><span class="chip glass"><span class="dot"></span><span class="n"></span></span><span class="grow"></span></div>',
+        top: '<div class="top"><span class="chip glass brand"><img class="logo" src="shared/logo.svg" alt=""><span class="word">Deskly</span></span><span class="chip glass"><span class="dot"></span><span class="n"></span></span><span class="grow"></span></div>',
         canvas: '<div class="canvas"><div class="hint"></div></div>',
         tip: '<div class="tip glass" hidden></div>',
         dock: '<div class="dock glass"></div>',
