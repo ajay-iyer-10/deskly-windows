@@ -38,7 +38,7 @@ shipping a full browser for every widget.
 
 ### Widget themes
 
-The same clock in seven of the eight themes (Neon Vice has no screenshot yet):
+The same clock in all eight themes:
 
 <table>
   <tr>
@@ -51,6 +51,7 @@ The same clock in seven of the eight themes (Neon Vice has no screenshot yet):
     <td align="center"><img src="docs/screenshots/theme-command.png" alt="Command theme" width="200"><br><sub>Command</sub></td>
     <td align="center"><img src="docs/screenshots/theme-cinema.png" alt="Cinema theme" width="200"><br><sub>Cinema</sub></td>
     <td align="center"><img src="docs/screenshots/theme-poster.png" alt="Poster theme" width="200"><br><sub>Poster</sub></td>
+    <td align="center"><img src="docs/screenshots/theme-vice.png" alt="Neon Vice theme" width="200"><br><sub>Neon Vice</sub></td>
   </tr>
 </table>
 
@@ -385,7 +386,7 @@ offline, ignore `cache` when deciding whether settings changed, and back off aft
 - [ ] Real desktop blur (Windows acrylic) option
 - [x] Launch on Windows startup
 - [ ] Future idea: a macOS-style dock (pinned apps, folders and links, hover magnification, running-app indicators, auto-hide), as an addition to the Windows taskbar rather than a replacement
-- [ ] Installer releases on GitHub
+- [x] Installer releases on GitHub
 
 ## Contributing
 
