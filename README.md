@@ -1,4 +1,4 @@
-# Deskly
+# <img src="dist/shared/logo.svg" alt="" width="40" height="40" align="top"> Deskly
 
 **Free, open source desktop widgets for Windows.**
 
@@ -9,6 +9,8 @@ setup between launches.
 
 Built with [Tauri](https://tauri.app), so it stays lightweight instead of
 shipping a full browser for every widget.
+
+**[Download Deskly for Windows](https://github.com/ajay-iyer-10/deskly-windows/releases/latest)** · [Install steps](#install)
 
 ## Screenshots
 
@@ -36,7 +38,7 @@ shipping a full browser for every widget.
 
 ### Widget themes
 
-The same clock in each of the seven themes:
+The same clock in seven of the eight themes (Neon Vice has no screenshot yet):
 
 <table>
   <tr>
@@ -54,19 +56,50 @@ The same clock in each of the seven themes:
 
 <sub>The widgets above are shown with sample data.</sub>
 
+## Install
+
+You need a 64-bit PC running Windows 10 or 11. Installing doesn't need an administrator password.
+
+1. Open the [latest release](https://github.com/ajay-iyer-10/deskly-windows/releases/latest) and download
+   the file ending in `-setup.exe`.
+2. Run it. Windows will probably show **Windows protected your PC**, because the installer isn't
+   code-signed (see below). Click **More info**, then **Run anyway**.
+3. Follow the installer, then open Deskly from the Start menu.
+4. Click a widget's icon in the bar at the bottom of the Deskly window to put it on your desktop. Drag it
+   where you like; right-click it to close it.
+
+**About the warning:** code-signing certificates cost money and Deskly is a free project, so Windows
+can't tell who published it. Your browser may also say the file isn't commonly downloaded. Only download
+Deskly from this repository's releases page. If you'd rather not run an unsigned file, you can read the
+code and [build it yourself](#build-from-source).
+
+**Good to know**
+
+- Deskly uses Microsoft's WebView2, which most PCs already have. If yours doesn't, the installer
+  downloads it, so you need to be online.
+- Deskly starts with Windows, quietly in the system tray. Switch that off under the gear button.
+- Closing the Deskly window leaves your widgets running. To exit, right-click the tray icon and choose **Quit**.
+- **Updating:** download the newer installer and run it. Quit Deskly from the tray first.
+- **Uninstalling:** use **Settings → Apps → Installed apps**. Tick the option to delete application data
+  if you also want your settings, notes and events removed.
+- **Something wrong?** [Open an issue](https://github.com/ajay-iyer-10/deskly-windows/issues) and attach
+  `%APPDATA%\com.deskly.app\deskly.log` (paste that path into File Explorer's address bar).
+
 ## Features
 
 - **Free and open source** — MIT licensed, no ads, no accounts, no analytics or tracking
 - **Frameless widgets** with a clean, modern look
 - **One window for everything** — preview, search, add and customize every widget, in light or dark to match Windows
-- **Six manager themes** — Desktop (the default: a miniature of your screen where you drag widgets into place), Showroom, Deck, Command, Cinema and Poster. Switch under the gear button, which also shows the version and links to the releases page
-- **Seven widget themes** — Classic (the default), Glass, Showroom, Deck, Command, Cinema and Poster. Pick one for all widgets under the gear button, and give any widget its own in Customize
+- **Seven manager themes** — Desktop (the default: a miniature of your screen where you drag widgets into place), Showroom, Deck, Command, Cinema, Poster and Neon Vice. Switch under the gear button, which also shows the version and links to the releases page
+- **Eight widget themes** — Classic (the default), Glass, Showroom, Deck, Command, Cinema, Poster and Neon Vice. Pick one for all widgets under the gear button, and give any widget its own in Customize
 - **Pin to desktop** — keep any widget behind your other windows instead of on top
 - **Highly customizable** — layouts, themes, fonts, colors, size, opacity and more, with live preview
 - **Drag anywhere** — move widgets with the mouse, right-click to close
 - **Tray-first** — close the manager window and your widgets keep running
 - **Starts with Windows** — the installed app opens quietly in the tray when you sign in; switch it off in Deskly's settings (the gear button)
+- **Error log** — problems are written to `%APPDATA%\com.deskly.app\deskly.log` on your PC, ready to attach to a bug report
 - **Remembers your setup** — active widgets, settings, pin state and positions come back on next launch
+- **Fits small screens** — a widget taller than your screen is drawn smaller than its Size setting until all of it fits
 - **Reset position** — bring a lost widget back to the middle of the screen with the target button in the manager
 - **Mostly offline** — fonts are bundled and every widget works without a network except Weather, F1 Next Race, Football Scores and Cricket Scores, which keep showing their last data when you're offline
 - **Web-tech widgets** — each widget is plain HTML, CSS and JavaScript, so
@@ -196,7 +229,7 @@ The same clock in each of the seven themes:
 - **Hover to expand:** now-playing with previous / play-pause / next and a progress bar, battery with time remaining, and a volume slider (click the speaker to mute)
 - **Pops up by itself** when the track changes, when the volume changes (Windows' own volume pop-up still appears too), and when another Deskly widget sends a notification (Pomodoro does when a session ends)
 - **Music** comes from Windows' media controls, so it works with Spotify, browsers, VLC and anything else that shows up in the Windows media overlay
-- **Battery:** desktop PCs report a full, charging battery, so switch it off in Customize if that applies to you
+- **Battery:** hidden automatically on PCs without one
 - **Not included yet:** Windows' own notifications (only Deskly's), and hiding over full-screen apps
 - **Customize:** compact or standard width, each module on or off, visualizer, low-battery level, how long pop-ups stay
 
@@ -205,7 +238,7 @@ Auto, which follows Windows, / Custom colors), accent color, font (the theme's o
 fonts, the system font or Sitka), size, opacity and corner radius. Clock, Pomodoro, System and Weather also let you
 choose the digit weight.
 
-## Getting started
+## Build from source
 
 Full instructions are in **[HOW_TO_RUN.md](HOW_TO_RUN.md)**. The short version:
 
@@ -278,6 +311,7 @@ deskly-windows/
    ├─ src/main.rs             # Widget registry, windows, tray, saved state
    ├─ src/autostart.rs        # Start with Windows (current user's Run key)
    ├─ src/instance.rs         # One running copy; a second launch shows the first
+   ├─ src/logging.rs          # Errors and crashes written to deskly.log
    ├─ src/sampler.rs          # CPU / RAM / temperature sampling (System widget)
    ├─ src/temps.rs            # Temperature parsing and selection (unit-tested)
    ├─ src/media.rs            # Now-playing info and media controls (Notch)
@@ -331,7 +365,7 @@ offline, ignore `cache` when deciding whether settings changed, and back off aft
 - [x] Per-widget settings with live preview
 - [x] Generic widget registry
 - [x] Pin to desktop
-- [x] Redesigned manager: six themes with live previews, light and dark
+- [x] Redesigned manager: seven themes with live previews, light and dark
 - [x] Widget themes: one for all widgets, with a per-widget choice
 - [x] System widget: CPU, RAM and temperatures
 - [x] Calendar widget with events

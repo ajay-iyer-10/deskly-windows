@@ -156,11 +156,12 @@
             html += '<div class="track"><i id="prog"></i></div><div class="times muted"><span id="t-pos"></span><span id="t-dur"></span></div>';
           }
         }
-        if (S.showBattery || S.showVolume) {
-          html += '<div class="row">' + (S.showBattery ? batteryChip() : "") +
+        const chip = S.showBattery ? batteryChip() : "";
+        if (chip || S.showVolume) {
+          html += '<div class="row">' + chip +
             (S.showVolume ? '<span class="ico" id="vol-ico" data-act="mute" style="cursor:pointer"></span><input type="range" id="vol-range" min="0" max="100" step="1" />' : "") + "</div>";
         }
-        if (!html) html = '<div class="sub muted">Everything is switched off in Customize.</div>';
+        if (!html) html = '<div class="sub muted">Nothing to show. Switch modules on in Customize.</div>';
       }
       card.innerHTML = html;
       render();
@@ -229,7 +230,7 @@
         } else { artKey = ""; art = null; }
         media = next; mediaAt = Date.now();
         if (XS.trackChanged(prev, next)) peekUntil = Date.now() + S.popSeconds * 1000;
-      } catch (e) { media = null; }
+      } catch (e) { media = null; console.error("Deskly: failed to read what is playing:", e); }
       mediaBusy = false;
       evaluate();
     }
@@ -243,14 +244,16 @@
           if (XS.volumeChanged(volume, next)) volumeUntil = Date.now() + S.popSeconds * 1000;
           volume = { level: next.level, muted: !!next.muted };
         }
-      } catch (e) { /* no audio device */ }
+      } catch (e) { console.error("Deskly: failed to read the volume (no audio device?):", e); }
       volumeBusy = false;
       evaluate();
     }
 
     function startBattery() {
       if (!navigator.getBattery) return;
-      navigator.getBattery().then(b => {
+      // a PC without a battery would otherwise show a full, charging one
+      invoke("has_battery").catch(() => true).then(has => has === false ? null : navigator.getBattery()).then(b => {
+        if (!b) return;
         const read = () => { battery = { level: b.level, charging: b.charging, chargingTime: b.chargingTime, dischargingTime: b.dischargingTime }; builtKey = ""; evaluate(); };
         ["levelchange", "chargingchange", "chargingtimechange", "dischargingtimechange"].forEach(t => b.addEventListener(t, read));
         read();
