@@ -73,6 +73,7 @@
     "calendar":     { group: "Focus", hue: 150, color: "#58d6a4" },
     "sticky-notes": { group: "Focus", hue: 46,  color: "#ffa9c6" },
     "todo":         { group: "Focus", hue: 265, color: "#c3a6ff" },
+    "habits":       { group: "Focus", hue: 285, color: "#e0a3f5" },
     "f1":           { group: "Sport", hue: 355, color: "#ff7a59" },
     "football":     { group: "Sport", hue: 128, color: "#7ee081" },
     "cricket":      { group: "Sport", hue: 88,  color: "#d5e857" },

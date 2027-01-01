@@ -118,6 +118,7 @@ code and [build it yourself](#build-from-source).
 | Calendar | Month view and agenda, with events you add on the widget (all-day or timed, colors, repeats) |
 | Sticky Notes | Quick notes that save as you type, with up to 12 color-coded notes |
 | To-Do | Checklist: add, tick off, reorder and delete tasks, with a done counter and progress bar |
+| Habit Tracker | Daily habits with streaks and a green heatmap of your progress |
 | F1 Next Race | The next Formula 1 race with a countdown and your local session times (Jolpica F1, no API key) |
 | Football Scores | Results, live scores and the next fixtures for the teams and leagues you pick, with goal alerts in the Notch (ESPN's public feed, no key) |
 | Cricket Scores | Results, live scores and the next fixtures for the teams and series you pick, with wicket and milestone alerts in the Notch (ESPN's public feed, no key) |
@@ -190,6 +191,14 @@ code and [build it yourself](#build-from-source).
 - **Display:** text size, how many lines show before the note scrolls, light, dark or custom colors
 - **Your notes are safe:** they're stored locally, **"Reset to defaults" never deletes them**. Notes are plain
   text, up to 5,000 characters each
+
+**Habit Tracker**
+
+- **Tick today:** up to 10 habits, each with its current streak. Only today can be ticked, so the history stays honest
+- **Heatmap:** the darker the square (brighter on a dark card), the more of your habits you did that day.
+  Click a habit's name to see only its history
+- **Layouts:** Compact (last 7 days), Standard (16-week heatmap) or Full (26 weeks, plus adding, renaming and deleting habits)
+- **Your history is safe:** it's stored locally and **"Reset to defaults" never deletes it**
 
 **To-Do**
 
@@ -302,6 +311,7 @@ deskly-windows/
 │  │  ├─ calendar-shared.js   # Calendar events, date math, recurrence, time parsing
 │  │  ├─ sticky-notes-shared.js # Sticky Notes defaults and note list helpers
 │  │  ├─ todo-shared.js       # To-Do defaults and task list helpers
+│  │  ├─ habits-shared.js     # Habit Tracker habits, streaks and heatmap grid
 │  │  ├─ f1-shared.js         # F1 Next Race settings, Jolpica schedule parsing, countdown
 │  │  ├─ football-shared.js   # Football Scores settings, ESPN feed parsing, what to fetch next, alerts
 │  │  ├─ cricket-shared.js    # Cricket Scores settings, ESPN feed parsing, what to fetch next, alerts
@@ -316,6 +326,7 @@ deskly-windows/
 │     ├─ calendar.html
 │     ├─ sticky-notes.html
 │     ├─ todo.html
+│     ├─ habits.html
 │     ├─ f1.html
 │     ├─ football.html
 │     ├─ cricket.html
@@ -386,6 +397,7 @@ offline, ignore `cache` when deciding whether settings changed, and back off aft
 - [ ] Calendar: reminders, multi-day events, import/export (.ics)
 - [x] Sticky Notes widget
 - [x] To-Do widget
+- [x] Habit Tracker widget
 - [x] Countdown widget
 - [ ] System widget extras: per-core CPU, GPU load, disk and network
 - [x] Weather widget (cached, offline-friendly, rate-limit friendly)

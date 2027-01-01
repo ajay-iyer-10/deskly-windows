@@ -31,6 +31,7 @@ html[data-widget="weather"] { --h: 214; --pc: #8fb3ff; }
 html[data-widget="calendar"] { --h: 150; --pc: #58d6a4; }
 html[data-widget="sticky-notes"] { --h: 46; --pc: #ffa9c6; }
 html[data-widget="todo"] { --h: 265; --pc: #c3a6ff; }
+html[data-widget="habits"] { --h: 285; --pc: #e0a3f5; }
 html[data-widget="f1"] { --h: 355; --pc: #ff7a59; }
 html[data-widget="football"] { --h: 128; --pc: #7ee081; }
 html[data-widget="cricket"] { --h: 88; --pc: #d5e857; }

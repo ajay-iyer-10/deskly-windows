@@ -113,6 +113,14 @@ const WIDGETS: &[WidgetDef] = &[
         top_center: false,
     },
     WidgetDef {
+        id: "habits",
+        title: "Deskly Habit Tracker",
+        url: "widgets/habits.html",
+        size: (470.0, 560.0),
+        position: (1860.0, 100.0),
+        top_center: false,
+    },
+    WidgetDef {
         id: "f1",
         title: "Deskly F1 Next Race",
         url: "widgets/f1.html",
