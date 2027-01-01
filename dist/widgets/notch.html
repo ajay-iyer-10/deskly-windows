@@ -6,16 +6,19 @@
 <link rel="stylesheet" href="../shared/widget-themes.css" />
 <style>
   /* docked to the top edge: no outer padding or shadow, only the bottom corners are round */
-  #frame { padding: 0; display: block; width: max-content; }
+  /* the frame is a fixed canvas that the pill grows and shrinks inside */
+  #frame { padding: 0; display: flex; justify-content: center; align-items: flex-start; width: max-content; }
   .card {
     padding: .45rem .9rem;
     gap: .55rem;
     cursor: default;
+    flex: none;
+    overflow: hidden;
     box-shadow: none;
     border-radius: 0 0 var(--radius) var(--radius);
-    animation: pop .18s ease-out;
   }
-  @keyframes pop { from { opacity: .6; transform: translateY(-.3rem); } to { opacity: 1; transform: none; } }
+  /* the contents keep their final width, so text doesn't reflow while the pill moves */
+  .body { display: flex; flex-direction: column; gap: .55rem; flex: none; align-self: center; }
 
   .row { display: flex; align-items: center; gap: .65rem; min-width: 0; }
   .grow { flex: 1; min-width: 0; }
@@ -67,6 +70,8 @@
     const { invoke } = window.__TAURI__.core;
     const { listen } = window.__TAURI__.event;
     const card = document.getElementById("card");
+    const frame = document.getElementById("frame");
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     const darkQuery = window.matchMedia("(prefers-color-scheme: dark)");
     const esc = WC.escapeHtml;
 
@@ -81,7 +86,8 @@
     let queue = [], noteShown = false;
     let hover = false, hoverTimer = 0;
     let volumeUntil = 0, noteUntil = 0, peekUntil = 0;
-    let mode = "", builtKey = "";
+    let mode = "", builtKey = "", shownKey = "";
+    let moves = [];               // the animations in progress
     let vizTimer = 0;
 
     const ICON = {
@@ -99,6 +105,8 @@
 
     function applyAppearance() {
       WC.applyAppearance(S, darkQuery.matches);
+      frame.style.width = Math.max(XS.LAYOUT_WIDTH_REM[S.layout], 17) + "rem";
+      frame.style.height = CANVAS_HEIGHT_REM + "rem";
     }
 
     // ---------- pieces ----------
@@ -125,13 +133,55 @@
         "</div>";
     }
 
+    // ---------- motion ----------
+    const MOVE = { duration: 380, easing: "cubic-bezier(.65, 0, .35, 1)", fill: "both" };
+    const FADE = { duration: 260, delay: 100, easing: "ease-out", fill: "both" };
+    const size = () => ({ width: card.offsetWidth, height: card.offsetHeight });
+
+    // The window keeps one size, big enough for every mode, so it never moves while the
+    // pill does. Only the part set here is visible and takes clicks.
+    const CANVAS_HEIGHT_REM = 11;
+    const show = (s) => invoke("set_dock_area", { id: "notch", width: s.width, height: s.height })
+      .catch(e => console.error("Deskly: failed to shape the notch:", e));
+
+    function release() {
+      moves.forEach(a => a.cancel());
+      moves = [];
+      show(size());
+    }
+
+    // Eases the pill from its old size to its new one. The bigger of the two is shown
+    // until it arrives, so it is never cut off.
+    function animate(from, fadeContent) {
+      const to = size();
+      const resized = from.width !== to.width || from.height !== to.height;
+      if (!boot || reducedMotion.matches || (!resized && !fadeContent)) return;
+      const hold = { width: Math.max(from.width, to.width), height: Math.max(from.height, to.height) };
+      if (resized) {
+        const px = (s) => ({ width: s.width + "px", height: s.height + "px", minHeight: 0 });
+        moves.push(card.animate([px(from), px(to)], MOVE));
+      }
+      if (fadeContent) {
+        moves.push(card.firstElementChild.animate(
+          [{ opacity: 0, transform: "translateY(-.3rem) scale(.97)" }, { opacity: 1, transform: "none" }], FADE));
+      }
+      const mine = moves;
+      mine.forEach(a => a.pause());                        // wait at the old size
+      show(hold).then(() => {
+        if (moves !== mine) return;                        // something newer took over
+        mine.forEach(a => a.play());
+        Promise.all(mine.map(a => a.finished)).then(() => { if (moves === mine) release(); }).catch(() => {});
+      });
+    }
+
     // ---------- one build per mode ----------
-    function build() {
+    function build(key) {
+      const from = size();        // mid-animation this is where the pill is right now
+      release();
       const w = XS.LAYOUT_WIDTH_REM[S.layout];
       const widths = { idle: 12, volume: 17, peek: w, notification: w, expanded: w };
       document.documentElement.style.setProperty("--card-w", widths[mode] + "rem");
       card.className = "card " + mode;
-      card.style.animation = "none"; void card.offsetWidth; card.style.animation = ""; // replay the pop-in
 
       let html = "";
       if (mode === "idle") {
@@ -163,9 +213,15 @@
         }
         if (!html) html = '<div class="sub muted">Nothing to show. Switch modules on in Customize.</div>';
       }
-      card.innerHTML = html;
+      card.innerHTML = '<div class="body">' + html + "</div>";
+      card.firstElementChild.style.width = "calc(var(--card-w) - " +
+        (parseFloat(getComputedStyle(card).paddingLeft) * 2) + "px)";
       render();
-      if (boot) boot.scheduleResize();
+      // the same view rebuilt (a battery reading) resizes if it must, without fading again
+      const fade = key !== shownKey;
+      shownKey = key;
+      animate(from, fade);
+      if (!moves.length) show(size());
     }
 
     // ---------- cheap live updates ----------
@@ -207,7 +263,7 @@
         (next === "notification" ? queue[0] && queue[0].id : "") + (next === "peek" ? media && media.title : "");
       if (next !== mode || key !== builtKey) {
         mode = next; builtKey = key;
-        build();
+        build(key);
       } else {
         render();
       }
@@ -306,6 +362,9 @@
       }
       if (boot) boot.scheduleResize();
     }
+
+    // anything else that changes the pill's size (a font loading, the Size setting)
+    new ResizeObserver(() => { if (!moves.length) show(size()); }).observe(card);
 
     darkQuery.addEventListener("change", () => { if (S.theme === "auto") applyAppearance(); });
 

@@ -36,3 +36,7 @@ Run [common.md](common.md) first, but note the notch is docked: it cannot be dra
 20. Everything off in Customize: hovering shows the "Everything is switched off" message instead of an empty pill.
 21. Looks right in Light, Dark, Auto and Custom colors, and at lower opacity.
 22. Hover in and out quickly: it doesn't flicker or get stuck open; it closes about a quarter of a second after the pointer leaves.
+
+## Motion
+23. Hover in and out, send a notification and change the volume: the pill eases into its new size and back, and the contents fade in. No clipping, no leftover empty area that blocks clicks, and no jump sideways.
+24. Hover out while it is still opening: it turns around smoothly. With Windows' animation effects off, it changes at once.

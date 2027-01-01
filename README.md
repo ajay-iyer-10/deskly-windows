@@ -317,6 +317,7 @@ deskly-windows/
    ├─ src/temps.rs            # Temperature parsing and selection (unit-tested)
    ├─ src/media.rs            # Now-playing info and media controls (Notch)
    ├─ src/audio.rs            # System volume through Windows Core Audio (Notch)
+   ├─ src/dock_area.rs         # Visible, clickable part of the docked window (Notch)
    ├─ capabilities/           # Window permissions
    └─ tauri.conf.json         # App and manager window configuration
 ```

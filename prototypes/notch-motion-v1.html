@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Notch motion, prototype 1</title>
+<style>
+  body { margin: 0; font-family: "Segoe UI", sans-serif; background: linear-gradient(160deg, #7b8fc4, #d8a8b8); height: 100vh; color: #101428; }
+  #stage { display: flex; justify-content: center; }
+  #notch { background: #0b0b0e; color: #fff; border-radius: 0 0 22px 22px; overflow: hidden; display: flex; justify-content: center; align-items: flex-start; box-sizing: border-box; }
+  .content { box-sizing: border-box; flex: none; padding: 8px 16px; }
+  .idle { width: 200px; padding: 6px 14px; }
+  .note, .expanded { width: 320px; }
+  .volume { width: 270px; padding: 12px 16px; }
+  .row { display: flex; align-items: center; gap: 11px; min-height: 22px; }
+  .grow { flex: 1; min-width: 0; }
+  .c { text-align: center; }
+  .art { width: 38px; height: 38px; border-radius: 9px; background: linear-gradient(135deg, #ff8a65, #7e57c2); flex: none; }
+  .idle .art { width: 20px; height: 20px; border-radius: 5px; }
+  b { font-size: 13px; display: block; }
+  small { font-size: 11px; opacity: .55; display: block; }
+  .bar { height: 4px; border-radius: 9px; background: #ffffff25; flex: 1; overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 60%; background: #fff; }
+  .panel { max-width: 560px; margin: 220px auto 0; background: #ffffffd9; border-radius: 16px; padding: 18px 22px; font-size: 14px; }
+  button { font: inherit; border: 0; border-radius: 99px; padding: 8px 14px; margin: 3px; background: #10142814; cursor: pointer; }
+  button.on { background: #101428; color: #fff; }
+</style>
+</head>
+<body>
+  <div id="stage"><div id="notch"></div></div>
+  <div class="panel">
+    <p>Pick a motion style, then hover the notch or press a button.</p>
+    <div id="styles">
+      <button data-style="current">As it is now</button>
+      <button data-style="smooth" class="on">Smooth (ease in and out)</button>
+      <button data-style="spring">Smooth with a slight bounce</button>
+    </div>
+    <div><button id="note">Send a notification</button><button id="vol">Change volume</button><button id="slow">Slow motion: off</button></div>
+  </div>
+<script>
+  const notch = document.getElementById("notch");
+  const HTML = {
+    idle: '<div class="row"><div class="art"></div><div class="grow"></div><b>82%</b></div>',
+    note: '<div class="row"><span>🔔</span><div class="grow c"><b>Time\'s up.</b><small>Countdown · Trip to Goa</small></div><span style="width:16px"></span></div>',
+    volume: '<div class="row"><span>🔊</span><div class="bar"><i></i></div><b>60%</b></div>',
+    expanded: '<div class="row"><div class="art"></div><div class="grow"><b>Midnight Drive</b><small>The Example Band</small></div><span>⏮</span><span>⏸</span><span>⏭</span></div><div class="row"><div class="bar"><i></i></div></div><div class="row"><b>82%</b><span>🔊</span><div class="bar"><i></i></div></div>'
+  };
+  let style = "smooth", slow = 1, mode = "", hover = false, popup = "", timer = 0;
+
+  function show(next) {
+    if (next === mode) return;
+    const from = { width: notch.offsetWidth + "px", height: notch.offsetHeight + "px" };
+    const first = !mode;
+    mode = next;
+    notch.getAnimations().forEach(a => a.cancel());
+    notch.innerHTML = '<div class="content ' + next + '">' + HTML[next] + "</div>";
+    if (first) return;
+    const content = notch.firstChild;
+    if (style === "current") {
+      notch.animate([{ opacity: .6, transform: "translateY(-5px)" }, { opacity: 1, transform: "none" }], { duration: 180 * slow, easing: "ease-out" });
+      return;
+    }
+    const to = { width: notch.offsetWidth + "px", height: notch.offsetHeight + "px" };
+    const spring = style === "spring";
+    notch.animate([from, to], { duration: (spring ? 520 : 380) * slow, easing: spring ? "cubic-bezier(.34,1.3,.5,1)" : "cubic-bezier(.65,0,.35,1)" });
+    content.animate([{ opacity: 0, transform: "translateY(-4px) scale(.97)" }, { opacity: 1, transform: "none" }],
+      { duration: 260 * slow, delay: 100 * slow, easing: "ease-out", fill: "backwards" });
+  }
+  const update = () => show(hover ? "expanded" : popup || "idle");
+  function pop(kind) { popup = kind; update(); clearTimeout(timer); timer = setTimeout(() => { popup = ""; update(); }, 2500 * slow); }
+
+  notch.addEventListener("pointerenter", () => { hover = true; update(); });
+  notch.addEventListener("pointerleave", () => setTimeout(() => { hover = notch.matches(":hover"); update(); }, 250));
+  document.getElementById("note").onclick = () => pop("note");
+  document.getElementById("vol").onclick = () => pop("volume");
+  document.getElementById("slow").onclick = (e) => { slow = slow === 1 ? 4 : 1; e.target.textContent = "Slow motion: " + (slow > 1 ? "on" : "off"); };
+  document.getElementById("styles").onclick = (e) => {
+    const s = e.target.dataset.style;
+    if (!s) return;
+    style = s;
+    for (const b of e.currentTarget.children) b.classList.toggle("on", b === e.target);
+  };
+  update();
+</script>
+</body>
+</html>
