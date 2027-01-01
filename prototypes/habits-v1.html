@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Habit Tracker prototype v1</title>
+<link rel="stylesheet" href="../dist/shared/widget.css">
+<style>
+  html, body { overflow: auto; font-size: 14.4px; }
+  body { background: linear-gradient(135deg, #5b6b8c, #2d3348); min-height: 100vh; padding: 1.5rem; }
+  .bar { display: flex; flex-wrap: wrap; gap: .8rem; margin-bottom: 1rem; color: #fff; font-size: .8rem; align-items: center; }
+  .stage { display: flex; flex-wrap: wrap; gap: 1rem; align-items: flex-start; }
+  .stage h2 { color: #fff; font-size: .85rem; margin: 0 0 0 1.1rem; }
+
+  /* one hue, light -> dark; on a dark card the ramp runs dim -> bright */
+  .card { --l1: #5cb46b; --l2: #3f9a50; --l3: #27793a; --l4: #135726; }
+  body.dark .card { --bg: 24 24 24; --fg: 245 245 245; --accent: 245 245 245; --accent-fg: 24 24 24;
+                    --l1: #2a6b3a; --l2: #398f4c; --l3: #52b566; --l4: #86e594; }
+  body.accent .card { --l1: rgb(var(--accent) / .25); --l2: rgb(var(--accent) / .48); --l3: rgb(var(--accent) / .72); --l4: rgb(var(--accent)); }
+
+  .head { display: flex; justify-content: space-between; align-items: baseline; }
+  .head b { font-size: 1rem; }
+  button.link { all: unset; cursor: pointer; font-size: .72rem; font-weight: 700; color: rgb(var(--fg) / .55); }
+
+  .summary { display: flex; align-items: baseline; gap: .5rem; }
+  .big { font-size: 2.6rem; font-weight: 700; line-height: 1; }
+
+  .list { display: flex; flex-direction: column; gap: .35rem; }
+  .row { display: flex; align-items: center; gap: .6rem; padding: .45rem .6rem; border-radius: .9rem; background: rgb(var(--fg) / .06); }
+  .row.sel { box-shadow: inset 0 0 0 2px rgb(var(--accent) / .6); }
+  .tick { all: unset; cursor: pointer; width: 1.35rem; height: 1.35rem; border-radius: 50%; box-shadow: inset 0 0 0 2px rgb(var(--fg) / .3);
+          display: grid; place-items: center; font-size: .8rem; font-weight: 700; flex: none; }
+  .tick.on { background: var(--l3); box-shadow: none; color: #fff; }
+  .name { all: unset; cursor: pointer; flex: 1; font-size: .82rem; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .streak { font-size: .72rem; font-weight: 700; color: rgb(var(--fg) / .55); white-space: nowrap; }
+
+  .heat { display: grid; grid-auto-flow: column; grid-template-rows: .8rem repeat(7, var(--c)); grid-template-columns: max-content; grid-auto-columns: var(--c); gap: 2px; justify-content: space-between; }
+  .heat .m { font-size: .58rem; color: rgb(var(--fg) / .55); white-space: nowrap; }
+  .heat .d { font-size: .55rem; color: rgb(var(--fg) / .55); line-height: var(--c); padding-right: .3rem; }
+  .heat i, .legend i { display: block; border-radius: .15rem; background: rgb(var(--fg) / .08); }
+  .heat i:hover { box-shadow: 0 0 0 1.5px rgb(var(--fg)); }
+  .heat i.today { box-shadow: inset 0 0 0 1.5px rgb(var(--fg) / .7); }
+  .legend { display: flex; align-items: center; justify-content: flex-end; gap: .2rem; }
+  .legend i { width: .7rem; height: .7rem; }
+  .legend .muted, .foot .muted { font-size: .68rem; }
+  .foot { display: flex; justify-content: space-between; align-items: center; min-height: 1rem; }
+  i.v1 { background: var(--l1) !important; } i.v2 { background: var(--l2) !important; }
+  i.v3 { background: var(--l3) !important; } i.v4 { background: var(--l4) !important; }
+
+  .add { display: flex; gap: .4rem; }
+  .add input { flex: 1; min-width: 0; border: 0; border-radius: 999px; padding: .5rem .8rem; background: rgb(var(--fg) / .08); color: inherit; font: inherit; font-size: .8rem; }
+</style>
+</head>
+<body>
+  <div class="bar">
+    <span>Mode</span><span class="pill" data-k="dark"><button data-v="" class="on">Light</button><button data-v="1">Dark</button></span>
+    <span>Heatmap color</span><span class="pill" data-k="accent"><button data-v="" class="on">Green</button><button data-v="1">Theme accent</button></span>
+    <span>Click a habit name to see only its history. Tick circles to update. Hover a square for the day.</span>
+  </div>
+  <div class="stage" id="stage"></div>
+
+<script>
+const DAY = 864e5;
+const now = new Date(); now.setHours(12, 0, 0, 0);
+const at = back => new Date(now.getTime() - back * DAY);
+const key = d => d.toDateString();
+let seed = 7;
+const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+
+// fake history: habits get more consistent towards today
+const habits = [["Drink 2L water", .85], ["Read 20 minutes", .7], ["Exercise", .55], ["Meditate", .45]].map(([name, p]) => {
+  const done = new Set();
+  for (let i = 1; i < 200; i++) if (rnd() < p * (1.15 - i / 400)) done.add(key(at(i)));
+  return { name, done };
+});
+habits[0].done.add(key(now));
+
+let selected = -1, editing = false;
+
+function streak(h) {
+  let n = 0, i = h.done.has(key(now)) ? 0 : 1;   // an unticked today doesn't break it yet
+  while (h.done.has(key(at(i)))) { n++; i++; }
+  return n;
+}
+function level(d) {
+  if (selected >= 0) return habits[selected].done.has(key(d)) ? 3 : 0;
+  const n = habits.filter(h => h.done.has(key(d))).length;
+  return n ? Math.ceil(n / habits.length * 4) : 0;
+}
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+
+function heatmap(weeks, cell) {
+  const g = el("div", "heat");
+  g.style.setProperty("--c", cell);
+  g.append(el("span"));
+  ["Mon", "", "Wed", "", "Fri", "", ""].forEach(t => g.append(el("span", "d", t)));
+  const monday = at((now.getDay() + 6) % 7);
+  let lastMonth = -1;
+  for (let w = weeks - 1; w >= 0; w--) {
+    const start = new Date(monday.getTime() - w * 7 * DAY);
+    const m = start.getMonth();
+    g.append(el("span", "m", m !== lastMonth && w > 1 ? start.toLocaleString("en", { month: "short" }) : ""));
+    lastMonth = m;
+    for (let i = 0; i < 7; i++) {
+      const d = new Date(start.getTime() + i * DAY);
+      if (d > now) { g.append(el("span")); continue; }
+      const c = el("i", "v" + level(d) + (key(d) === key(now) ? " today" : ""));
+      const n = habits.filter(h => h.done.has(key(d))).length;
+      c.title = d.toLocaleDateString("en", { weekday: "short", day: "numeric", month: "short" }) + ": " +
+        (selected >= 0 ? (level(d) ? "done" : "not done") : n + " of " + habits.length + " done");
+      g.append(c);
+    }
+  }
+  return g;
+}
+
+function list(editable) {
+  const box = el("div", "list");
+  habits.forEach((h, i) => {
+    const row = el("div", "row" + (selected === i ? " sel" : ""));
+    const done = h.done.has(key(now));
+    const tick = el("button", "tick" + (done ? " on" : ""), done ? "✓" : "");
+    tick.title = done ? "Done today" : "Mark done";
+    tick.onclick = () => { done ? h.done.delete(key(now)) : h.done.add(key(now)); render(); };
+    const name = el("button", "name", h.name);
+    name.onclick = () => { selected = selected === i ? -1 : i; render(); };
+    row.append(tick, name, el("span", "streak", streak(h) + " day streak"));
+    if (editable && editing) {
+      const del = el("button", "link", "Delete");
+      del.onclick = () => {
+        if (del.textContent === "Delete") { del.textContent = "Click again"; return; }
+        habits.splice(i, 1); selected = -1; render();
+      };
+      row.append(del);
+    }
+    box.append(row);
+  });
+  return box;
+}
+
+function card(layout) {
+  const c = el("div", "card");
+  c.style.setProperty("--card-w", { compact: "19rem", standard: "21rem", full: "30rem" }[layout]);
+  const done = habits.filter(h => h.done.has(key(now))).length;
+  const head = el("div", "head");
+  head.append(el("b", "", "Habits"), el("span", "muted", now.toLocaleDateString("en", { weekday: "long", day: "numeric", month: "long" })));
+  c.append(head);
+
+  if (layout !== "compact") {
+    const s = el("div", "summary");
+    s.append(el("span", "big", done + "/" + habits.length), el("span", "muted", "done today"));
+    c.append(s);
+  }
+  c.append(list(layout === "full"));
+
+  if (layout !== "compact") {
+    const full = layout === "full";
+    c.append(heatmap(full ? 26 : 16, full ? ".86rem" : ".92rem"));
+    const foot = el("div", "foot");
+    foot.append(el("span", "muted", selected >= 0 ? "Showing: " + (habits[selected] || {}).name : "Showing: all habits"));
+    const lg = el("div", "legend");
+    if (selected < 0) {
+      lg.append(el("span", "muted", "Less"));
+      for (let v = 0; v <= 4; v++) lg.append(el("i", "v" + v));
+      lg.append(el("span", "muted", "More"));
+    }
+    foot.append(lg);
+    c.append(foot);
+  }
+
+  if (layout === "full") {
+    const add = el("div", "add"), input = el("input"), btn = el("button", "btn primary", "Add"), edit = el("button", "btn", editing ? "Done" : "Edit");
+    input.placeholder = "New habit";
+    const submit = () => { if (input.value.trim()) { habits.push({ name: input.value.trim(), done: new Set() }); render(); } };
+    btn.onclick = submit;
+    input.onkeydown = e => { if (e.key === "Enter") submit(); };
+    edit.onclick = () => { editing = !editing; render(); };
+    add.append(input, btn, edit);
+    c.append(add);
+  }
+  return c;
+}
+
+function render() {
+  const stage = document.getElementById("stage");
+  stage.replaceChildren(...[["Compact", "compact"], ["Standard", "standard"], ["Full", "full"]].map(([title, id]) => {
+    const wrap = el("div"), frame = el("div");
+    frame.id = "frame";
+    frame.append(card(id));
+    wrap.append(el("h2", "", title), frame);
+    return wrap;
+  }));
+}
+
+document.querySelectorAll(".bar .pill").forEach(p => p.addEventListener("click", e => {
+  if (e.target.tagName !== "BUTTON") return;
+  p.querySelectorAll("button").forEach(b => b.classList.toggle("on", b === e.target));
+  document.body.classList.toggle(p.dataset.k, !!e.target.dataset.v);
+}));
+render();
+</script>
+</body>
+</html>

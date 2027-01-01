@@ -168,6 +168,16 @@ Countdown, System and Weather also have a digit weight setting.
 - **Your tasks are kept when you press Reset to defaults.** While there is text in the add box, right-clicking
   the widget will not close it.
 
+**Habit Tracker**
+- **Add:** in the Full layout (the default), type a name in the box at the bottom and press Enter. Up to 10 habits.
+- **Tick:** click the circle when you've done the habit today. Earlier days can't be changed.
+- **Streak:** the days in a row you've done it. An unticked today doesn't break it until the day is over.
+- **Heatmap:** hover a square for that day. Click a habit's name to see only that habit, and again for all.
+- **Rename:** press **Edit**, click the name and type. It saves as you go and keeps the history.
+- **Delete:** press **Edit**, then **Delete** twice. This removes the habit's history too.
+- **Customize:** Compact, Standard or Full layout, and how far back the heatmap goes (Auto, 3 or 6 months).
+- **Your habits are kept when you press Reset to defaults.**
+
 **F1 Next Race**
 - **What it shows:** the next race, a countdown in days, hours and minutes, and (Standard and Full) every session of
   the weekend in your PC's time zone. The next session is highlighted and finished ones are dimmed. While the race

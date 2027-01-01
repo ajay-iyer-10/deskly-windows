@@ -24,6 +24,7 @@
   const Cricket = root.CricketShared;
   const Notch = root.NotchShared;
   const Countdown = root.CountdownShared;
+  const Habits = root.HabitsShared;
   const opt = (v, label) => ({ v, label });
 
   const appearance = {
@@ -356,7 +357,24 @@
     ]
   };
 
+  const habits = {
+    id: "habits",
+    name: "Habit Tracker",
+    description: "Daily habits with streaks and a progress heatmap",
+    merge: Habits.merge,
+    preserve: ["habits"],
+    schema: [
+      { title: "Layout", fields: [
+        { type: "seg", key: "layout", label: "Style", sub: "Full is where you add, rename and delete habits",
+          options: [opt("compact", "Compact"), opt("standard", "Standard"), opt("full", "Full")] },
+        { type: "seg", key: "history", label: "History", sub: "How far back the heatmap goes", showIf: S => S.layout !== "compact",
+          options: [opt(0, "Auto"), opt(13, "3 months"), opt(26, "6 months")] }
+      ] },
+      appearanceWithout("fontWeight")
+    ]
+  };
+
   // order = order in the manager
-  root.WidgetRegistry = [clock, pomodoro, countdown, system, weather, calendar, stickyNotes, todo, f1, football, cricket, notch];
+  root.WidgetRegistry = [clock, pomodoro, countdown, system, weather, calendar, stickyNotes, todo, habits, f1, football, cricket, notch];
   if (typeof module !== "undefined") module.exports = root.WidgetRegistry;
 })(typeof window !== "undefined" ? window : globalThis);
