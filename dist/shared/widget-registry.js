@@ -4,7 +4,7 @@
 
    Field types: seg, toggle, select, range, text, color (allowAuto), colorpair, cities, place,
                 events-admin, note (text = a paragraph of information), football-favs (keys = favTeams, favLeagues),
-                cricket-favs (keys = favTeams, favSeries)
+                cricket-favs (keys = favTeams, favSeries), datetime
    Common field props: key, label, sub, showIf(S)
    Section props:      title, dimIf(S), fields[]
    Widget props:       preserve[] = settings keys that "Reset to defaults" must keep (user content)
@@ -23,6 +23,7 @@
   const Football = root.FootballShared;
   const Cricket = root.CricketShared;
   const Notch = root.NotchShared;
+  const Countdown = root.CountdownShared;
   const opt = (v, label) => ({ v, label });
 
   const appearance = {
@@ -94,6 +95,32 @@
     ]
   };
 
+
+  const countdown = {
+    id: "countdown",
+    name: "Countdown",
+    description: "Days, hours and minutes left until a date you choose",
+    merge: Countdown.merge,
+    preserve: ["label", "target"],
+    schema: [
+      { title: "Countdown", fields: [
+        { type: "text", key: "label", label: "Label", placeholder: "e.g. Trip to Goa" },
+        { type: "datetime", key: "target", label: "Date and time" }
+      ] },
+      { title: "Layout", fields: [
+        { type: "seg", key: "layout", label: "Style", sub: "Compact is narrower and drops the date",
+          options: [opt("compact", "Compact"), opt("standard", "Standard")] },
+        { type: "seg", key: "units", label: "Show",
+          options: [opt("days", "Days"), opt("dhm", "Minutes"), opt("dhms", "Seconds")], sub: "The smallest unit counted" },
+        { type: "toggle", key: "showDate", label: "Show the date", showIf: S => S.layout === "standard" },
+        { type: "seg", key: "hour12", label: "Time format", options: [opt(false, "24h"), opt(true, "12h")] }
+      ] },
+      { title: "When it ends", fields: [
+        { type: "toggle", key: "alert", label: "Alert in the Notch", sub: "Needs the Notch on your desktop" }
+      ] },
+      appearance
+    ]
+  };
 
   const system = {
     id: "system",
@@ -330,6 +357,6 @@
   };
 
   // order = order in the manager
-  root.WidgetRegistry = [clock, pomodoro, system, weather, calendar, stickyNotes, todo, f1, football, cricket, notch];
+  root.WidgetRegistry = [clock, pomodoro, countdown, system, weather, calendar, stickyNotes, todo, f1, football, cricket, notch];
   if (typeof module !== "undefined") module.exports = root.WidgetRegistry;
 })(typeof window !== "undefined" ? window : globalThis);

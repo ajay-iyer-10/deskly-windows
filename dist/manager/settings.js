@@ -42,6 +42,8 @@
         return elFrom(`<div class="field">${labelHtml(f)}<div class="range"><input type="range" data-key="${f.key}" min="${f.min}" max="${f.max}" step="${f.step}" /><span class="val" data-val="${f.key}"></span></div></div>`);
       case "text":
         return elFrom(`<div class="field">${labelHtml(f)}<input type="text" data-key="${f.key}" placeholder="${esc(f.placeholder || "")}" /></div>`);
+      case "datetime":
+        return elFrom(`<div class="field">${labelHtml(f)}<input type="datetime-local" data-key="${f.key}" max="9999-12-31T23:59" /></div>`);
       case "note":
         return elFrom(`<div class="msg info">${esc(f.text)}</div>`);
       case "football-favs":

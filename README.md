@@ -112,6 +112,7 @@ code and [build it yourself](#build-from-source).
 |---|---|
 | Clock | Big bold time with date, 12h/24h switch and a world cities row |
 | Pomodoro | Focus timer with short and long breaks, session dots, progress bar and a chime |
+| Countdown | Time left until a date you choose, with your own label |
 | System | Live CPU and RAM usage with history graphs, plus CPU/GPU temperatures |
 | Weather | Current conditions, hourly strip and 5-day forecast for any city (Open-Meteo, no API key) |
 | Calendar | Month view and agenda, with events you add on the widget (all-day or timed, colors, repeats) |
@@ -134,6 +135,14 @@ code and [build it yourself](#build-from-source).
 - **Timer:** focus 1–90 min, short break, long break, sessions before a long break
 - **Behavior:** optional auto-start for breaks and focus sessions, generated chime when a session ends
 - **Survives restarts:** a running timer keeps its place if you close and reopen Deskly
+
+**Countdown**
+
+- **Your date:** give it a label and pick a date and time in Customize; times are your PC's local time
+- **Show:** whole days only, down to minutes, or down to seconds
+- **Layouts:** Standard (with the target date) or Compact
+- **When it ends:** the widget says "Time's up", and the Notch can announce it (needs the Notch on your desktop)
+- **Offline**, and **"Reset to defaults" keeps your label and date**
 
 **System**
 
@@ -237,7 +246,7 @@ code and [build it yourself](#build-from-source).
 
 **Every widget** shares the same appearance controls: theme, color mode (Light / Dark /
 Auto, which follows Windows, / Custom colors), accent color, font (the theme's own, 3 bundled
-fonts, the system font or Sitka), size, opacity and corner radius. Clock, Pomodoro, System and Weather also let you
+fonts, the system font or Sitka), size, opacity and corner radius. Clock, Pomodoro, Countdown, System and Weather also let you
 choose the digit weight.
 
 ## Build from source
@@ -287,6 +296,7 @@ deskly-windows/
 │  │  ├─ manager-shared.js    # Filtering, preview sizing, themes, desktop miniature
 │  │  ├─ clock-shared.js      # Clock defaults, time zones, formatting
 │  │  ├─ pomodoro-shared.js   # Pomodoro defaults and timer state machine
+│  │  ├─ countdown-shared.js # Countdown settings, target date, time left
 │  │  ├─ system-shared.js     # System widget defaults, units, severity, sparklines
 │  │  ├─ weather-shared.js    # Weather settings, Open-Meteo requests/parsing, icons
 │  │  ├─ calendar-shared.js   # Calendar events, date math, recurrence, time parsing
@@ -300,6 +310,7 @@ deskly-windows/
 │  └─ widgets/
 │     ├─ clock.html           # One page per widget
 │     ├─ pomodoro.html
+│     ├─ countdown.html
 │     ├─ system.html
 │     ├─ weather.html
 │     ├─ calendar.html
@@ -375,7 +386,7 @@ offline, ignore `cache` when deciding whether settings changed, and back off aft
 - [ ] Calendar: reminders, multi-day events, import/export (.ics)
 - [x] Sticky Notes widget
 - [x] To-Do widget
-- [ ] More offline widgets: countdown
+- [x] Countdown widget
 - [ ] System widget extras: per-core CPU, GPU load, disk and network
 - [x] Weather widget (cached, offline-friendly, rate-limit friendly)
 - [x] F1 Next Race widget (cached, offline-friendly, rate-limit friendly)

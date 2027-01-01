@@ -65,6 +65,14 @@ const WIDGETS: &[WidgetDef] = &[
         top_center: false,
     },
     WidgetDef {
+        id: "countdown",
+        title: "Deskly Countdown",
+        url: "widgets/countdown.html",
+        size: (340.0, 220.0),
+        position: (420.0, 300.0),
+        top_center: false,
+    },
+    WidgetDef {
         id: "system",
         title: "Deskly System",
         url: "widgets/system.html",

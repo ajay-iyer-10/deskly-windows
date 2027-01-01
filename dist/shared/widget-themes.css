@@ -25,6 +25,7 @@ html[data-skin]:not([data-skin="classic"]) .m.live :is(.comp .tag, .sc small) { 
 html { --h: 220; --pc: #b9c0cc; }
 html[data-widget="clock"] { --h: 28; --pc: #ff9f68; }
 html[data-widget="pomodoro"] { --h: 8; --pc: #ff6b6b; }
+html[data-widget="countdown"] { --h: 185; --pc: #6fe0e6; }
 html[data-widget="system"] { --h: 205; --pc: #6ec6ff; }
 html[data-widget="weather"] { --h: 214; --pc: #8fb3ff; }
 html[data-widget="calendar"] { --h: 150; --pc: #58d6a4; }

@@ -82,7 +82,7 @@ Every widget has the same **Appearance** tab: theme ("Same as all widgets" unles
 one), color mode (Light / Dark / Auto / Custom colors), accent color, font, size, opacity and
 corner radius. "Theme default" as the font, and "Auto" as the accent, follow the theme.
 Showroom always draws its large numbers in its own serif at regular weight. Clock, Pomodoro,
-System and Weather also have a digit weight setting.
+Countdown, System and Weather also have a digit weight setting.
 
 **Clock**
 - **Layout:** Minimal, Standard, or Dashboard (with the world cities row)
@@ -102,6 +102,14 @@ System and Weather also have a digit weight setting.
   your windows you won't see the end-of-session flash, so keep the chime on.
 - If the chime is silent after restarting Deskly, click the widget once (Windows
   only lets pages play sound after you've interacted with them).
+
+**Countdown**
+- **Set it up:** in Customize, type a label and pick a date and time. Until you do, the widget asks you to.
+- **Show:** days only, down to minutes, or down to seconds. With days only it says "Today" on the day.
+- **Layout:** Standard (with the target date, 12h or 24h) or Compact.
+- **When it ends:** the widget says "Time's up". With the Notch on your desktop it also pops up once; switch that off
+  under **When it ends**.
+- **Your label and date are kept when you press Reset to defaults.**
 
 **System**
 - **Layout:** Standard (CPU and RAM cards with history graphs, plus temperature cards) or Compact.
