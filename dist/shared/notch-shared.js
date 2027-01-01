@@ -19,16 +19,19 @@
     showNotifications: true,
     visualizer: true,         // animated bars in the idle pill while music plays
     popSeconds: 3,            // how long volume and notification pop-ups stay (1-10)
-    lowBattery: 20            // % at which the battery turns amber (5-50)
+    lowBattery: 20,           // % at which the battery turns amber (5-50)
+    autoHide: true,           // slide up out of the way when idle
+    hideSeconds: 10           // how long it stays idle first (3-60)
   });
 
   function merge(saved) {
     const S = Object.assign(C.clone(DEFAULTS), saved && typeof saved === "object" ? saved : {});
     C.normalizeAppearance(S);
     if (!LAYOUT_WIDTH_REM[S.layout]) S.layout = DEFAULTS.layout;
-    for (const k of ["showMusic", "showBattery", "showVolume", "showNotifications", "visualizer"]) S[k] = !!S[k];
+    for (const k of ["showMusic", "showBattery", "showVolume", "showNotifications", "visualizer", "autoHide"]) S[k] = !!S[k];
     S.popSeconds = C.clamp(Math.round(C.num(Number(S.popSeconds), DEFAULTS.popSeconds)), 1, 10);
     S.lowBattery = C.clamp(Math.round(C.num(Number(S.lowBattery), DEFAULTS.lowBattery)), 5, 50);
+    S.hideSeconds = C.clamp(Math.round(C.num(Number(S.hideSeconds), DEFAULTS.hideSeconds)), 3, 60);
     return S;
   }
 
@@ -46,6 +49,9 @@
     if (S.showMusic && ctx.peekUntil > ctx.now) return "peek";
     return "idle";
   }
+
+  // Whether the idle pill has waited long enough to slide away (idleSince: epoch ms).
+  const shouldTuck = (idleSince, now, S) => S.autoHide && now - idleSince >= S.hideSeconds * 1000;
 
   // ---------- now playing ----------
   const STATUSES = ["playing", "paused", "stopped"];
@@ -166,7 +172,7 @@
 
   root.NotchShared = {
     LAYOUT_WIDTH_REM, DEFAULTS, merge, settingsKey,
-    computeMode, normalizeMedia, mediaProgress, formatClock, trackChanged, barHeights,
+    computeMode, shouldTuck, normalizeMedia, mediaProgress, formatClock, trackChanged, barHeights,
     batteryInfo, formatRemaining, volumeIcon, volumeChanged,
     cleanNote, pushNote, shiftNote
   };

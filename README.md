@@ -240,8 +240,9 @@ code and [build it yourself](#build-from-source).
 - **Pops up by itself** when the track changes, when the volume changes (Windows' own volume pop-up still appears too), and when another Deskly widget sends a notification (Pomodoro does when a session ends)
 - **Music** comes from Windows' media controls, so it works with Spotify, browsers, VLC and anything else that shows up in the Windows media overlay
 - **Battery:** hidden automatically on PCs without one
-- **Not included yet:** Windows' own notifications (only Deskly's), and hiding over full-screen apps
-- **Customize:** compact or standard width, each module on or off, visualizer, low-battery level, how long pop-ups stay
+- **Not included yet:** Windows' own notifications (only Deskly's)
+- **Customize:** compact or standard width, each module on or off, visualizer, low-battery level, how long pop-ups stay, and hiding when idle
+- **Hides itself:** after 10 seconds idle it slides up, leaving a thin sliver at the top edge. Hover it to bring it back; pop-ups bring it out by themselves. Games in exclusive full screen still cover it
 
 **Every widget** shares the same appearance controls: theme, color mode (Light / Dark /
 Auto, which follows Windows, / Custom colors), accent color, font (the theme's own, 3 bundled
@@ -328,6 +329,7 @@ deskly-windows/
    ├─ src/temps.rs            # Temperature parsing and selection (unit-tested)
    ├─ src/media.rs            # Now-playing info and media controls (Notch)
    ├─ src/audio.rs            # System volume through Windows Core Audio (Notch)
+   ├─ src/dock_area.rs         # Visible, clickable part of the docked window (Notch)
    ├─ capabilities/           # Window permissions
    └─ tauri.conf.json         # App and manager window configuration
 ```
