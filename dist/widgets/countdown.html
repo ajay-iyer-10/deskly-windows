@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8" />
+<link rel="stylesheet" href="../shared/widget.css" />
+<link rel="stylesheet" href="../shared/widget-themes.css" />
+<style>
+  .head { text-align: center; min-width: 0; }
+  .head .t { display: block; font-size: .95rem; font-weight: 700; overflow-wrap: anywhere; }
+
+  .tiles { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: .45rem; }
+  .tile { display: flex; flex-direction: column; align-items: center; gap: .1rem; padding: .6rem .2rem .5rem; border-radius: .9rem; background: rgb(var(--fg) / .07); min-width: 0; }
+  .tile .v { display: flex; font-size: 2.3rem; font-weight: var(--fw); line-height: 1; white-space: nowrap; }
+  .tile .v .d { display: inline-block; width: calc(var(--cell) * 1em); text-align: center; }
+  .tile .l { font-size: .52rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; opacity: .55; }
+  /* four tiles, or a number of days too wide for the usual size */
+  .tiles.four .v, .card.compact .tile .v { font-size: 1.7rem; }
+  .card.compact .tiles.four .v { font-size: 1.35rem; }
+  .tiles.long .v { font-size: 1.35rem; min-height: 2.3rem; align-items: center; }
+  .card.compact .tiles.long .v { font-size: .9rem; }
+
+  .until { font-size: .68rem; font-weight: 500; color: rgb(var(--fg) / .55); text-align: center; }
+  .live { padding: .9rem .5rem; border-radius: .9rem; background: rgb(var(--accent)); color: rgb(var(--accent-fg)); text-align: center; font-size: .95rem; font-weight: 700; }
+  .empty { text-align: center; padding: .5rem 0; font-size: .72rem; line-height: 1.4; color: rgb(var(--fg) / .6); }
+</style>
+</head>
+<body>
+  <div id="frame"><div class="card" id="card"></div></div>
+
+  <script src="../shared/common.js"></script>
+  <script src="../shared/countdown-shared.js"></script>
+  <script>
+    const WC = window.WidgetCommon, CD = window.CountdownShared;
+    const esc = WC.escapeHtml;
+    const card = document.getElementById("card");
+    const darkQuery = window.matchMedia("(prefers-color-scheme: dark)");
+
+    let S = CD.merge({});
+    let lastKey = "", lastHtml = "";
+    let boot = null, timer = null, loaded = false;
+
+    function applyAppearance() {
+      WC.applyAppearance(S, darkQuery.matches);
+      document.documentElement.style.setProperty("--card-w", CD.LAYOUT_WIDTH_REM[S.layout] + "rem");
+    }
+
+    function tiles(parts) {
+      const cls = (parts.length === 4 ? " four" : "") + (parts[0].n >= 1000 ? " long" : "");
+      return '<div class="tiles' + cls + '">' + parts.map(p =>
+        '<div class="tile"><span class="v">' + WC.digitsHtml(String(p.n).padStart(2, "0")) + '</span><span class="l">' + p.label + "</span></div>").join("") + "</div>";
+    }
+
+    function render() {
+      const v = CD.view(S, Date.now());
+      let html = '<div class="head"><span class="t">' + esc(CD.title(S)) + "</span></div>";
+      if (v.state === "unset") {
+        html += '<div class="empty">Choose a date and time for this countdown in Deskly, under Customize.</div>';
+      } else {
+        if (v.state === "counting") html += tiles(v.parts);
+        else html += '<div class="live">' + (v.state === "today" ? "Today" : "Time's up") + "</div>";
+        if (S.showDate && S.layout === "standard") html += '<div class="until">' + esc(CD.targetText(S)) + "</div>";
+      }
+      if (html === lastHtml) return;
+      lastHtml = html;
+      card.className = "card " + S.layout;
+      card.innerHTML = html;
+      if (boot) boot.scheduleResize();
+    }
+
+    function announce() {
+      if (!loaded || !CD.shouldNotify(S, Date.now())) return;
+      S.notified = S.target;
+      WC.notify({ source: "Countdown", title: CD.title(S), body: "Time's up." });
+      boot.patch({ notified: S.target });
+    }
+
+    // on the wall second, so the display changes together with the clock
+    function tick() {
+      clearTimeout(timer);
+      render();
+      announce();
+      timer = setTimeout(tick, 1000 - Date.now() % 1000 + 5);
+    }
+
+    function onSettings(partial, initial) {
+      S = CD.merge(partial);
+      if (initial) loaded = true;
+      const key = CD.settingsKey(S);
+      if (key !== lastKey) {
+        lastKey = key;
+        applyAppearance();
+        lastHtml = "";
+      }
+      render();
+      announce();
+      if (boot) boot.scheduleResize();
+    }
+
+    darkQuery.addEventListener("change", () => { if (S.theme === "auto") applyAppearance(); });
+
+    applyAppearance();
+    render();
+    boot = WC.bootstrap({ id: "countdown", onTheme: applyAppearance, frame: document.getElementById("frame"), card, onSettings });
+    tick();
+  </script>
+</body>
+</html>

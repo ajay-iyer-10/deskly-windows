@@ -67,6 +67,7 @@
   const META = {
     "clock":        { group: "Time",  hue: 28,  color: "#ff9f68" },
     "pomodoro":     { group: "Focus", hue: 8,   color: "#ff6b6b" },
+    "countdown":    { group: "Time",  hue: 185, color: "#6fe0e6" },
     "system":       { group: "Info",  hue: 205, color: "#6ec6ff" },
     "weather":      { group: "Info",  hue: 214, color: "#8fb3ff" },
     "calendar":     { group: "Focus", hue: 150, color: "#58d6a4" },
