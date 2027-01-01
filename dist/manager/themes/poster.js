@@ -1,7 +1,7 @@
 /* Poster: loud and playful, with thick outlines and color blocks. */
 (function (M) {
   "use strict";
-  const TALL = { clock: 170, pomodoro: 170, system: 150, weather: 250, calendar: 250, "sticky-notes": 140, todo: 180, f1: 200, football: 170, cricket: 170, notch: 110 };
+  const TALL = { clock: 170, pomodoro: 170, countdown: 170, system: 150, weather: 250, calendar: 250, "sticky-notes": 140, todo: 180, f1: 200, football: 170, cricket: 170, notch: 110 };
 
   M.theme({
     id: "poster",

@@ -14,7 +14,6 @@ Backlog of planned work that is not yet built: new widgets and individual featur
 
 | # | Widget | Priority | Status | How it works |
 |---|--------|----------|--------|--------------|
-| 1 | Countdown | Medium | Planned | Offline timer to a user-chosen date and time, showing days/hours/minutes remaining with a label (e.g. "Trip to Goa"). Shows a "done" state when reached. Customize: target, label, units shown. |
 | 2 | Currency / Crypto Ticker | Medium | Planned | Network widget showing prices for user-chosen currency pairs or coins, with 24h change and a small trend arrow. Same network pattern as Weather (cache, rate limit, back off). Customize: pairs/coins, base currency, refresh interval. |
 | 3 | Dock | Low | Planned | macOS-style dock as an addition to the Windows taskbar, not a replacement: pinned apps, folders and links, hover magnification, running-app indicators and auto-hide. Needs new Rust commands (launch, running-app detection); scope it into a design first as it is bigger than a normal widget. |
 | 4 | Stock Tracker | Low | Planned | Network widget showing user-chosen stocks and indices with price, day change and a small trend line. Parked until a suitable data source is found: Yahoo Finance's terms forbid automated access, and no free official API checked clearly allows it with Indian coverage. Same network pattern as Weather (cache, rate limit, back off). Customize: symbols, layout, refresh interval. |
