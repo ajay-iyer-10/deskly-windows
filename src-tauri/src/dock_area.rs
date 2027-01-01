@@ -6,7 +6,8 @@
 
 use tauri::WebviewWindow;
 use windows::Win32::Foundation::HWND;
-use windows::Win32::Graphics::Gdi::{CreateRectRgn, DeleteObject, SetWindowRgn};
+use windows::Win32::Graphics::Gdi::{CreateRoundRectRgn, DeleteObject, SetWindowRgn};
+use windows::Win32::UI::WindowsAndMessaging::{SetWindowPos, HWND_TOPMOST, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE};
 
 // (left, top, right, bottom) in physical px: `area` centered at the top of a
 // client area `inner_width` wide that starts `offset` into the window.
@@ -17,25 +18,37 @@ fn region_rect(inner_width: i32, offset: (i32, i32), area: (f64, f64), scale: f6
     (left, offset.1, left + width, offset.1 + height)
 }
 
-/// Clips the window to `area` (logical px). Returns the clipped rectangle.
-pub fn apply(win: &WebviewWindow, area: (f64, f64)) -> Option<(i32, i32, i32, i32)> {
+/// Clips the window to `area` (width, height, bottom corner radius; logical px),
+/// the shape of the pill. Returns the clipped rectangle.
+pub fn apply(win: &WebviewWindow, area: (f64, f64, f64)) -> Option<(i32, i32, i32, i32)> {
     let (inner, outer) = (win.inner_position().ok()?, win.outer_position().ok()?);
+    let scale = win.scale_factor().ok()?;
     let rect = region_rect(
         win.inner_size().ok()?.width as i32,
         (inner.x - outer.x, inner.y - outer.y),
-        area,
-        win.scale_factor().ok()?,
+        (area.0, area.1),
+        scale,
     );
     let hwnd = HWND(win.hwnd().ok()?.0 as _);
+    let radius = (area.2.min(area.1) * scale).round() as i32;
     // Windows owns the region once SetWindowRgn succeeds, so it is only freed on failure
     unsafe { // security-scan:ignore reviewed: plain GDI calls on our own window
-        let region = CreateRectRgn(rect.0, rect.1, rect.2, rect.3);
+        // starting `radius` above the window leaves the top corners square
+        let region = CreateRoundRectRgn(rect.0, rect.1 - radius, rect.2 + 1, rect.3 + 1, radius * 2, radius * 2);
         if SetWindowRgn(hwnd, Some(region), true) == 0 {
             let _ = DeleteObject(region.into());
             return None;
         }
     }
     Some(rect)
+}
+
+/// Puts the window above other always-on-top windows, without taking the focus.
+pub fn raise(win: &WebviewWindow) {
+    let Ok(raw) = win.hwnd() else { return };
+    let flags = SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE;
+    // security-scan:ignore reviewed: plain window-order call on our own window
+    let _ = unsafe { SetWindowPos(HWND(raw.0 as _), Some(HWND_TOPMOST), 0, 0, 0, 0, flags) }; // security-scan:ignore
 }
 
 #[cfg(test)]

@@ -318,6 +318,10 @@
         { type: "toggle", key: "showVolume", label: "Volume", sub: "Pops up when the volume changes" },
         { type: "toggle", key: "showNotifications", label: "Deskly notifications", sub: "Timers and reminders from your other widgets" }
       ] },
+      { title: "Hiding", fields: [
+        { type: "toggle", key: "autoHide", label: "Hide when idle", sub: "Slides up out of the way. Hover the top edge to bring it back" },
+        { type: "range", key: "hideSeconds", label: "Hide after", min: 3, max: 60, step: 1, unit: " s", showIf: S => S.autoHide }
+      ] },
       { title: "Pop-ups", fields: [
         { type: "range", key: "popSeconds", label: "Stay on screen for", min: 1, max: 10, step: 1, unit: " s" }
       ] },

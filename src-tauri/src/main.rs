@@ -342,10 +342,10 @@ fn position_is_visible(win: &WebviewWindow, x: i32, y: i32) -> bool {
 
 // Center a top-docked widget (the notch) on the primary monitor's top edge.
 // Works in physical pixels so it is right at any display scaling.
-// The docked widget's visible size (logical px), as its page last reported it.
-static DOCK_AREA: Mutex<Option<(f64, f64)>> = Mutex::new(None);
+// The docked widget's visible size and corner radius (logical px), as its page last reported it.
+static DOCK_AREA: Mutex<Option<(f64, f64, f64)>> = Mutex::new(None);
 
-fn dock_area() -> Option<(f64, f64)> {
+fn dock_area() -> Option<(f64, f64, f64)> {
     *DOCK_AREA.lock().unwrap_or_else(|e| e.into_inner())
 }
 
@@ -589,14 +589,25 @@ async fn reset_widget_settings(app: tauri::AppHandle, id: String, keep: Option<V
 }
 
 // Called by a widget whenever its content size changes.
+/// Keeps a docked widget above every other window.
+#[tauri::command]
+async fn raise_dock(app: tauri::AppHandle, id: String) -> Result<(), String> {
+    let def = def_for(&id)?;
+    if let Some(w) = app.get_webview_window(def.id).filter(|_| def.top_center) {
+        dock_area::raise(&w);
+    }
+    Ok(())
+}
+
 /// How much of a docked widget's window is visible and clickable.
 #[tauri::command]
-async fn set_dock_area(app: tauri::AppHandle, id: String, width: f64, height: f64) -> Result<(), String> {
+async fn set_dock_area(app: tauri::AppHandle, id: String, width: f64, height: f64, radius: f64) -> Result<(), String> {
     let def = def_for(&id)?;
     if !def.top_center {
         return Err(format!("{id} is not a docked widget"));
     }
-    let area = (width.clamp(20.0, 3000.0), height.clamp(10.0, 3000.0));
+    // no lower limit on the height: the hidden notch is a sliver a few px high
+    let area = (width.clamp(20.0, 3000.0), height.clamp(2.0, 3000.0), radius.clamp(0.0, 200.0));
     *DOCK_AREA.lock().unwrap_or_else(|e| e.into_inner()) = Some(area);
     if let Some(w) = app.get_webview_window(def.id) {
         dock_area::apply(&w, area);
@@ -923,6 +934,7 @@ fn main() {
             reset_widget_settings,
             resize_widget,
             set_dock_area,
+            raise_dock,
             get_system_stats,
             has_battery,
             get_media_info,

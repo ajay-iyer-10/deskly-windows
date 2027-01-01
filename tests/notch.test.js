@@ -138,3 +138,12 @@ test("notifications are cleaned, de-duplicated and capped", () => {
   assert.deepEqual(N.shiftNote(["a", "b"]), ["b"]);
   assert.deepEqual(N.shiftNote([]), []);
 });
+
+test("hides after the chosen idle time, unless switched off", () => {
+  const S = N.merge({});
+  assert.equal(S.hideSeconds, 10);
+  assert.equal(N.shouldTuck(1000, 10999, S), false);
+  assert.equal(N.shouldTuck(1000, 11000, S), true);
+  assert.equal(N.shouldTuck(1000, 99000, N.merge({ autoHide: false })), false);
+  assert.equal(N.merge({ hideSeconds: 1 }).hideSeconds, 3);
+});

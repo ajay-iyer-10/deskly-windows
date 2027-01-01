@@ -55,6 +55,8 @@
   input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: .8rem; height: .8rem; border-radius: 50%; background: rgb(var(--fg)); cursor: pointer; }
 
   .card.idle { padding: .3rem .8rem; min-height: 1.9rem; justify-content: center; }
+  /* hidden when idle: a sliver at the screen edge to hover */
+  .card.tucked { padding: 0; min-height: 0; height: .3rem; }
   .card.volume { padding: .5rem .9rem; }
   .vol-fill { height: .28rem; border-radius: 99px; background: rgb(var(--fg) / .18); overflow: hidden; flex: 1; }
   .vol-fill i { display: block; height: 100%; background: rgb(var(--fg)); width: 0; }
@@ -88,7 +90,7 @@
     let volumeUntil = 0, noteUntil = 0, peekUntil = 0;
     let mode = "", builtKey = "", shownKey = "";
     let moves = [];               // the animations in progress
-    let vizTimer = 0;
+    let vizTimer = 0, idleSince = 0;
 
     const ICON = {
       play: '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>',
@@ -141,7 +143,9 @@
     // The window keeps one size, big enough for every mode, so it never moves while the
     // pill does. Only the part set here is visible and takes clicks.
     const CANVAS_HEIGHT_REM = 11;
-    const show = (s) => invoke("set_dock_area", { id: "notch", width: s.width, height: s.height })
+    const show = (s) => invoke("set_dock_area", {
+        id: "notch", width: s.width, height: s.height,
+        radius: parseFloat(getComputedStyle(card).borderBottomLeftRadius) || 0 })
       .catch(e => console.error("Deskly: failed to shape the notch:", e));
 
     function release() {
@@ -179,12 +183,14 @@
       const from = size();        // mid-animation this is where the pill is right now
       release();
       const w = XS.LAYOUT_WIDTH_REM[S.layout];
-      const widths = { idle: 12, volume: 17, peek: w, notification: w, expanded: w };
+      const widths = { tucked: 12, idle: 12, volume: 17, peek: w, notification: w, expanded: w };
       document.documentElement.style.setProperty("--card-w", widths[mode] + "rem");
       card.className = "card " + mode;
 
       let html = "";
-      if (mode === "idle") {
+      if (mode === "tucked") {
+        html = "";
+      } else if (mode === "idle") {
         const showArt = S.showMusic && media && media.status === "playing";
         html = '<div class="row">' +
           (showArt ? artHtml() + (S.visualizer ? bars() : "") : "") +
@@ -257,7 +263,12 @@
       if (noteShown && noteUntil <= now) { queue = XS.shiftNote(queue); noteShown = false; }
       if (queue.length && !noteShown) { noteShown = true; noteUntil = now + S.popSeconds * 1000; }
 
-      const next = XS.computeMode({ now, hover, volumeUntil, noteUntil: noteShown ? noteUntil : 0, peekUntil }, S);
+      let next = XS.computeMode({ now, hover, volumeUntil, noteUntil: noteShown ? noteUntil : 0, peekUntil }, S);
+      if (next !== "idle") idleSince = 0;
+      else {
+        if (!idleSince) idleSince = now;
+        if (XS.shouldTuck(idleSince, now, S)) next = "tucked";
+      }
       // idle also rebuilds when the thing it shows changes (music starts or stops, art arrives)
       const key = next + "|" + (next === "idle" ? String(media && media.status === "playing") + artKey : "") +
         (next === "notification" ? queue[0] && queue[0].id : "") + (next === "peek" ? media && media.title : "");
@@ -356,6 +367,7 @@
       const key = XS.settingsKey(S);
       if (key !== lastKey) {
         lastKey = key;
+        idleSince = 0;            // show it while it is being customized
         applyAppearance();
         builtKey = "";
         evaluate();
@@ -375,6 +387,8 @@
     setInterval(pollMedia, 1000);
     setInterval(pollVolume, 300);
     setInterval(evaluate, 250);
+    // other "always on top" windows can cover it, so keep taking the top spot back
+    setInterval(() => invoke("raise_dock", { id: "notch" }).catch(() => {}), 1000);
   </script>
 </body>
 </html>

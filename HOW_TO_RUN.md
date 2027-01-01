@@ -194,6 +194,7 @@ System and Weather also have a digit weight setting.
 - **Battery and volume:** hover to see the battery level (with time remaining) and a volume slider; click the speaker to mute. The notch also pops up whenever the volume changes. On a desktop PC the battery always reads full and charging, so switch it off in Customize.
 - **Notifications:** only Deskly's own for now (Pomodoro tells the notch when a session ends). Windows notifications are not shown.
 - **Customize:** compact or standard width, music / battery / volume / notifications on or off, the visualizer, the low-battery level and how long pop-ups stay (1 to 10 seconds).
+- **Hiding:** after 10 seconds idle the notch slides up and leaves a thin sliver at the top edge. Hover the sliver to open it; notifications, volume and track changes bring it out too. Change the delay (3 to 60 seconds) or switch it off under **Hiding**. Games in exclusive full screen still cover the notch.
 
 ## 5. Temperatures (optional, but needed for real CPU/GPU temps)
 

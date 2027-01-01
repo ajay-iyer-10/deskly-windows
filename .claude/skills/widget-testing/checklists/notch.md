@@ -40,3 +40,8 @@ Run [common.md](common.md) first, but note the notch is docked: it cannot be dra
 ## Motion
 23. Hover in and out, send a notification and change the volume: the pill eases into its new size and back, and the contents fade in. No clipping, no leftover empty area that blocks clicks, and no jump sideways.
 24. Hover out while it is still opening: it turns around smoothly. With Windows' animation effects off, it changes at once.
+
+## Hiding and staying on top
+25. Leave it idle for 10 seconds: it slides up to a sliver. Hovering the sliver opens it; a notification or volume change brings it out, and it hides again 10 seconds later.
+26. "Hide when idle" off: it stays. "Hide after" changes the delay.
+27. Open another always-on-top window over it: the notch comes back above within a second. Typing focus never moves to the notch.
