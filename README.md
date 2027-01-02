@@ -112,6 +112,7 @@ code and [build it yourself](#build-from-source).
 |---|---|
 | Clock | Big bold time with date, 12h/24h switch and a world cities row |
 | Pomodoro | Focus timer with short and long breaks, session dots, progress bar and a chime |
+| Stopwatch & Timer | Stopwatch with laps and a quick countdown timer with presets and a chime |
 | Countdown | Time left until a date you choose, with your own label |
 | System | Live CPU and RAM usage with history graphs, plus CPU/GPU temperatures |
 | Weather | Current conditions, hourly strip and 5-day forecast for any city (Open-Meteo, no API key) |
@@ -191,6 +192,14 @@ code and [build it yourself](#build-from-source).
 - **Display:** text size, how many lines show before the note scrolls, light, dark or custom colors
 - **Your notes are safe:** they're stored locally, **"Reset to defaults" never deletes them**. Notes are plain
   text, up to 5,000 characters each
+
+**Stopwatch & Timer**
+
+- **Stopwatch:** hundredths, pause and resume, and up to 99 laps with the fastest in green and the slowest in red
+- **Timer:** one countdown with preset buttons, −1 / +1 / +5 minutes, a progress bar, a chime and a Notch alert when it ends
+- **Both at once:** they run independently, and a dot on the other tab shows it is still running. They keep going through
+  a restart; a timer that ran out while the widget was closed just resets
+- **Layouts:** Standard, or Compact (latest lap only, no progress bar or minute buttons)
 
 **Habit Tracker**
 
@@ -312,6 +321,7 @@ deskly-windows/
 │  │  ├─ sticky-notes-shared.js # Sticky Notes defaults and note list helpers
 │  │  ├─ todo-shared.js       # To-Do defaults and task list helpers
 │  │  ├─ habits-shared.js     # Habit Tracker habits, streaks and heatmap grid
+│  │  ├─ stopwatch-shared.js  # Stopwatch & Timer settings and state
 │  │  ├─ f1-shared.js         # F1 Next Race settings, Jolpica schedule parsing, countdown
 │  │  ├─ football-shared.js   # Football Scores settings, ESPN feed parsing, what to fetch next, alerts
 │  │  ├─ cricket-shared.js    # Cricket Scores settings, ESPN feed parsing, what to fetch next, alerts
@@ -327,6 +337,7 @@ deskly-windows/
 │     ├─ sticky-notes.html
 │     ├─ todo.html
 │     ├─ habits.html
+│     ├─ stopwatch.html
 │     ├─ f1.html
 │     ├─ football.html
 │     ├─ cricket.html
@@ -398,6 +409,7 @@ offline, ignore `cache` when deciding whether settings changed, and back off aft
 - [x] Sticky Notes widget
 - [x] To-Do widget
 - [x] Habit Tracker widget
+- [x] Stopwatch & Timer widget
 - [x] Countdown widget
 - [ ] System widget extras: per-core CPU, GPU load, disk and network
 - [x] Weather widget (cached, offline-friendly, rate-limit friendly)

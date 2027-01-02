@@ -168,6 +168,14 @@ Countdown, System and Weather also have a digit weight setting.
 - **Your tasks are kept when you press Reset to defaults.** While there is text in the add box, right-clicking
   the widget will not close it.
 
+**Stopwatch & Timer**
+- **Switch:** the **Stopwatch** and **Timer** tabs at the top. Both can run at once; a dot marks the one running on the other tab.
+- **Stopwatch:** **Start**, **Lap**, **Pause**, **Reset**. Each lap shows its own time and the total so far.
+- **Timer:** pick a preset, press **Start**. In Standard, **−1 / +1 / +5 min** also work while it runs. **Reset** brings
+  the presets back.
+- **When it ends:** the widget flashes, chimes and tells the Notch. This needs the widget to be open.
+- **Customize:** Standard or Compact, your own preset minutes (up to 6, e.g. `2, 7, 45`) and the chime.
+
 **Habit Tracker**
 - **Add:** in the Full layout (the default), type a name in the box at the bottom and press Enter. Up to 10 habits.
 - **Tick:** click the circle when you've done the habit today. Earlier days can't be changed.

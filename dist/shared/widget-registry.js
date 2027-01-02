@@ -24,6 +24,7 @@
   const Cricket = root.CricketShared;
   const Notch = root.NotchShared;
   const Countdown = root.CountdownShared;
+  const Stopwatch = root.StopwatchShared;
   const Habits = root.HabitsShared;
   const opt = (v, label) => ({ v, label });
 
@@ -374,7 +375,26 @@
     ]
   };
 
+  const stopwatch = {
+    id: "stopwatch",
+    name: "Stopwatch & Timer",
+    description: "Stopwatch with laps and a quick countdown timer",
+    merge: Stopwatch.merge,
+    schema: [
+      { title: "Layout", fields: [
+        { type: "seg", key: "layout", label: "Style", sub: "Standard adds the lap list and the minute buttons",
+          options: [opt("standard", "Standard"), opt("compact", "Compact")] }
+      ] },
+      { title: "Timer", fields: [
+        { type: "text", key: "presets", label: "Preset minutes", sub: "Up to 6, separated by commas", placeholder: "1, 3, 5, 10, 25" },
+        { type: "toggle", key: "sound", label: "Chime when the timer ends",
+          sub: "If it's silent after a restart, click the widget once" }
+      ] },
+      appearance
+    ]
+  };
+
   // order = order in the manager
-  root.WidgetRegistry = [clock, pomodoro, countdown, system, weather, calendar, stickyNotes, todo, habits, f1, football, cricket, notch];
+  root.WidgetRegistry = [clock, pomodoro, stopwatch, countdown, system, weather, calendar, stickyNotes, todo, habits, f1, football, cricket, notch];
   if (typeof module !== "undefined") module.exports = root.WidgetRegistry;
 })(typeof window !== "undefined" ? window : globalThis);

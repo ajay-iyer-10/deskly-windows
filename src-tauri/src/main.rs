@@ -65,6 +65,14 @@ const WIDGETS: &[WidgetDef] = &[
         top_center: false,
     },
     WidgetDef {
+        id: "stopwatch",
+        title: "Deskly Stopwatch",
+        url: "widgets/stopwatch.html",
+        size: (330.0, 300.0),
+        position: (1860.0, 700.0),
+        top_center: false,
+    },
+    WidgetDef {
         id: "countdown",
         title: "Deskly Countdown",
         url: "widgets/countdown.html",

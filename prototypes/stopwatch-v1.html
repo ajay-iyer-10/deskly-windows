@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Stopwatch / Timer prototype v1</title>
+<link rel="stylesheet" href="../dist/shared/widget.css">
+<style>
+  html, body { overflow: auto; font-size: 14.4px; }
+  body { background: linear-gradient(135deg, #5b6b8c, #2d3348); min-height: 100vh; padding: 1.5rem; }
+  .bar { display: flex; flex-wrap: wrap; gap: .8rem; margin-bottom: 1.2rem; color: #fff; font-size: .8rem; align-items: center; }
+  .stage { display: flex; flex-wrap: wrap; gap: 1.5rem; align-items: flex-start; }
+  .stage h2 { color: #fff; font-size: .85rem; margin: 0 0 .6rem; }
+  body.dark .card { --bg: 24 24 24; --fg: 245 245 245; --accent: 245 245 245; --accent-fg: 24 24 24; }
+
+  .meta { display: flex; justify-content: center; }
+  .label { text-align: center; font-size: .8rem; font-weight: 700; color: rgb(var(--fg) / .6); }
+  /* a dot on a tab that is running while you look at the other one */
+  .pill button.live::after { content: ""; display: inline-block; width: .38rem; height: .38rem; border-radius: 50%; background: currentColor; margin-left: .3rem; vertical-align: .1rem; }
+
+  .time small { font-size: .42em; opacity: .55; display: inline-flex; margin-left: .1em; }
+
+  .progress { height: .32rem; border-radius: 999px; background: rgb(var(--fg) / .1); overflow: hidden; }
+  .progress i { display: block; height: 100%; border-radius: 999px; background: rgb(var(--accent)); }
+
+  .chips { display: flex; flex-wrap: wrap; gap: .35rem; justify-content: center; }
+  .chips .btn { font-size: .72rem; padding: .4rem .7rem; }
+  .chips .btn.on { background: rgb(var(--accent)); color: rgb(var(--accent-fg)); }
+  .adjust { display: flex; justify-content: center; gap: .35rem; }
+  .adjust .btn { font-size: .68rem; padding: .3rem .65rem; }
+
+  .controls { display: flex; gap: .5rem; }
+  .controls .primary { flex: 1; }
+  .btn:disabled { opacity: .35; cursor: default; }
+
+  .laps { display: flex; flex-direction: column; gap: .25rem; max-height: 11.5rem; overflow-y: auto; }
+  .lap { display: grid; grid-template-columns: 3.2rem 1fr 1fr; padding: .35rem .65rem; border-radius: .9rem; background: rgb(var(--fg) / .06); font-size: .78rem; font-weight: 500; font-variant-numeric: tabular-nums; }
+  .lap span:nth-child(2) { font-weight: 700; }
+  .lap span:nth-child(3) { text-align: right; color: rgb(var(--fg) / .55); }
+  .lap.best span:nth-child(2) { color: #2f9e52; }
+  .lap.worst span:nth-child(2) { color: #d9534f; }
+
+  .card.done { animation: pulse 1s ease-in-out 3; }
+  @keyframes pulse { 50% { box-shadow: 0 0 0 .3rem rgb(var(--accent) / .55), 0 .35rem 1.1rem rgb(0 0 0 / .22); } }
+
+  .toast { position: fixed; top: 0; left: 50%; transform: translate(-50%, -110%); transition: transform .3s; background: #000; color: #fff; padding: .6rem 1.3rem .75rem; border-radius: 0 0 1.2rem 1.2rem; font-size: .8rem; text-align: center; }
+  .toast.show { transform: translate(-50%, 0); }
+  .toast b { display: block; }
+</style>
+</head>
+<body>
+  <div class="bar">
+    <span>Mode</span><span class="pill" id="theme"><button data-v="" class="on">Light</button><button data-v="1">Dark</button></span>
+    <span>The cards are live. Use the 5s preset to see a timer finish and the Notch alert.</span>
+  </div>
+  <div class="stage" id="stage"></div>
+  <div class="toast" id="toast"></div>
+
+<script>
+const $ = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+const digits = s => [...s].map(c => '<span class="' + (/\d/.test(c) ? "d" : "c") + '">' + c + "</span>").join("");
+const pad = n => String(n).padStart(2, "0");
+function clock(ms, up) {
+  const t = up ? Math.ceil(ms / 1000) : Math.floor(ms / 1000);
+  const h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60, s = t % 60;
+  return (h ? h + ":" : "") + pad(m) + ":" + pad(s);
+}
+const hundredths = ms => "." + pad(Math.floor(ms % 1000 / 10));
+const precise = ms => clock(ms) + hundredths(ms);
+const presetName = s => s < 60 ? s + "s" : s / 60 + " min";
+
+function widget(title, layout, start) {
+  // sw: base = time banked before the current run; tm: left = remaining while not running
+  const sw = { run: false, since: 0, base: 0, laps: [] };
+  const tm = { run: false, ends: 0, left: 300000, total: 300000 };
+  let mode = start, finished = false;
+
+  const box = $("div"), card = $("div", "card");
+  card.style.setProperty("--card-w", layout === "compact" ? "16rem" : "20rem");
+  box.append($("h2", "", title), card);
+  document.getElementById("stage").append(box);
+
+  const elapsed = () => sw.base + (sw.run ? Date.now() - sw.since : 0);
+  const left = () => tm.run ? Math.max(0, tm.ends - Date.now()) : tm.left;
+
+  function time() {
+    const el = card.querySelector(".time");
+    const ms = mode === "stopwatch" ? elapsed() : left();
+    const text = clock(ms, mode === "timer");
+    el.style.setProperty("--time-size", (text.length > 5 ? 3.2 : layout === "compact" ? 3.6 : mode === "stopwatch" ? 4.2 : 5) + "rem");
+    el.innerHTML = digits(text) + (mode === "stopwatch" ? "<small>" + digits(hundredths(ms)) + "</small>" : "");
+    const bar = card.querySelector(".progress i");
+    if (bar) bar.style.width = (1 - left() / tm.total) * 100 + "%";
+  }
+
+  function button(parent, text, fn, cls, off) {
+    const b = $("button", "btn" + (cls ? " " + cls : ""), text);
+    b.disabled = !!off;
+    b.onclick = () => { finished = false; fn(); draw(); };
+    parent.append(b);
+  }
+
+  function draw() {
+    card.innerHTML = "";
+    const meta = $("div", "meta"), pill = $("div", "pill");
+    for (const [id, name] of [["stopwatch", "Stopwatch"], ["timer", "Timer"]]) {
+      const live = id !== mode && (id === "stopwatch" ? sw.run : tm.run);
+      const b = $("button", (id === mode ? "on" : "") + (live ? " live" : ""), name);
+      b.onclick = () => { mode = id; draw(); };
+      pill.append(b);
+    }
+    meta.append(pill);
+    card.append(meta, $("div", "time"));
+    const controls = $("div", "controls");
+
+    if (mode === "stopwatch") {
+      const fresh = !sw.run && !sw.base;
+      button(controls, sw.run ? "Pause" : fresh ? "Start" : "Resume", () => {
+        if (sw.run) { sw.base = elapsed(); sw.run = false; }
+        else { sw.since = Date.now(); sw.run = true; }
+      }, "primary");
+      button(controls, "Lap", () => sw.laps.push(elapsed()), "", !sw.run);
+      button(controls, "Reset", () => Object.assign(sw, { run: false, base: 0, laps: [] }), "", fresh);
+      card.append(controls);
+      if (layout === "standard" && sw.laps.length) {
+        const splits = sw.laps.map((t, i) => t - (i ? sw.laps[i - 1] : 0));
+        const best = Math.min(...splits), worst = Math.max(...splits);
+        const list = $("div", "laps");
+        for (let i = splits.length - 1; i >= 0; i--) {
+          const mark = splits.length < 2 ? "" : splits[i] === best ? " best" : splits[i] === worst ? " worst" : "";
+          const row = $("div", "lap" + mark);
+          row.append($("span", "", "Lap " + (i + 1)), $("span", "", precise(splits[i])), $("span", "", precise(sw.laps[i])));
+          list.append(row);
+        }
+        card.append(list);
+      } else if (layout === "compact" && sw.laps.length) {
+        const n = sw.laps.length;
+        card.append($("div", "label", "Lap " + n + " · " + precise(sw.laps[n - 1] - (n > 1 ? sw.laps[n - 2] : 0))));
+      }
+    } else {
+      const fresh = !tm.run && tm.left === tm.total;
+      if (layout === "standard") {
+        const bar = $("div", "progress"); bar.append($("i")); card.append(bar);
+      }
+      if (fresh || finished) {
+        const chips = $("div", "chips");
+        for (const s of [5, 60, 180, 300, 600, 1500]) {
+          button(chips, presetName(s), () => Object.assign(tm, { total: s * 1000, left: s * 1000 }),
+                 tm.total === s * 1000 ? "on" : "");
+        }
+        card.append(chips);
+      }
+      if (layout === "standard") {
+        const adjust = $("div", "adjust");
+        const bump = (d) => {
+          const next = Math.max(60000, Math.min(356400000, left() + d));
+          tm.total = fresh ? next : Math.max(next, tm.total + d);
+          tm.left = next;
+          if (tm.run) tm.ends = Date.now() + next;
+        };
+        button(adjust, "−1 min", () => bump(-60000), "", left() <= 60000);
+        button(adjust, "+1 min", () => bump(60000));
+        button(adjust, "+5 min", () => bump(300000));
+        card.append(adjust);
+      }
+      button(controls, tm.run ? "Pause" : fresh || finished ? "Start" : "Resume", () => {
+        if (tm.run) { tm.left = left(); tm.run = false; }
+        else { tm.ends = Date.now() + tm.left; tm.run = true; }
+      }, "primary");
+      button(controls, "Reset", () => Object.assign(tm, { run: false, left: tm.total }), "", fresh);
+      card.append(controls);
+      if (finished) card.append($("div", "label", "Time's up"));
+    }
+    time();
+  }
+
+  setInterval(() => {
+    if (tm.run && left() <= 0) {
+      Object.assign(tm, { run: false, left: tm.total });
+      finished = true; mode = "timer"; draw();
+      card.classList.remove("done"); void card.offsetWidth; card.classList.add("done");
+      const t = document.getElementById("toast");
+      t.innerHTML = "<b>Time's up</b>Your " + presetName(tm.total / 1000) + " timer has finished.";
+      t.classList.add("show");
+      setTimeout(() => t.classList.remove("show"), 4000);
+    } else if (sw.run || tm.run) time();
+  }, 40);
+
+  draw();
+  return { sw, draw };
+}
+
+const demo = widget("Standard · stopwatch", "standard", "stopwatch");
+Object.assign(demo.sw, { base: 192480, laps: [48210, 93950, 146030, 192480] });
+demo.draw();
+widget("Standard · timer", "standard", "timer");
+widget("Compact · stopwatch", "compact", "stopwatch");
+widget("Compact · timer", "compact", "timer");
+
+document.getElementById("theme").onclick = e => {
+  if (e.target.dataset.v === undefined) return;
+  document.body.classList.toggle("dark", !!e.target.dataset.v);
+  for (const b of e.currentTarget.children) b.classList.toggle("on", b === e.target);
+};
+</script>
+</body>
+</html>
