@@ -25,6 +25,7 @@ html[data-skin]:not([data-skin="classic"]) .m.live :is(.comp .tag, .sc small) { 
 html { --h: 220; --pc: #b9c0cc; }
 html[data-widget="clock"] { --h: 28; --pc: #ff9f68; }
 html[data-widget="pomodoro"] { --h: 8; --pc: #ff6b6b; }
+html[data-widget="stopwatch"] { --h: 325; --pc: #ff8fd0; }
 html[data-widget="countdown"] { --h: 185; --pc: #6fe0e6; }
 html[data-widget="system"] { --h: 205; --pc: #6ec6ff; }
 html[data-widget="weather"] { --h: 214; --pc: #8fb3ff; }
@@ -54,7 +55,7 @@ html[data-skin="showroom"] {
 html[data-skin="showroom"] :is(.time, .big, .bigtemp, .tile .v, .temp .val, .city .t, .mtitle, .count, .race .n, .city-name) {
   font-family: "Sitka Display", "Sitka", Georgia, serif; font-weight: 400;
 }
-html[data-skin="showroom"] :is(.stat, .temp, .tile, .city:not(.hl), .hr:not(.now), .chips .chip, .ev, .task) {
+html[data-skin="showroom"] :is(.stat, .temp, .tile, .city:not(.hl), .hr:not(.now), .chips .chip, .ev, .task, .lap) {
   background: transparent; border-radius: 0; border-top: 1px solid rgb(var(--fg) / .2);
 }
 html[data-skin="showroom"] :is(.city.hl, .hr.now, .row.next, .m.live, .cell.today, .live, .btn, .pill, .pill button) { border-radius: .25rem; }
@@ -70,7 +71,7 @@ html[data-skin="deck"][data-mode="dark"] {
   --card-shadow: inset 0 1px 0 rgb(255 255 255 / .08), 0 .25rem 0 var(--key), 0 .5rem .9rem -.3rem rgb(0 0 0 / .6);
 }
 /* readouts sit on a dark screen in either mode */
-html[data-skin="deck"]:is([data-widget="clock"], [data-widget="pomodoro"]) .time,
+html[data-skin="deck"]:is([data-widget="clock"], [data-widget="pomodoro"], [data-widget="stopwatch"]) .time,
 html[data-skin="deck"][data-widget="weather"] .card > .now,
 html[data-skin="deck"] :is(.stat, .temp, .tile),
 html[data-skin="deck"][data-widget="sticky-notes"] .note {
@@ -80,7 +81,7 @@ html[data-skin="deck"][data-widget="sticky-notes"] .note {
   box-shadow: inset 0 .18rem .45rem rgb(0 0 0 / .55);
   background: var(--screen) radial-gradient(rgb(255 255 255 / .08) 1px, transparent 1px) 0 0 / 10px 10px;
 }
-html[data-skin="deck"]:is([data-widget="clock"], [data-widget="pomodoro"]) .time { font-size: calc(var(--time-size) * .91); padding: .6rem 0; }
+html[data-skin="deck"]:is([data-widget="clock"], [data-widget="pomodoro"], [data-widget="stopwatch"]) .time { font-size: calc(var(--time-size) * .91); padding: .6rem 0; }
 html[data-skin="deck"][data-widget="weather"] .card > .now { padding: .5rem .8rem; }
 html[data-skin="deck"] .cond :is(.sub, .ct) { color: rgb(var(--fg)); }
 html[data-skin="deck"] :is(.btn, .pill button.on, .nb),
@@ -89,14 +90,14 @@ html[data-skin="deck"] .pill { border-radius: .55rem; box-shadow: inset 0 1px 4p
 html[data-skin="deck"] :is(.muted, .ttl, .lbl, .chips .l, .tile .l, .wk, .gl, .round, .label, .sec, .head .t, .until, .upd) {
   font-family: "Cascadia Mono", Consolas, monospace; text-transform: uppercase; letter-spacing: .06em;
 }
-html[data-skin="deck"] :is(.city:not(.hl), .hr:not(.now), .chips .chip, .ev, .task) { background: rgb(var(--fg) / .08); border-radius: .4rem; }
+html[data-skin="deck"] :is(.city:not(.hl), .hr:not(.now), .chips .chip, .ev, .task, .lap) { background: rgb(var(--fg) / .08); border-radius: .4rem; }
 
 /* ---------- Command ---------- */
 html[data-skin="command"] {
   --card-border: 1px solid rgb(var(--fg) / .16);
   --card-shadow: 0 .45rem 1.1rem -.3rem rgb(0 0 0 / .35);
 }
-html[data-skin="command"] :is(.stat, .temp, .tile, .city:not(.hl), .hr:not(.now), .chips .chip, .ev, .task, textarea.note) {
+html[data-skin="command"] :is(.stat, .temp, .tile, .city:not(.hl), .hr:not(.now), .chips .chip, .ev, .task, .lap, textarea.note) {
   background: transparent; border: 1px solid rgb(var(--fg) / .14); border-radius: .35rem;
 }
 html[data-skin="command"] :is(.city.hl, .hr.now, .row.next, .m.live, .cell, .live, .btn, .pill, .pill button, .nb, .add input),
@@ -128,7 +129,7 @@ html[data-skin="poster"] {
 }
 html[data-skin="poster"][data-accent] { --hl: rgb(var(--accent)); --hl-fg: rgb(var(--accent-fg)); }
 html[data-skin="poster"]:not([data-widget="notch"]) .card { padding-top: 1.85rem; }
-html[data-skin="poster"] :is(.stat, .temp, .tile, .city:not(.hl), .hr:not(.now), .chips .chip, .ev, .task, textarea.note) {
+html[data-skin="poster"] :is(.stat, .temp, .tile, .city:not(.hl), .hr:not(.now), .chips .chip, .ev, .task, .lap, textarea.note) {
   background: rgb(var(--bg) / .6); border: 2px solid rgb(var(--fg)); border-radius: .6rem;
 }
 html[data-skin="poster"] :is(.btn, .nb, .pill),

@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8" />
+<link rel="stylesheet" href="../shared/widget.css" />
+<link rel="stylesheet" href="../shared/widget-themes.css" />
+<style>
+  .meta { display: flex; justify-content: center; }
+  .label { text-align: center; font-size: .8rem; font-weight: 700; color: rgb(var(--fg) / .6); }
+  /* a dot on the other tab while it is still running */
+  .pill button.live::after { content: ""; display: inline-block; width: .38rem; height: .38rem; border-radius: 50%; background: currentColor; margin-left: .3rem; vertical-align: .1rem; }
+
+  .time small { display: inline-flex; font-size: .42em; opacity: .55; }
+
+  .progress { height: .32rem; border-radius: 999px; background: rgb(var(--fg) / .1); overflow: hidden; }
+  .progress i { display: block; height: 100%; width: 0; border-radius: 999px; background: rgb(var(--accent)); }
+
+  .presets { display: flex; flex-wrap: wrap; gap: .35rem; justify-content: center; }
+  .presets .btn { font-size: .72rem; padding: .4rem .7rem; }
+  .presets .btn.on { background: rgb(var(--accent)); color: rgb(var(--accent-fg)); }
+  .adjust { display: flex; justify-content: center; gap: .35rem; }
+  .adjust .btn { font-size: .68rem; padding: .3rem .65rem; }
+
+  .controls { display: flex; gap: .5rem; }
+  .controls .primary { flex: 1; }
+  .btn:disabled { opacity: .35; cursor: default; }
+
+  .laps { display: flex; flex-direction: column; gap: .25rem; max-height: 11.5rem; overflow-y: auto; cursor: default; }
+  .laps::-webkit-scrollbar { width: .3rem; }
+  .laps::-webkit-scrollbar-thumb { background: rgb(var(--fg) / .2); border-radius: 999px; }
+  .lap { display: grid; grid-template-columns: 3.4rem 1fr auto; flex: none; padding: .35rem .65rem; border-radius: .9rem; background: rgb(var(--fg) / .06); font-size: .78rem; font-weight: 500; font-variant-numeric: tabular-nums; }
+  .lap b { font-weight: 700; }
+  .lap span:last-child { color: rgb(var(--fg) / .55); }
+  /* fixed colours: they carry meaning and read on light and dark cards */
+  .lap.best b { color: #2f9e52; }
+  .lap.worst b { color: #d9534f; }
+
+  .card.done { animation: pulse 1s ease-in-out 3; }
+  @keyframes pulse { 50% { box-shadow: 0 0 0 .3rem rgb(var(--accent) / .55), 0 .35rem 1.1rem rgb(0 0 0 / .22); } }
+</style>
+</head>
+<body>
+  <div id="frame"><div class="card" id="card"></div></div>
+
+  <script src="../shared/common.js"></script>
+  <script src="../shared/stopwatch-shared.js"></script>
+  <script>
+    const WC = window.WidgetCommon, X = window.StopwatchShared;
+    const card = document.getElementById("card");
+    const darkQuery = window.matchMedia("(prefers-color-scheme: dark)");
+
+    let S = X.merge({});
+    let rt = X.freshRuntime();
+    let boot = null;
+    let timer = null, doneTimer = null;
+
+    // ---------- sound (generated, no audio files) ----------
+    let audioCtx = null;
+    function ensureAudio() {
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === "suspended") audioCtx.resume();
+      } catch (e) { audioCtx = null; }
+    }
+    function chime() {
+      if (!S.sound) return;
+      ensureAudio();
+      if (!audioCtx) return;
+      const t = audioCtx.currentTime;
+      [[880, 0], [1175, 0.2], [1568, 0.4]].forEach(([freq, delay]) => {
+        const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+        o.type = "sine"; o.frequency.value = freq;
+        g.gain.setValueAtTime(0, t + delay);
+        g.gain.linearRampToValueAtTime(0.25, t + delay + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.001, t + delay + 0.6);
+        o.connect(g); g.connect(audioCtx.destination);
+        o.start(t + delay); o.stop(t + delay + 0.65);
+      });
+    }
+    card.addEventListener("pointerdown", ensureAudio);
+
+    // ---------- appearance + structure ----------
+    function applyAppearance() {
+      WC.applyAppearance(S, darkQuery.matches);
+      document.documentElement.style.setProperty("--card-w", X.LAYOUT_WIDTH_REM[S.layout] + "rem");
+      if (card.querySelector(".time")) render();   // the font may have changed the readout's size
+    }
+
+    const btn = (act, text, cls, off) =>
+      '<button class="btn' + (cls ? " " + cls : "") + '" data-act="' + act + '"' + (off ? " disabled" : "") + ">" + text + "</button>";
+
+    function stopwatchHtml() {
+      const sw = rt.sw, fresh = !sw.running && !sw.base;
+      let html = '<div class="controls">' +
+        btn("toggle", sw.running ? "Pause" : fresh ? "Start" : "Resume", "primary") +
+        btn("lap", "Lap", "", !X.canLap(sw)) +
+        btn("reset", "Reset", "", fresh) + "</div>";
+      const rows = X.lapRows(sw);
+      if (!rows.length) return html;
+      if (S.layout === "compact") return html + '<div class="label">Lap ' + rows[0].n + " · " + X.formatLap(rows[0].split) + "</div>";
+      return html + '<div class="laps" data-nodrag>' + rows.map(r =>
+        '<div class="lap ' + r.mark + '"><span>Lap ' + r.n + "</span><b>" + X.formatLap(r.split) +
+        "</b><span>" + X.formatLap(r.total) + "</span></div>").join("") + "</div>";
+    }
+
+    function timerHtml() {
+      const tm = rt.tm, fresh = X.untouched(tm), full = S.layout === "standard";
+      let html = full ? '<div class="progress"><i id="bar"></i></div>' : "";
+      if (fresh) {
+        html += '<div class="presets">' + X.presetList(S).map(m =>
+          '<button class="btn' + (tm.total === m * X.MINUTE ? " on" : "") + '" data-min="' + m + '">' + X.presetLabel(m) + "</button>").join("") + "</div>";
+      }
+      if (full) {
+        html += '<div class="adjust">' + btn("less", "−1 min", "", X.remaining(tm, Date.now()) <= X.MINUTE) +
+          btn("more", "+1 min") + btn("more5", "+5 min") + "</div>";
+      }
+      html += '<div class="controls">' +
+        btn("toggle", tm.running ? "Pause" : fresh ? "Start" : "Resume", "primary") +
+        btn("reset", "Reset", "", fresh) + "</div>";
+      if (tm.done) html += '<div class="label">Time\'s up</div>';
+      return html;
+    }
+
+    function buildStructure() {
+      card.classList.toggle("compact", S.layout === "compact");
+      const tabs = [["stopwatch", "Stopwatch", rt.sw.running], ["timer", "Timer", rt.tm.running]].map(([id, name, running]) =>
+        '<button data-tab="' + id + '" class="' + (rt.tab === id ? "on" : running ? "live" : "") + '">' + name + "</button>").join("");
+      card.innerHTML = '<div class="meta"><div class="pill">' + tabs + '</div></div><div class="time" id="time"></div>' +
+        (rt.tab === "stopwatch" ? stopwatchHtml() : timerHtml());
+      render();
+    }
+
+    // ---------- render (cheap, called on every tick) ----------
+    function render() {
+      const now = Date.now(), watch = rt.tab === "stopwatch";
+      const ms = watch ? X.elapsed(rt.sw, now) : X.remaining(rt.tm, now);
+      const text = watch ? X.formatElapsed(ms) : X.formatRemaining(ms);
+      const time = document.getElementById("time");
+      document.documentElement.style.setProperty("--time-size", X.timeSizeRem(S, text, watch) + "rem");
+      time.innerHTML = WC.digitsHtml(text) +
+        (watch ? '<small><span class="c">.</span>' + WC.digitsHtml(X.hundredths(ms)) + "</small>" : "");
+      const bar = document.getElementById("bar");
+      if (bar) bar.style.width = Math.min(100, Math.max(0, (1 - ms / rt.tm.total) * 100)) + "%";
+    }
+
+    // ---------- loop ----------
+    function persist() { if (boot) boot.patch({ runtime: rt }); }
+
+    // fast only while hundredths are on screen; otherwise once a second, in step with the timer
+    function schedule() {
+      clearTimeout(timer);
+      const now = Date.now();
+      if (X.isOver(rt.tm, now)) { complete(); return; }
+      render();
+      if (rt.sw.running && rt.tab === "stopwatch") timer = setTimeout(schedule, 47);
+      else if (rt.tm.running) timer = setTimeout(schedule, (X.remaining(rt.tm, now) % 1000 || 1000) + 15);
+    }
+
+    function flashDone() {
+      card.classList.remove("done");
+      void card.offsetWidth;                 // restart the animation
+      card.classList.add("done");
+      clearTimeout(doneTimer);
+      doneTimer = setTimeout(() => card.classList.remove("done"), 3200);
+    }
+
+    function refresh() {
+      buildStructure();
+      schedule();
+      if (boot) boot.scheduleResize();
+    }
+
+    function complete() {
+      const length = X.formatRemaining(rt.tm.total);
+      rt.tm = X.tmFinish(rt.tm);
+      rt.tab = "timer";
+      chime();
+      WC.notify({ source: "Timer", title: "Time's up", body: "Your " + length + " timer has finished." });
+      persist();
+      refresh();
+      flashDone();
+    }
+
+    // ---------- interaction ----------
+    card.addEventListener("click", (e) => {
+      const b = e.target.closest("button");
+      if (!b || b.disabled) return;
+      ensureAudio();
+      const now = Date.now(), act = b.dataset.act;
+      // it ran out between ticks: announce it rather than act on a finished timer
+      if (X.isOver(rt.tm, now)) { complete(); return; }
+      rt.tm.done = false;
+
+      if (b.dataset.tab) rt.tab = b.dataset.tab;
+      else if (b.dataset.min) rt.tm = X.tmSet(Number(b.dataset.min) * X.MINUTE);
+      else if (rt.tab === "stopwatch") {
+        if (act === "toggle") rt.sw = rt.sw.running ? X.swPause(rt.sw, now) : X.swStart(rt.sw, now);
+        else if (act === "lap") rt.sw = X.swLap(rt.sw, now);
+        else if (act === "reset") rt.sw = X.freshStopwatch();
+      } else {
+        if (act === "toggle") rt.tm = rt.tm.running ? X.tmPause(rt.tm, now) : X.tmStart(rt.tm, now);
+        else if (act === "reset") rt.tm = X.tmReset(rt.tm);
+        else rt.tm = X.tmAdjust(rt.tm, (act === "less" ? -1 : act === "more" ? 1 : 5) * X.MINUTE, now);
+      }
+      persist();
+      refresh();
+    });
+
+    // ---------- settings ----------
+    function onSettings(partial, initial, isReset) {
+      const next = X.merge(partial);
+      const changed = X.settingsKey(next) !== X.settingsKey(S);
+      S = next;
+      if (initial) rt = X.normalizeRuntime(partial.runtime, Date.now());
+      else if (isReset) { rt = X.freshRuntime(); persist(); }
+      else if (!changed) return;               // just our own state echoing back
+      applyAppearance();
+      refresh();
+    }
+
+    darkQuery.addEventListener("change", () => { if (S.theme === "auto") applyAppearance(); });
+
+    // boot: defaults first so something renders immediately, then load saved state
+    applyAppearance(); refresh();
+    boot = WC.bootstrap({ id: "stopwatch", onTheme: applyAppearance, frame: document.getElementById("frame"), card, onSettings });
+  </script>
+</body>
+</html>
